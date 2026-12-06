@@ -115,9 +115,10 @@ against this page's measurements and keeps the top few, each with a
   flick).
 - **Five letters, one c: the rhythm secret** — a, d, g, q, o are all
   built on the same c; keep that c identical and words gain rhythm.
-- **Just for fun: the letter n** — an old graphology reading, labelled
-  as folklore: *"None of your scores use it; the 20 factors measure the
-  writing, never the writer."*
+- **Just for fun: the tops of your n** — pointed or round tops are both
+  fine; what makes a page look even is that every n has the same top.
+  (This card once gave an old graphology reading of the letter n. It was
+  replaced because the check describes the writing, never the writer.)
 
 The report also diagnoses which leg of the skill is short — Techniques,
 Interest or Practice. Here: **practice** (technique 8.5, practice 8.4,
