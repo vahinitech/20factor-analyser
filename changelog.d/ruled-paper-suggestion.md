@@ -1,4 +1,5 @@
-- "Your next step" under a report links free ruled practice paper
-  (`/printable-ruled-paper.html` on vahinitech.com) below the worksheet
-  link, so a family can print lined pages for the practice. Awaiting the
-  owner's approval, and the page must exist on vahinitech.com first.
+- "Your next step" under a report links free ruled practice paper in the
+  shop (`https://shop.vahinitech.com/products/ruled-practice-paper/`) below
+  the worksheet link, so a family can choose lined pages for the practice.
+  Every download is in the shop (owner, 2026-12-05). The shop product must
+  be live before this ships.
