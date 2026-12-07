@@ -1,0 +1,1 @@
+- CI: `pr-base` also runs when a pull request's title or description is edited, so removing a line the push rules refuse clears the check without a new commit.
