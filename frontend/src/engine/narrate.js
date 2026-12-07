@@ -88,16 +88,16 @@ const T = {
       drill:'Write whole words without lifting mid-word', next:'next pen session should show the lift count falling.' } },
 17:{ measured:'We measured the lean of each word you wrote.',
     saw:{ strong:()=>'Your lean is steady from word to word.', dev:()=>'Your lean drifts between words.', focus:()=>'Your lean changes direction between words.' },
-    why:'One consistent lean reads as confidence on the page.',
+    why:'One consistent lean makes a line of words easy to read.',
     drill:'Pick one lean and commit (straight or a right slant, never left), then write slant rails (//// at that single angle) before your normal lines', next:'next scan should show the lean settling on one angle.' },
 18:{ honest:(f)=>`There is no single legibility dial: we blend how surely your words were read with your letter shapes, size, spacing and baseline results, the basics that decide how easy writing is to read. Yours blends to ${f.band==='strong'?'an easy, readable page':f.band==='dev'?'mostly readable, with friction in places':'a page that takes effort to read'}.`,
-    drill:'Lift your two lowest factors first', next:'legibility rises with them on the next scan.' },
+    drill:'Start with the two factors that have the most room to grow', next:'legibility rises with them on the next scan.' },
 19:{ honest:(f)=>`We estimated how clearly letters are told apart, from how surely the reading engine read each word. The pairs to watch in your writing: ${(f.value&&/[a-z]\/|,/.test(f.value))?f.value:'a/o, n/h, r/v'}.`,
     drill:'Write the confusable pairs side by side until each is unmistakable', next:'treat this as a pointer to practise, not a precise score.' },
 20:{ measured:'We combined your size, spacing, line and baseline results into one tidiness read.',
     saw:{ strong:()=>'Together they make a genuinely neat page.', dev:()=>'Together they make a decent page with a few rough patches.', focus:()=>'Together they leave the page looking busy.' },
     why:'Neatness is not a talent: it is these few habits, repeated.',
-    drill:'Pick your single lowest factor and drill only that', next:'this score follows automatically next scan.' },
+    drill:'Pick the one factor with the most room to grow and practise only that', next:'this score follows automatically next scan.' },
 };
 
 function pick(v, f){ if (v && typeof v==='object' && f.band==='good' && v.good===undefined) return pick(v, {...f,band:'strong'}); return typeof v==='function' ? v(f.value, f) : (v && v[f.band]!==undefined ? (typeof v[f.band]==='function'? v[f.band](f.value,f) : v[f.band]) : v); }
