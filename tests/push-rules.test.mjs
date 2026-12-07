@@ -49,6 +49,7 @@ assert.deepEqual(check({ branch: "fix/privacy-notice", commits: [{ ...clean, aut
 const wf = readFileSync(".github/workflows/pr-base.yml", "utf8");
 assert.ok(wf.includes("ref: ${{ github.event.pull_request.base.sha }}"), "pr-base reads the rules from the base branch, so a PR cannot loosen its own check");
 assert.ok(wf.includes("node scripts/push-rules.mjs --pr pr.json"), "pr-base runs the push rules");
+assert.ok(/types: \[[^\]]*\bedited\b[^\]]*\]/.test(wf), "pr-base runs again when the title or description is edited, so removing a refused line clears it");
 assert.ok(/BRANCH: \$\{\{ github\.head_ref \}\}/.test(wf) && /TITLE: \$\{\{ github\.event\.pull_request\.title \}\}/.test(wf), "the title and branch reach the script through env, never pasted into the shell");
 
 console.log("push-rules: ok");
