@@ -1,0 +1,1 @@
+- CI: `benchmarks/uji-clean/work.json` records the facing-pages stage #380 added (one `pages` run a page, nothing found on these single pages), so the benchmark job passes again on main and every pull request.
