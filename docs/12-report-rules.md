@@ -136,7 +136,19 @@ Search has to reach the analyser page, so each module carries its own words. Cra
 5. **Privacy is part of the pitch.** The symbol cards' plain words ("your photo is deleted", "no account") also go in the static text, with the country's rule named.
 6. **Count per module.** The completed-scan event may carry the check's name and nothing about the child.
 
+## The report describes the writing, never the writer (owner, 2026-12-05)
+
+Handwriting shows how letters are made, not who made them. The report, the practice catalogue, every catalogue version and the check page describe letter shapes, sizes, spacing, lines and the movements that make them. They never:
+
+1. read the writer's personality, character, mood or emotions, honesty or intelligence from the writing;
+2. claim graphology, or quote it, even in a labelled "just for fun" card (the letter-n fun card read "a quick, decisive thinker" from pointed n's; #381 rewrites it to describe the tops of the letters);
+3. claim graphotherapy: that changing someone's handwriting changes the person.
+
+`backend/tests/test_report_claims.py` reads every text source (the factor tables, the style advice and finishing-letters tip, the practice catalogue, `backend/catalogs/*.json`, every string in `frontend/src`, the pages in `frontend/` and `frontend/static/`, and `whats-new.json`) and fails on a claim word. A real use of one of its words that makes no claim, such as the FAQ answer saying the check is not graphology, gets a narrow, commented entry in its `ALLOWED` list, never a looser pattern. An entry that stops matching fails the test too. The coach tips are checked by `test_coach_tips.py` until #381 is on main, then join this list. The same file gives the encouraging-words check to the report scripts and Python text that `tests/report-words.test.mjs` and `test_practice_catalog.py` do not read.
+
 ## Checks and consumer handoff
+
+**Open a pull request only when the whole CI list passes locally (owner, 2026-12-05).** Run everything `.github/workflows/ci.yml` runs, on the final commit: `py_compile`, `black --check --line-length 79` and `pylint --fail-under=9.0` on its file lists; the generated-file checks (`compact_reports.py`, `practice_map.py`, `generate_schemas.py`, `registry.py`, `letter_styles.py`, `gen_letter_styles.py`, `rank_stages.py`, `check_tests_run.py`, `update_sbom.py`, each with `--check`); `python -m unittest discover -v -s backend/tests -t .`; the benchmarks `python scripts/score_closure.py changed origin/main` names; the frontend tests (`npm run test:unit`, then every `npm run test:*` step of the e2e job after `python frontend/build_bundle.py`); `python3 scripts/changelog.py --check`; and `node scripts/push-rules.mjs --local`. A failure is fixed before the PR, or there is no PR. A suite that cannot run on your machine (the live-recognition job needs the analyser image; a browser test may need the Playwright image matching `node_modules/playwright`) is named in the PR body as not run; never write that it passed.
 
 Use the actual CI workflow for current commands. Relevant checks include the core backend suite, `node tests/compact-client.test.mjs`, `node tests/worksheets.test.mjs`, bundle regeneration, and `npm run test:regression:headless`. Add/adjust meaningful checks for changed access or serialization behavior.
 
