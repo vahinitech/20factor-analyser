@@ -208,7 +208,7 @@ _FACTOR_EXTRAS = {
     2: (
         "round",
         "edit dist ≤2",
-        "Guided stroke-tracing sheets for letters built in the wrong order.",
+        "Guided stroke-tracing sheets that show each letter's stroke order.",
     ),
     3: (
         "round",
@@ -288,7 +288,7 @@ _FACTOR_EXTRAS = {
     18: (
         "round",
         "even & clear",
-        "Lift your two lowest factors first — legibility rises with them.",
+        "Start with the two factors with the most room to grow: legibility rises with them.",
     ),
     19: (
         "round",
