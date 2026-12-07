@@ -22,10 +22,12 @@ Two tracks share the registry, split by ``kind``:
 
 * ``"coach"`` (default) - real coaching, competes for the report's few
   coaching slots.
-* ``"fun"``   - entertainment cards (old-school graphology lore),
-  clearly labelled, English-gated, never using or touching a score,
-  and selected on their OWN single slot so fun can never displace
-  coaching. The disclaimer lives inside the card text itself.
+* ``"fun"``   - light cards about the letters on the page, clearly
+  labelled, English-gated, never using or touching a score, and
+  selected on their OWN single slot so fun can never displace
+  coaching. Like every card they describe the writing, never the
+  writer: no card reads character or personality from handwriting
+  (terms of use; test_coach_tips checks the whole library).
 
 Adding a tip = appending one registry entry. Nothing else changes.
 """
@@ -486,7 +488,7 @@ TIP_LIBRARY = [
         "title": "Long live handwriting: what typing cannot give you",
         # The motivation card from the research lesson. Claims kept to
         # what the studies actually showed (stronger activation, better
-        # retention when writing by hand); no personality claims.
+        # retention when writing by hand); nothing about the writer.
         "relevant": lambda ctx: True,
         "priority": lambda ctx: 1.65,
         "text": lambda ctx: (
@@ -603,33 +605,30 @@ TIP_LIBRARY = [
         ],
     },
     {
-        "id": "graphology-n",
+        "id": "letter-n-tops",
         "pillar": "interest",
         "kind": "fun",
-        "title": "Just for fun: what an old graphologist would read "
-        "in your letter n",
-        # Entertainment only: English pages with enough n's. Never
-        # score-driven, never score-affecting; the honesty note is in
-        # the card itself.
+        "title": "Just for fun: the tops of your n",
+        # English pages with enough n's. Never score-driven, never
+        # score-affecting. It replaced an old graphology card (a
+        # personality reading of the letter n), which went against the
+        # promise that the check describes the writing, not the writer.
         "relevant": lambda ctx: _latin_share(ctx) >= MIN_LATIN_SHARE
         and _count_letter(ctx, "n") >= 5,
         "priority": lambda ctx: 1.0,
         "text": lambda ctx: (
-            "Old-school graphology claimed the letter n shows how you "
-            "decide: sharp, pointed n's were read as a quick, decisive "
-            "thinker; flat-topped or rounded n's as someone who "
-            "gathers every fact before choosing. A fun mirror to hold "
-            "up to your page - and only that: graphology is folklore, "
-            "not science. None of your scores use it; the 20 factors "
-            "measure the writing, never the writer. Enjoy it like a "
-            "fortune cookie."
+            "Look at the n's on your page. Some writers give n a "
+            "pointed top and some a round one, and both are fine. What "
+            "makes a page look even is that every n has the same top. "
+            "Find the n you like best and use it as your model next "
+            "time: the same top helps m and h too."
         ),
         "why": lambda ctx: (
             f"your page has {_count_letter(ctx, 'n')} letter n's - "
-            "this card is for curiosity, not coaching"
+            "this card is something to look for, not a score"
         ),
         "examples": lambda ctx: [
-            "n with sharp peaks - n with round tops",
+            "n with a pointed top - n with a round top",
         ],
     },
 ]
