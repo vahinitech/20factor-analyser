@@ -6,13 +6,16 @@
 # priority, the report cap, and the 'why' that names the measurement
 # behind every chosen tip.
 
+import ast
 import os
 import sys
+from pathlib import Path
 
 from backend.tests import function_tests
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from report import coach_tips  # noqa: E402
 from report.coach_tips import (  # noqa: E402
     MAX_TIPS,
     PILLARS,
@@ -63,7 +66,7 @@ def test_selection_never_exceeds_the_cap():
 
 
 def test_coaching_selection_is_exactly_capped_at_max_tips():
-    # No ctx["text"], so the "fun" graphology-n card can't qualify
+    # No ctx["text"], so the "fun" letter-n-tops card can't qualify
     # (_latin_share of an empty text is 0.0): every selected entry here
     # is a coaching tip, and there are comfortably more than MAX_TIPS
     # relevant ones for this context, so the coaching cap is exact.
@@ -78,7 +81,7 @@ def test_selection_allows_one_fun_card_beyond_the_coaching_cap():
     # Real contract (see select_tips' docstring): at most MAX_TIPS
     # COACHING entries, plus at most one additional "fun" card - so
     # the total list can be MAX_TIPS + 1 long. English text with 5+
-    # n's qualifies the graphology-n fun card.
+    # n's qualifies the letter-n-tops fun card.
     ctx = _ctx(
         scores={13: 2.0},
         style=MIXED_STYLE,
@@ -90,7 +93,7 @@ def test_selection_allows_one_fun_card_beyond_the_coaching_cap():
     fun = [t for t in selected if t["kind"] == "fun"]
     assert len(coaching) == MAX_TIPS
     assert len(fun) == 1
-    assert fun[0]["id"] == "graphology-n"
+    assert fun[0]["id"] == "letter-n-tops"
     assert len(selected) == MAX_TIPS + 1
     # documents the real contract: total is bounded by cap + 1 fun card
     assert len(selected) <= MAX_TIPS + 1
@@ -166,7 +169,7 @@ def test_a_broken_tip_never_breaks_the_report():
         TIP_LIBRARY.remove(bad)
 
 
-# --- the fun track (graphology) ---------------------------------------------
+# --- the fun track ------------------------------------------------------------
 
 
 def _english_ctx(scores=None):
@@ -175,17 +178,62 @@ def _english_ctx(scores=None):
     ) | {"text": "running down nine lanes when nothing went wrong"}
 
 
-def test_graphology_card_appears_on_english_pages_only():
+def test_letter_n_card_appears_on_english_pages_only():
     selected, _ = select_tips(_english_ctx())
     ids = [t["id"] for t in selected]
-    assert "graphology-n" in ids
-    card = [t for t in selected if t["id"] == "graphology-n"][0]
+    assert "letter-n-tops" in ids
+    card = [t for t in selected if t["id"] == "letter-n-tops"][0]
     assert card["kind"] == "fun"
-    assert "folklore, not science" in card["text"]
+    assert "same top" in card["text"]
 
     telugu = _ctx() | {"text": "చేతిరాత అందம" * 10}
     ids = [t["id"] for t in select_tips(telugu)[0]]
-    assert "graphology-n" not in ids
+    assert "letter-n-tops" not in ids
+
+
+# Words that read the writer from the writing. The terms of use promise
+# the check "does not judge personality, character, intelligence", and a
+# child reads these cards; an earlier fun card read decisiveness from the
+# letter n. Checked in every card's text and title, in the source, so a
+# card that only fires on some pages cannot slip past.
+_WRITER_WORDS = (
+    "grapholog",
+    "personality",
+    "character trait",
+    "decisive",
+    "thinker",
+    "introvert",
+    "extrovert",
+    "temperament",
+    "your nature",
+    "reveals who",
+)
+
+
+def test_no_card_reads_the_writer():
+    # Every string in the tip library (titles, texts, whys, examples and
+    # the pieces of f-strings), read from the source with ast so a card
+    # that only fires on some pages is checked too.
+    tree = ast.parse(Path(coach_tips.__file__).read_text(encoding="utf-8"))
+    library = next(
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.Assign, ast.AnnAssign))
+        and any(
+            isinstance(t, ast.Name) and t.id == "TIP_LIBRARY"
+            for t in (
+                node.targets if isinstance(node, ast.Assign) else [node.target]
+            )
+        )
+    )
+    strings = " ".join(
+        node.value.lower()
+        for node in ast.walk(library)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    )
+    assert "letter n" in strings  # the walk reached the cards
+    for word in _WRITER_WORDS:
+        assert word not in strings, word
 
 
 def test_fun_card_never_displaces_coaching():
@@ -198,7 +246,7 @@ def test_fun_card_never_displaces_coaching():
     fun = [t for t in selected if t["kind"] == "fun"]
     assert len(coaching) == MAX_TIPS  # full coaching allocation intact
     assert len(fun) == 1  # the fun card rides its own slot
-    assert selected[-1]["id"] == "graphology-n"  # after the coaching
+    assert selected[-1]["id"] == "letter-n-tops"  # after the coaching
 
 
 def test_magic_strokes_floats_on_weak_formation():
@@ -377,8 +425,8 @@ def test_handwriting_vs_typing_stays_within_the_research():
     card = cards[0]
     assert card["pillar"] == "interest"
     assert "by hand" in card["text"]
-    # the lesson's personality claims are deliberately NOT repeated:
-    # that would drift into graphology territory
+    # the lesson's claims about the writer are deliberately NOT
+    # repeated: the cards describe the writing only
     assert "personality" not in card["text"].lower()
     assert "marker of who you are" not in card["text"].lower()
 
