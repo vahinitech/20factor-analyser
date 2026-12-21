@@ -274,6 +274,22 @@ class TestLetterGeometry(unittest.TestCase):
         geo["words"] = geo["words"][:1]
         self.assertEqual(lg.count_loops(geo, "or oo", bowls), (3, 3))
 
+    def test_capital_letters_are_not_expected_to_close(self):
+        # A capital's hole is outside a small bowl's size and height, and
+        # E and G have none, so "DOG AGE" expects no closed bowl and a
+        # sentence's first capital does not count as an open one.
+        bowls = set("abdegopq")
+        geo = {"words": [{"bbox": [0, 0, 100, 30]}], "bowl_holes": []}
+        self.assertEqual(lg.count_loops(geo, "DOG", bowls), (0, 0))
+        geo = {
+            "words": [{"bbox": [0, 0, 100, 30]}, {"bbox": [120, 0, 100, 30]}],
+            "bowl_holes": [40.0, 70.0, 150.0],
+        }
+        self.assertEqual(lg.count_loops(geo, "Dog Age", bowls), (4, 3))
+        # Words that do not match the text: still as written.
+        geo["words"] = geo["words"][:1]
+        self.assertEqual(lg.count_loops(geo, "Dog Age", bowls), (4, 3))
+
     def test_open_letters_on_a_written_line_are_measured_open(self):
         def line(open_ones):
             img = np.full((140, 700, 3), 245, np.uint8)
