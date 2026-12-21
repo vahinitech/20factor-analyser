@@ -20,7 +20,7 @@ from PIL import Image, ImageOps, ImageDraw
 from reading import detector
 import languages
 from server import perf
-from vision.geometry import clamp_box, resize
+from vision.geometry import clamp_box, line_angles, resize
 
 try:
     import cv2
@@ -522,18 +522,8 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
     }
     # Factors 7/11 score absolute polygon angles. A long level line must
     # never displace a shorter tilted line merely because its crop is wider.
-    angled = []
-    for item in accepted:
-        poly = item.get("poly") or []
-        if len(poly) >= 2:
-            dx = max(1e-6, float(poly[1][0]) - float(poly[0][0]))
-            angle = float(
-                np.degrees(
-                    np.arctan2(float(poly[1][1]) - float(poly[0][1]), dx)
-                )
-            )
-            if np.isfinite(angle):
-                angled.append((item, abs(angle)))
+    # Only the lines those scores count: a short outline is left out.
+    angled = [(item, abs(angle)) for item, angle in line_angles(accepted)]
     for n in ("7", "11"):
         out[n] = (
             evidence(
