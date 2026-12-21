@@ -1165,6 +1165,7 @@
 (function(){
   "use strict";
   var WAIT_MS = 10000, TICK_MS = 500, THANKS_MS = 2500, PIHU_PX = 84, DAY_KEY = "vahini_report_feedback_day";
+  var GUIDE_MS = 20000;
   var box = document.getElementById("report-feedback");
   var ask = document.getElementById("rfb-ask"), done = document.getElementById("rfb-done");
   var timer = null, seen = 0, printed = false;
@@ -1225,9 +1226,16 @@
     if (document.visibilityState === "hidden" || !isOn("screen-report", "on")) return;
     seen += TICK_MS;
     if (seen < WAIT_MS) return;
-    // The print popup, the feedback form or Pihu's guide is open: wait until
-    // it closes.
-    if (isOn("vgate", "on") || isOn("vfb-ov", "on") || isOn("pihu-guide", "on")) return;
+    // The print popup or the feedback form is open: wait until it closes.
+    if (isOn("vgate", "on") || isOn("vfb-ov", "on")) return;
+    // Pihu's guide is open: wait for it too, but not for good. A stop nobody
+    // has answered for twenty seconds steps aside (it used to hold this
+    // question back on every first report, vahini-web#472).
+    if (isOn("pihu-guide", "on")){
+      var guide = window.VahiniGuide;
+      if (!guide || typeof guide.waited !== "function" || guide.waited() < GUIDE_MS) return;
+      guide.close();
+    }
     show();
   }
 
