@@ -763,9 +763,10 @@ def size_words(lines, geo, page_h):
 # baseline sits this far off the line (both in x-heights), a line this
 # steep. Set on planted pages with seed 1; reported on seed 0.
 LETTER_LOOK = 0.55
-# On the planted pages a word sunk 0.6 of a small letter measures 0.34 to
-# 0.53 off its line (_drop_from_the_line) and every other word at most
-# 0.17.
+# On the planted pages (seeds 0 and 1) a word sunk 0.6 of a small letter
+# measures 0.30 to 0.53 off its line (_drop_from_the_line) for 19 of the
+# 20 writers, and every other word at most 0.17. The twentieth writer's
+# (UPV_W27) is not found.
 WORD_DROP_LOOK = 0.28
 ANGLE_LOOK_DEG = 2.0
 ANGLE_FULL_SCALE_DEG = 8.0
