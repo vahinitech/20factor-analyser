@@ -244,6 +244,92 @@ def _line_ink(gray, line, others=()):
     return x0, y0, np.isin(labels, keep), comps
 
 
+# A line's tilt for levelled_ink: searched to TILT_MAX degrees either way,
+# in whole degrees first, then in TILT_FINE steps around the best.
+TILT_MAX = 8
+TILT_FINE = 0.25
+
+
+def _line_tilt(mask):
+    """The slope (rows per column) that makes the line's rows sharpest:
+    with its columns shifted level, the ink piles into the fewest rows
+    (the sum of squared row counts is largest). Unlike a fit through the
+    letters' bottoms (_theil_sen), a tail cannot pull it, which matters
+    in joined writing where a line is only a few pieces."""
+    ys, xs = np.nonzero(mask)
+    if xs.size == 0:
+        return 0.0
+    xs = xs - mask.shape[1] / 2.0
+
+    def sharpness(deg):
+        rows = np.round(ys - xs * math.tan(math.radians(deg))).astype(int)
+        counts = np.bincount(rows - rows.min()).astype(np.float64)
+        return float((counts**2).sum())
+
+    # Ties go to the flatter angle.
+    def best(degs):
+        return max(degs, key=lambda d: (sharpness(d), -abs(d)))
+
+    coarse = best(range(-TILT_MAX, TILT_MAX + 1))
+    steps = int(round(1 / TILT_FINE))
+    fine = best([coarse + k * TILT_FINE for k in range(-steps, steps + 1)])
+    return math.tan(math.radians(fine))
+
+
+# Blobs joined to another line are left out only while at least this share
+# of the line's ink stays: in joined writing a blob is a whole word, and
+# a line missing half its words no longer shows the writer's letters.
+ALONE_MIN = 0.75
+
+
+def _touches(line, others, x, top, bottom):
+    """Whether ink from top to bottom at x runs through the middle of
+    another row: a tail joined to a letter of the line below (or a stem
+    to a tail from the line above) is one blob as tall as both. A row
+    the reader returned twice, or in two pieces, is not another row."""
+    own_top, own_bottom = line_band(line, x)
+    for other in others:
+        ox, _oy, ow, _oh = (float(v) for v in other["box"][:4])
+        if not ox <= x <= ox + ow:
+            continue
+        middle = sum(line_band(other, x)) / 2.0
+        if own_top <= middle <= own_bottom:
+            continue
+        if top <= middle <= bottom:
+            return True
+    return False
+
+
+def levelled_ink(gray, line, others=()):
+    """The line's own ink (_line_ink) turned level by its tilt
+    (_line_tilt), for measures taken along rows, or None. Blobs joined
+    to another line's writing (_touches) are left out, as their height
+    is not this line's, while most of the ink stays (ALONE_MIN)."""
+    ink = _line_ink(gray, line, others) if cv2 is not None else None
+    if ink is None:
+        return None
+    x0, y0, mask, _comps = ink
+    h, w = mask.shape
+    slope = _line_tilt(mask)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(
+        mask.astype(np.uint8), connectivity=8
+    )
+    alone = []
+    for i in range(1, n):
+        bx, by, bw, bh = (int(v) for v in stats[i][:4])
+        middle = x0 + bx + bw / 2.0
+        # Cut off by the crop: it runs on into another line.
+        cut = by == 0 or by + bh == h
+        if not cut and not _touches(
+            line, others, middle, y0 + by, y0 + by + bh
+        ):
+            alone.append(i)
+    kept = np.isin(labels, alone)
+    if kept.sum() >= ALONE_MIN * mask.sum():
+        mask = kept
+    return _level(mask, 0, 0, slope, h / 2.0 - slope * w / 2.0)
+
+
 # Slant: the shear, in SLANT_STEP steps up to SLANT_MAX degrees either
 # way, that makes a word's strokes most upright (its ink then piles into
 # the fewest columns: the sum of squared column counts is largest).
