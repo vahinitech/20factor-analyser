@@ -203,6 +203,20 @@ def _elsewhere(line, others, x, y):
     return False
 
 
+def _nearby(others, top, bottom):
+    """The other lines whose box or outline comes between page rows top
+    and bottom. Only these can own ink there, and asking every line on
+    the page about every blob made a page's time grow with the square of
+    its lines."""
+    near = []
+    for other in others:
+        y, h = float(other["box"][1]), float(other["box"][3])
+        rows = [y, y + h] + [float(p[1]) for p in other.get("poly") or []]
+        if min(rows) <= bottom and max(rows) >= top:
+            near.append(other)
+    return near
+
+
 def _line_ink(gray, line, others=()):
     """The line's ink: (x0, y0, mask, blobs) for the padded line box, with
     only the blobs whose middle lies inside the line's own box, or None.
@@ -225,6 +239,7 @@ def _line_ink(gray, line, others=()):
     if bounds is None:
         return None
     x0, y0, x1, y1 = bounds
+    others = _nearby(others, y0, y1)
     ink = binarise(gray[y0:y1, x0:x1]).astype(np.uint8)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
     min_area = max(4.0, (0.06 * h) ** 2)
@@ -309,6 +324,7 @@ def levelled_ink(gray, line, others=()):
         return None
     x0, y0, mask, _comps = ink
     h, w = mask.shape
+    others = _nearby(others, y0, y0 + h)
     slope = _line_tilt(mask)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(
         mask.astype(np.uint8), connectivity=8
