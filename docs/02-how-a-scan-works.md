@@ -499,11 +499,13 @@ cannot see. Per line:
 4. Split into words at the widest gaps; when the number of blobs equals the
    number of letters in the text, split where the text says each word ends
    instead, which also finds words written too close.
-5. Each word's distance from the baseline is the median over its blobs.
+5. Each word's distance from the line is where most of its ink columns rest,
+   less the same for the line's middle word. Its lowest ink is not used: in
+   joined writing that is the tail of a g or y (vahini-web#476).
    When blobs and letters match, each small letter's height is compared with
    the line's small-letter height.
 
-Marks: a small letter 55% or more off the small-letter height, a word 0.35
+Marks: a small letter 55% or more off the small-letter height, a word 0.28
 of a small letter or more off the baseline, a line at 2 degrees or more, a
 text-placed word gap 50% or more off the page's median. These were set on
 seed 1 and are reported on seed 0, photo-style pages, 120 pages:
