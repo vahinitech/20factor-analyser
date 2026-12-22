@@ -392,7 +392,10 @@ def count_loops(line_geo, text, letters):
     bowl letters (a joined r, a loop where two letters touch) cannot
     make up for an open bowl in another word; otherwise the line is one
     word. A word's closed bowls are its holes, at most its bowl
-    letters."""
+    letters. Letters are matched as written: a capital A, D, O, P or Q
+    is not a small letter's bowl (its hole is outside BOWL_MIN to
+    BOWL_MAX and the height limits), and E and G have no hole, so a
+    capital is never expected to close."""
     words = line_geo["words"]
     text_words = [t for t in re.split(r"\s+", str(text).strip()) if t]
     if words and len(text_words) == len(words):
@@ -400,7 +403,7 @@ def count_loops(line_geo, text, letters):
             (
                 wd["bbox"][0],
                 wd["bbox"][0] + wd["bbox"][2],
-                sum(1 for ch in word.lower() if ch in letters),
+                sum(1 for ch in word if ch in letters),
             )
             for wd, word in zip(words, text_words)
         ]
@@ -409,7 +412,7 @@ def count_loops(line_geo, text, letters):
             (
                 float("-inf"),
                 float("inf"),
-                sum(1 for ch in str(text).lower() if ch in letters),
+                sum(1 for ch in str(text) if ch in letters),
             )
         ]
     expected = closed = 0
