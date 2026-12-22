@@ -8,6 +8,8 @@ server/app.py; keeping one copy means the three crop paths can't drift
 out of sync.
 """
 
+import math
+
 
 def clamp_box(x, y, w, h, max_w, max_h):
     """Clamp a float (x, y, w, h) box to integer pixel bounds within an
@@ -79,11 +81,49 @@ def line_band(line, x):
     above and below it inside.
     """
     _bx, by, _bw, bh = [float(v) for v in line["box"][:4]]
+    if not line_shaped(line):
+        return by, by + bh
+    pts = [(float(p[0]), float(p[1])) for p in line["poly"]]
+    return _band_at(pts, x)
+
+
+def line_shaped(line):
+    """True when a reader line's outline is shaped like a line
+    (LINE_SHAPE), so its edges say where the line runs. An outline of
+    under three points has no thickness to judge by and is not."""
     pts = [(float(p[0]), float(p[1])) for p in line.get("poly") or []]
     if len(pts) < 3:
-        return by, by + bh
+        return False
     xs = [p[0] for p in pts]
     top, bottom = _band_at(pts, (min(xs) + max(xs)) / 2.0)
-    if max(xs) - min(xs) < LINE_SHAPE * (bottom - top):
-        return by, by + bh
-    return _band_at(pts, x)
+    return max(xs) - min(xs) >= LINE_SHAPE * (bottom - top)
+
+
+def _top_edge_angle(line):
+    """The angle of an outline's top edge (its first two points) in
+    degrees, positive sinking to the right; None with under two points."""
+    poly = line.get("poly") or []
+    if len(poly) < 2:
+        return None
+    dx = max(1e-6, float(poly[1][0]) - float(poly[0][0]))
+    angle = math.degrees(math.atan2(float(poly[1][1]) - float(poly[0][1]), dx))
+    return angle if math.isfinite(angle) else None
+
+
+def line_angles(lines):
+    """(line, signed angle in degrees) for each reader line whose outline
+    says how the line runs. The line-angle scores, the page's tilt and
+    the marks drawn for them all read this one list.
+
+    A date, a heading or a short last line is left out: the outline of
+    one or two words leans with its letters (the d of "day" at the top
+    left, the tail of its y at the bottom right), not with the line. On
+    the benchmark pages such outlines sat a median 2.2 degrees off their
+    page's full lines and up to 38, against 0.25 for the full lines, and
+    each was scored as a line sloping that much (vahini-web#479).
+
+    A page with no line-shaped outline keeps every outline, as before:
+    they are all the reader gave.
+    """
+    angled = [(l, a) for l in lines if (a := _top_edge_angle(l)) is not None]
+    return [(l, a) for l, a in angled if line_shaped(l)] or angled

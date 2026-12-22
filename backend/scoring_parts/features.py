@@ -15,6 +15,7 @@ from vision.baseline_track import track_rows
 from vision import letter_geometry
 from vision import computer_vision
 from vision import ink_geometry
+from vision.geometry import line_angles
 import languages
 from reading import detector
 from scoring_parts.page import (
@@ -257,20 +258,12 @@ def _extract_features(arr: np.ndarray, lines, layout):
     # 100 (#304). camera_deg is the page's tilt (its lines' median angle,
     # as Margin Discipline uses) beyond TILT_FREE.
     camera_deg = _camera_tilt(tilt_deg)
-    slopes = []
-    signed_slopes = []
-    for l in lines:
-        poly = l.get("poly") or []
-        if len(poly) >= 2:
-            x0, y0 = float(poly[0][0]), float(poly[0][1])
-            x1, y1 = float(poly[1][0]), float(poly[1][1])
-            dx = max(1e-6, x1 - x0)
-            ang = math.degrees(math.atan2(y1 - y0, dx))
-            slopes.append(abs(ang - camera_deg))
-            signed_slopes.append(ang)
-        # Lines without a usable poly are skipped entirely (not given a
-        # fake 0.0) so they don't silently pull line_slope_abs toward
-        # "level" while being excluded from line_slope_signed_med.
+    # Lines whose outline gives no angle (none drawn, or one too short to
+    # say how the line runs: geometry.line_angles) are skipped entirely,
+    # not given a fake 0.0, so they don't silently pull line_slope_abs
+    # toward "level" while being excluded from line_slope_signed_med.
+    signed_slopes = [a for _, a in line_angles(lines)]
+    slopes = [abs(a - camera_deg) for a in signed_slopes]
 
     rows = _group_lines_by_rows(lines)
     # Kalman-smoothed baseline per row (issue #31): every word informs
