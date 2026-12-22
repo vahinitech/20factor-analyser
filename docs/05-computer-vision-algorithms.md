@@ -400,25 +400,27 @@ A handwriting coach's cursive lesson, measured from ink:
 * **A t beside a tall letter** ("at least" -> tl): the bar must stay on
   the t stem, not ride over the neighbouring ascender.
 
-**Gate first, geometry second.** A line is only examined when its OCR
-text (spaces stripped, so "at least" counts) contains a `tt` or a
-t-beside-tall-letter pattern - an `ll` can never masquerade as a
-double-t because the gate never opens for it. Only side-by-side stem
-pairs close enough to plausibly share a bar are classified; t's that
-sit apart in a word with no adjacent tall-stem pair are out of scope,
-not asserted as "crossed on its own". Then, per line: binarise
-the crop, find the middle zone with the same dense-band profile as the
-zone rule (§9), take **tall stems** (column runs whose ink fills most of
-the ascender band) and **bar runs** (horizontal ink runs at least half
-an x-height wide, high in the ascender band), and classify each
-side-by-side stem pair:
+**The text says which stems, the ink says how they are crossed.** Each
+`tt`, and each t beside a tall small letter, is looked up in the ink: a
+word's stems, left to right, are its tall letters, left to right, and only
+the pair's two stems are judged. A word whose stems and tall letters
+differ in number is left out, and so is a capital (the top of a T is meant
+to be long). The text used to choose only the lines, and "the" is on
+nearly every line, so an l beside an l was reported as a t
+(vahini-web#491).
+
+The line's ink is levelled and its slant taken out first. A **stem** is a
+run of columns filled just above the midline, with the two sides of a loop
+counted as one. A **bar** is a run of ink along one row, at least half an
+x-height wide, that sticks out on both sides of its stem; the top of a
+loop leaves one side only.
 
 | Ink pattern | Event | Meaning |
 |---|---|---|
-| One bar run crosses both stems | `shared` | the craft: one bar, one lift saved |
-| Two runs, one per stem | `separate` | the coach's tip: an extra lift |
-| One stem barred, bar reaches >= 60% of the way to the unbarred stem | `overshoot` | bar riding over the l |
-| One stem barred, bar stays home | `contained` | clean tl |
+| One bar reaches past both t's | `shared` | the craft: one bar, one lift saved |
+| Two bars, one per t | `separate` | the coach's tip: an extra lift |
+| The t's bar reaches the stem of the letter beside it | `overshoot` | bar riding over the l |
+| The t's bar stops short of it | `contained` | clean tl |
 
 **Where it lands.** `tbarProfile` in the analysis output (counts +
 flags: `double-t-single-bar`, `double-t-extra-lifts`,

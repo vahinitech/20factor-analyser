@@ -365,7 +365,7 @@ def build_analysis(arr: np.ndarray, lines, layout) -> AnalysisResult:
 def _analysis(arr, lines, fx) -> AnalysisResult:
     """The 20 factors, sections and advice from the page's features."""
     scores = _score_factor_map(fx)
-    checks = advisory.run_checks(arr, lines)
+    checks = advisory.run_checks(arr, lines, fx["line_geo"])
     zone_based = advisory.apply_zone_score(checks["zones"], scores)
     supplied = availability.page_supplies(
         lines, fx, zone_based, checks["style"]

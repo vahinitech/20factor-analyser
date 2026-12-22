@@ -565,6 +565,8 @@ def measure_line(gray, line, others=()):  # pylint: disable=too-many-locals
     right = float(max(sp[2] for sp in spans))
     base_l, base_r = slope * left + icpt, slope * right + icpt
     return {
+        # The line's own ink (_line_ink), for a check that reads it again.
+        "ink": ink,
         "gaps": gaps_out,
         # The fitted baseline and the small-letter line above it, as two
         # points each, for drawing the measurement on the page.

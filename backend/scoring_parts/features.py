@@ -338,6 +338,9 @@ def _extract_features(arr: np.ndarray, lines, layout):
     )
 
     fx = {
+        # Each line's letter geometry, for the checks that read it again
+        # (tbar_analysis).
+        "line_geo": geo,
         **_stroke_features(geo, texts),
         **_reading_features(lines, geo),
         "size_cv": _cv(word_xh) if size_by_words else _cv(heights),

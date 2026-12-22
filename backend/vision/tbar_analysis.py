@@ -22,7 +22,8 @@ its own".
 Each pair in the text is looked up in the ink: a word's stems, left to
 right, are its tall letters, left to right, and only the two stems of
 the pair are judged. A word whose stems and tall letters differ in
-number is left out. Until vahini-web#491 the text only chose the lines,
+number is left out, and a capital is never one of a pair: the top of a T
+is meant to be long. Until vahini-web#491 the text only chose the lines,
 and every two neighbouring stems on them were judged: "the" and "with"
 are on nearly every line, so an l beside an l was reported as a t.
 
@@ -69,9 +70,6 @@ BAR_DROP = 0.35
 PAIR_GAP_XH = 3.0
 # A bar run must be at least this fraction of the x-height wide.
 BAR_MIN_W_FRAC = 0.5
-# Bar reaching beyond this fraction of the way toward the neighbouring
-# stem counts as riding over it (the "limit it to your t stem" rule).
-OVERSHOOT_FRAC = 0.6
 # A cross-bar sticks out past its stem on both sides by at least this
 # share of the x-height; the top of a loop (l, h, k, b) leaves one side.
 BAR_PAST_FRAC = 0.12
@@ -142,15 +140,21 @@ def _crosses(run, stem, past):
     return run[0] <= stem[1] - past and run[1] >= stem[2] + past
 
 
+def _is_tall(ch):
+    """Whether a letter is written with a stem above the small letters."""
+    return ch in _TALL or ch.isupper()
+
+
 def _pairs(words):
     """The letter pairs to judge: (kind, first, second), each letter as
     (word index, which of the word's tall letters it is). A pair can sit
-    across two words ("at least"). words: one line's, as read."""
+    across two words ("at least"). words: one line's, as read, capitals
+    kept: they have a stem but are in no pair."""
     letters = []
     for w, word in enumerate(words):
         nth = 0
         for ch in word:
-            if ch in _TALL:
+            if _is_tall(ch):
                 letters.append((ch, (w, nth)))
                 nth += 1
             else:
@@ -184,35 +188,36 @@ def _judge(kind, s_a, s_b, bars, xh):
     run = (on_a if kind == "first" else on_b)[:1]
     if not run:
         return None
+    # Riding over the letter beside it means reaching that letter's stem;
+    # a long bar that stops short of it stays on its own.
     if kind == "first":
-        reach = (run[0][1] - s_a[0]) / max(1.0, gap)
+        over = run[0][1] >= s_b[1]
     else:
-        reach = (s_b[0] - run[0][0]) / max(1.0, gap)
-    return "overshoot" if reach >= OVERSHOOT_FRAC else "contained"
+        over = run[0][0] <= s_a[2]
+    return "overshoot" if over else "contained"
 
 
-def line_tbar_events(gray, line, others=()):
+def line_tbar_events(gray, line, others=(), measured=None):
     """Cross-bar events for one detected line.
 
     gray: full-page uint8 grayscale. line: its dict, with "box" and
-    "text"; others: the page's other lines. Returns a list of event
+    "text"; others: the page's other lines; measured: measure_line's for
+    this line when it is already known. Returns a list of event
     strings: "shared" (one bar across a double t), "separate" (its two
     t's crossed by two bars), "overshoot" (a t's bar riding over the tall
     letter beside it) and "contained" (a bar staying on its own stem
     there). Empty when no pair of the text can be found in the ink."""
-    words = [w.lower() for w in str(line.get("text") or "").split()]
+    words = str(line.get("text") or "").split()
     pairs = _pairs(words)
     box = line.get("box")
     if not pairs or not box:
         return []
-    measured = letter_geometry.measure_line(gray, line, others)
+    if measured is None:
+        measured = letter_geometry.measure_line(gray, line, others)
     if not measured or len(measured["words"]) != len(words):
         return []
     xh = measured["xheight"]
-    # pylint: disable=protected-access
-    mask, first_x, base = _upright(
-        letter_geometry._line_ink(gray, line, others), measured
-    )
+    mask, first_x, base = _upright(measured["ink"], measured)
     midline = int(round(base - xh))
     stems = _stems(mask, midline, xh)
     bars = _bar_runs(mask, midline, xh)
@@ -222,7 +227,7 @@ def line_tbar_events(gray, line, others=()):
     for word, wd in zip(words, measured["words"]):
         left = wd["bbox"][0] - first_x
         inside = [s for s in stems if left <= s[0] <= left + wd["bbox"][2]]
-        tall = sum(1 for ch in word if ch in _TALL)
+        tall = sum(1 for ch in word if _is_tall(ch))
         placed.append(inside if len(inside) == tall else None)
     events = []
     for kind, (w_a, n_a), (w_b, n_b) in pairs:
@@ -234,15 +239,16 @@ def line_tbar_events(gray, line, others=()):
     return events
 
 
-def analyze_tbars(gray, lines):
+def analyze_tbars(gray, lines, line_geo=None):
     """Aggregate the cross-bar craft rule over a page.
 
     gray: uint8 grayscale page. lines: OCR line dicts with 'box' and
-    'text'. Returns availability honestly."""
+    'text'. line_geo: letter_geometry.measure_page's for the same lines,
+    so they are not measured twice. Returns availability honestly."""
     with_pairs = [
-        l
-        for l in lines
-        if _pairs([w.lower() for w in str(l.get("text") or "").split()])
+        (l, g)
+        for l, g in zip(lines, line_geo or [None] * len(lines))
+        if _pairs(str(l.get("text") or "").split())
     ]
     if not with_pairs:
         return {
@@ -252,9 +258,9 @@ def analyze_tbars(gray, lines):
 
     counts = {"shared": 0, "separate": 0, "overshoot": 0, "contained": 0}
     lines_used = 0
-    for l in with_pairs:
+    for l, g in with_pairs:
         events = line_tbar_events(
-            gray, l, [o for o in lines if o is not l and o.get("box")]
+            gray, l, [o for o in lines if o is not l and o.get("box")], g
         )
         lines_used += bool(events)
         for e in events:
