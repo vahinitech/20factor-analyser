@@ -182,16 +182,27 @@ def test_each_event_raises_its_own_flag():
 # --- full-pipeline integration ----------------------------------------------
 
 
-def test_build_analysis_reports_tbar_profile():
+def _report(text, bars):
     from scoring import build_analysis
 
-    page, line = _page("a butter bun", [(3, 8, STEP + 8)])
+    page, line = _page(text, bars)
     rgb = np.stack([page] * 3, axis=-1)
     d = build_analysis(rgb, [line], layout={}).to_dict()
-    assert d["tbarProfile"]["available"] is True
-    assert d["tbarProfile"]["sharedBars"] == 1
-    f16 = [r for r in d["results"] if r["n"] == 16][0]
-    assert "Cross-bar check" in f16["evidence"]
+    return d["tbarProfile"], {r["n"]: r["evidence"] for r in d["results"]}
+
+
+def test_the_report_names_a_shared_bar_under_pen_lifts():
+    profile, evidence = _report("a butter bun", [(3, 8, STEP + 8)])
+    assert (profile["available"], profile["sharedBars"]) == (True, 1)
+    assert "1 shared double-t bar(s)" in evidence[16]
+    assert "Cross-bar check" not in evidence[1]
+
+
+def test_the_report_names_an_overshoot_under_letter_formation():
+    profile, evidence = _report("on the sea", [(2, 8, STEP + 6)])
+    assert profile["overshoots"] == 1
+    assert "1 t-bar(s) ride over the neighbouring tall letter" in evidence[1]
+    assert "Cross-bar check" not in evidence[16]
 
 
 # unittest discovery collects TestCase classes only (#228).
