@@ -10,6 +10,7 @@ import math
 import numpy as np
 
 from scoring_parts.stats import mean
+from vision.geometry import line_angles
 
 
 def _page_tilt_degrees(lines):
@@ -19,14 +20,8 @@ def _page_tilt_degrees(lines):
     median the way it could skew a mean. Returns 0.0 when fewer than one
     usable line angle exists (e.g. a very sparse page), which makes the
     tilt correction that reads this a safe no-op rather than a guess."""
-    angles = []
-    for l in lines:
-        poly = l.get("poly") or []
-        if len(poly) >= 2:
-            x0, y0 = float(poly[0][0]), float(poly[0][1])
-            x1, y1 = float(poly[1][0]), float(poly[1][1])
-            dx = max(1e-6, x1 - x0)
-            angles.append(math.degrees(math.atan2(y1 - y0, dx)))
+    # Short outlines (a date, a heading) are left out: geometry.line_angles.
+    angles = [a for _, a in line_angles(lines)]
     if not angles:
         return 0.0
     return float(np.median(angles))
