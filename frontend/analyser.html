@@ -1164,10 +1164,11 @@
 <script>
 (function(){
   "use strict";
-  var WAIT_MS = 10000, TICK_MS = 500, THANKS_MS = 2500, PIHU_PX = 84, DAY_KEY = "vahini_report_feedback_day";
+  // GUIDE_HOLD_MS: how long Pihu's guide may keep the question waiting.
+  var WAIT_MS = 10000, GUIDE_HOLD_MS = 20000, TICK_MS = 500, THANKS_MS = 2500, PIHU_PX = 84, DAY_KEY = "vahini_report_feedback_day";
   var box = document.getElementById("report-feedback");
   var ask = document.getElementById("rfb-ask"), done = document.getElementById("rfb-done");
-  var timer = null, seen = 0, printed = false;
+  var timer = null, seen = 0, held = 0, printed = false;
 
   function today(){
     var d = new Date();
@@ -1225,15 +1226,23 @@
     if (document.visibilityState === "hidden" || !isOn("screen-report", "on")) return;
     seen += TICK_MS;
     if (seen < WAIT_MS) return;
-    // The print popup, the feedback form or Pihu's guide is open: wait until
-    // it closes.
-    if (isOn("vgate", "on") || isOn("vfb-ov", "on") || isOn("pihu-guide", "on")) return;
+    // The print popup or the feedback form is open: wait until it closes.
+    if (isOn("vgate", "on") || isOn("vfb-ov", "on")) return;
+    // Pihu's guide is open: wait, but not for good. A guide nobody answers
+    // (the visitor is reading the report) is closed after GUIDE_HOLD_MS
+    // and the question takes its place (vahini-web#472).
+    if (isOn("pihu-guide", "on")){
+      held += TICK_MS;
+      if (held < GUIDE_HOLD_MS) return;
+      if (window.VahiniGuide && typeof window.VahiniGuide.close === "function") window.VahiniGuide.close();
+      if (isOn("pihu-guide", "on")) return;
+    }
     show();
   }
 
   // app.js calls this when a check's report is on screen (askAboutReport).
   function arm(){
-    stop(); close(); seen = 0; printed = false;
+    stop(); close(); seen = 0; held = 0; printed = false;
     if (window.VAHINI_SAMPLE_RUN || askedToday()) return;
     timer = setInterval(tick, TICK_MS);
   }

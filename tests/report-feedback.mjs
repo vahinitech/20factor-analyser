@@ -7,8 +7,9 @@
 // - one tap sends one fixed code through window.VahiniInsights.reportFeedback
 //   and nothing else; the card thanks and closes; the close button sends nothing;
 // - once a day in this browser; never for "Try a sample"; never after a print
-//   or a share; it waits while the print popup, the feedback form or Pihu's
-//   guide is open;
+//   or a share; it waits while the print popup or the feedback form is open,
+//   and for Pihu's guide at most twenty seconds; a tap outside the guide's
+//   note, or scrolling its button away, ends the report's guide;
 // - without the site script an answer does nothing and breaks nothing;
 // - never printed; Pihu comes only from the host and is cut to the drawing.
 // SHOT=<dir> also writes desktop and phone screenshots of the card without
@@ -167,6 +168,61 @@ try {
   await page.keyboard.press('Escape');
   await page.clock.runFor(600);
   assert.equal(await shown(page), true, 'shown once the guide closes');
+  await context.close();
+
+  // On a phone the visitor scrolls the report and the guide's note goes off
+  // screen: a tap outside the note ends the report's guide, so the question
+  // is not held for good (vahini-web#472).
+  ({ context, page, errors } = await openPage({ guide: true, viewport: { width: 390, height: 844 } }));
+  await page.evaluate(() => { try { localStorage.setItem('vahini_guide_check', '1'); } catch {} });
+  await check(page);
+  await page.clock.runFor(2000);
+  assert.equal(await page.locator('#pihu-guide.on').count(), 1, "Pihu's guide is on the report on a phone");
+  await page.clock.runFor(9000);
+  assert.equal(await shown(page), false, "still not on top of Pihu's guide");
+  await page.evaluate(() => document.querySelector('#screen-report').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  assert.equal(await page.locator('#pihu-guide').count(), 0, 'a tap outside the note ends the guide');
+  assert.equal(await page.evaluate(() => localStorage.getItem('vahini_guide_report')), '1', 'and it counts as seen');
+  await page.clock.runFor(600);
+  assert.equal(await shown(page), true, 'the question shows once the guide is gone');
+  assert.deepEqual(errors, [], 'no page errors');
+  await context.close();
+
+  // Scrolling the guide's button off the screen ends it too (a wheel or a
+  // keyboard scroll makes no tap), once the button has been on screen.
+  ({ context, page, errors } = await openPage({ guide: true, viewport: { width: 390, height: 844 } }));
+  await page.evaluate(() => { try { localStorage.setItem('vahini_guide_check', '1'); } catch {} });
+  await check(page);
+  await page.clock.runFor(2000);
+  assert.equal(await page.locator('#pihu-guide.on').count(), 1, "Pihu's guide is on the report");
+  // The page clock holds the smooth scroll to the button, so bring it in
+  // by hand; the guide must stay while its button is on screen.
+  await page.evaluate(() => { document.querySelector('#print-report').scrollIntoView({ block: 'center', behavior: 'instant' }); window.dispatchEvent(new Event('scroll')); });
+  assert.equal(await page.locator('#pihu-guide.on').count(), 1, 'the guide stays while its button is on screen');
+  const scrolledAway = await page.evaluate(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.dispatchEvent(new Event('scroll'));
+    const r = document.querySelector('#print-report').getBoundingClientRect();
+    return r.bottom < 0 || r.top > window.innerHeight;
+  });
+  assert.equal(scrolledAway, true, 'the test scrolled the button off the screen');
+  assert.equal(await page.locator('#pihu-guide').count(), 0, 'scrolling its button away ends the guide');
+  await context.close();
+
+  // A guide left open and untouched holds the question for twenty seconds,
+  // then closes and the question takes its place.
+  ({ context, page, errors } = await openPage({ guide: true }));
+  await page.evaluate(() => { try { localStorage.setItem('vahini_guide_check', '1'); } catch {} });
+  await check(page);
+  await page.clock.runFor(2000);
+  assert.equal(await page.locator('#pihu-guide.on').count(), 1, "Pihu's guide is on the report");
+  await page.clock.runFor(27000);
+  assert.equal(await shown(page), false, 'held while the guide has had under twenty seconds');
+  assert.equal(await page.locator('#pihu-guide.on').count(), 1, 'and the guide is still open');
+  await page.clock.runFor(2000);
+  assert.equal(await page.locator('#pihu-guide').count(), 0, 'after twenty seconds the guide closes');
+  assert.equal(await shown(page), true, 'and the question shows');
+  assert.deepEqual(errors, [], 'no page errors');
   await context.close();
 
   // Never for "Try a sample".

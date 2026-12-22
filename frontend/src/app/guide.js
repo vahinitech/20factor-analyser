@@ -9,7 +9,11 @@
    Print and the other view's link. At each stop the rest of the page dims
    and a short note says what the button does, with Next and Skip. Once per
    browser for each set; "Show me around" brings it back. Escape, Skip, a
-   chosen photo or a new screen ends it. With motion turned off Pihu
+   chosen photo or a new screen ends it. The report's two stops also end
+   when the visitor taps outside the note or scrolls the button off the
+   screen: on a phone the note scrolled away with the page, the tour stayed
+   open, and "How was the report?" waited behind it for good
+   (vahini-web#472). With motion turned off Pihu
    appears beside each button without flying. It waits for the cookie card
    and never interrupts a visitor who is already busy.
 
@@ -76,6 +80,8 @@ function close(done){
   global.cancelAnimationFrame(g.frame);
   global.removeEventListener('resize', g.place);
   global.removeEventListener('scroll', g.place, true);
+  global.removeEventListener('scroll', g.gone, true);
+  doc.removeEventListener('pointerdown', g.away, true);
   doc.removeEventListener('keydown', g.key, true);
   doc.removeEventListener('change', g.picked, true);
   if (done) remember(g.kind);
@@ -139,7 +145,7 @@ function start(kind){
   };
   function go(i){
     if (i >= list.length){ close(true); return; }
-    g.i = i;
+    g.i = i; g.met = false;
     const s = list[i], el = doc.querySelector(s.sel);
     if (!el){ go(i + 1); return; }
     el.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' });
@@ -150,16 +156,31 @@ function start(kind){
     global.setTimeout(() => {
       if (open !== g || g.i !== i) return;
       g.place();
+      g.gone();
       fly(perch(el.getBoundingClientRect()));
       say.querySelector('.pg-next').focus({ preventScroll: true });
     }, still() ? 0 : 350);
   }
   g.key = (e) => { if (e.key === 'Escape'){ e.stopPropagation(); close(true); } };
   g.picked = (e) => { if (e.target && /^(file|camera)-input$/.test(e.target.id)) close(true); };
+  // The report tour only: the visitor has gone back to reading.
+  g.away = (e) => { if (kind === 'report' && !(e.target && e.target.closest && e.target.closest('.pg-say'))) close(true); };
+  // Leaving counts only after the button has been on screen (g.met):
+  // the page is still scrolling it into view until then.
+  g.gone = () => {
+    if (kind !== 'report' || open !== g || g.i < 0) return;
+    const el = doc.querySelector(list[g.i].sel);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.bottom >= 0 && r.top <= global.innerHeight) g.met = true;
+    else if (g.met) close(true);
+  };
   say.querySelector('.pg-next').addEventListener('click', () => go(g.i + 1));
   say.querySelector('.pg-skip').addEventListener('click', () => close(true));
   global.addEventListener('resize', g.place);
   global.addEventListener('scroll', g.place, true);
+  global.addEventListener('scroll', g.gone, true);
+  doc.addEventListener('pointerdown', g.away, true);
   doc.addEventListener('keydown', g.key, true);
   doc.addEventListener('change', g.picked, true);
   // Pihu flies in from the left edge to the first stop.
