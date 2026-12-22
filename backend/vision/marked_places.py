@@ -39,6 +39,7 @@ import numpy as np
 from vision import computer_vision
 from vision import letter_boxes
 from vision import letter_geometry
+from vision.geometry import line_angles
 
 MAX_LOOK = 3
 # A line is "taller" or "shorter" when its height is this share away
@@ -187,27 +188,16 @@ def _camera_deg(lines):
     return _camera_tilt(_page_tilt_degrees(lines))
 
 
-def _line_angle(item, camera_deg=0.0):
-    """A line's angle in degrees from its outline's top edge, against
-    the page (camera_deg taken out), unsigned."""
-    poly = item.get("poly") or []
-    if len(poly) < 2:
-        return None
-    dx = max(1e-6, float(poly[1][0]) - float(poly[0][0]))
-    angle = abs(
-        float(
-            np.degrees(np.arctan2(float(poly[1][1]) - float(poly[0][1]), dx))
-        )
-        - camera_deg
-    )
-    return angle if np.isfinite(angle) else None
+def _line_angles(lines, camera_deg=0.0):
+    """(line, angle) for the lines the line-angle scores count
+    (geometry.line_angles: a short outline is left out), each angle in
+    degrees against the page (camera_deg taken out), unsigned."""
+    return [(l, abs(a - camera_deg)) for l, a in line_angles(lines)]
 
 
 def _angle_places(lines):
     camera = _camera_deg(lines)
-    angled = [
-        (l, a) for l in lines if (a := _line_angle(l, camera)) is not None
-    ]
+    angled = _line_angles(lines, camera)
     if len(angled) < 2:
         return []
     rows = _order(
@@ -383,9 +373,8 @@ def page_measurements(arr, accepted, read_letters=None):
     camera = _camera_deg(accepted)
     angled = [
         (item, a)
-        for item in accepted
-        if (a := _line_angle(item, camera)) is not None
-        and len(item.get("poly") or []) >= 4
+        for item, a in _line_angles(accepted, camera)
+        if len(item.get("poly") or []) >= 4
     ]
     if angled:
         item, angle = sorted(angled, key=lambda p: (-p[1], p[0]["box"][1]))[0]
