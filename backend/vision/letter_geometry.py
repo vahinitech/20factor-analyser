@@ -135,13 +135,12 @@ def _level(mask, mx0, y0, slope, icpt):
     word gave an empty or negative range and the two slices differed)."""
     h, w = mask.shape
     level = np.zeros((h * 2, w), bool)
-    for c in range(w):
-        base = slope * (mx0 + c) + icpt - y0
-        shift = int(round(h - base))
-        lo, hi = max(0, shift), min(2 * h, shift + h)
-        if hi <= lo:
-            continue
-        level[lo:hi, c] = mask[lo - shift : hi - shift, c]
+    base = slope * (mx0 + np.arange(w)) + icpt - y0
+    shift = np.round(h - base).astype(np.int64)
+    ys, xs = np.nonzero(mask)
+    rows = ys + shift[xs]
+    inside = (rows >= 0) & (rows < 2 * h)
+    level[rows[inside], xs[inside]] = True
     return level
 
 

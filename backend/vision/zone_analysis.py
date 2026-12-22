@@ -63,17 +63,27 @@ _LATIN_RE = re.compile(_PACK.char_class("letter"))
 
 def binarise(crop):
     """Iterative midpoint threshold (Ridler-Calvard style), numpy only.
-    Returns a boolean ink mask (True = ink)."""
-    lo, hi = float(crop.min()), float(crop.max())
+    Returns a boolean ink mask (True = ink). crop: uint8.
+
+    The means come from the crop's 256 grey-level counts, not from its
+    pixels again on every pass: the same sums of whole numbers, so the
+    same threshold to the bit."""
+    counts = np.bincount(crop.ravel(), minlength=256)
+    levels = np.nonzero(counts)[0]
+    lo, hi = float(levels[0]), float(levels[-1])
     if hi - lo < 8.0:
         return np.zeros(crop.shape, dtype=bool)
+    pixels = np.cumsum(counts)
+    greys = np.cumsum(counts * np.arange(256))
     thr = 0.5 * (lo + hi)
     for _ in range(6):
-        dark = crop[crop <= thr]
-        light = crop[crop > thr]
-        if dark.size == 0 or light.size == 0:
+        at = int(thr)  # grey levels up to thr are dark
+        dark, light = int(pixels[at]), int(pixels[-1] - pixels[at])
+        if dark == 0 or light == 0:
             break
-        new = 0.5 * (float(dark.mean()) + float(light.mean()))
+        new = 0.5 * (
+            float(greys[at]) / dark + float(greys[-1] - greys[at]) / light
+        )
         if abs(new - thr) < 0.5:
             break
         thr = new
