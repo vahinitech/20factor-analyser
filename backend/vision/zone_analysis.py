@@ -38,6 +38,7 @@ except ImportError:  # pragma: no cover - cv2 ships in core
     cv2 = None
 
 import languages
+from vision import page_rules
 from vision.geometry import clamp_box
 
 # The coach's rule: reach two x-heights up and down.
@@ -362,6 +363,30 @@ def _ruled_reach(ink, top, bottom):
     return asc, desc
 
 
+def _levelled_page(gray, boxes):
+    """(gray, boxes) with each column moved up by what the printed lines
+    drop there (page_rules.drift), so a rule keeps to its row: turned by
+    one degree, a rule leaves its row after a sixth of the page, and
+    find_ruling saw none (vahini-web#488). The same page back when its
+    rules are level already."""
+    drop = page_rules.drift(gray)
+    if drop is None or np.ptp(drop) < 2:
+        return gray, boxes
+    h, w = gray.shape[:2]
+    drop = drop - int(drop.min())
+    rows = np.minimum(np.arange(h)[:, None] + drop[None, :], h - 1)
+    out = []
+    for box in boxes:
+        x, y, bw, bh = [float(v) for v in box[:4]]
+        a = min(w - 1, max(0, int(x)))
+        own = drop[a : max(a + 1, int(x + bw))]
+        # The box of a turned line is taller by what the line drops.
+        tall = max(bh - float(np.ptp(own)), 0.5 * bh)
+        middle = y + bh / 2.0 - (own.min() + own.max()) / 2.0
+        out.append([x, middle - tall / 2.0, bw, tall])
+    return np.take_along_axis(gray, rows, axis=0), out
+
+
 def _ruled_lines(gray, lines):
     """Each line's zone bands measured against the page's printed
     ruling, or None when the page is not ruled (RULED_SHARE)."""
@@ -370,6 +395,7 @@ def _ruled_lines(gray, lines):
         return None
     x0 = max(0, int(min(float(b[0]) for b in boxes)))
     x1 = min(gray.shape[1], int(max(float(b[0]) + float(b[2]) for b in boxes)))
+    gray, boxes = _levelled_page(gray, boxes)
     rules, mask = find_ruling(gray, x0, x1)
     if len(rules) < 2:
         return None
