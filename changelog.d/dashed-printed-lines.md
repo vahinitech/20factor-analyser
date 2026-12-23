@@ -1,0 +1,1 @@
+- Fixed: dark dashed lines on notebook paper are no longer measured as part of the letters. The same writing scored 9 to 15 points lower overall on such paper. They are now found and taken out like solid lines, on photos taken at an angle too (vahini-web#483).

@@ -20,7 +20,10 @@ photo is seldom level, so here each rule is followed across the page:
 3. It is a rule when its pixels lie on that curve in RULE_COVER of the
    columns that could show it. The feet of a row of letters line up too,
    but they wander by a few pixels, and there is paper between words.
-4. The rule's band is painted with the paper's colour, except on pixels
+4. A dashed rule covers less, but its dashes come at one even step. The
+   page is searched again for lines whose pixels repeat that way (_dashed).
+   Writing does not: neat joined letters come nearest.
+5. The rule's band is painted with the paper's colour, except on pixels
    darker than the rule (the pen's) and where a stroke as pale as the rule
    comes into it (pencil): a letter keeps its ink.
 """
@@ -40,6 +43,16 @@ RULE_SPAN = 0.25  # of the page width
 # the ruled ones start at 0.77. A rule missed leaves the page as it was.
 RULE_COVER = 0.75
 RUN = 9  # pixels of rule in a row, at least: shorter bits are letters'
+# A dashed rule: how much of it is dash, at least, and how well it matches
+# itself one step along (1 is a perfect repeat).
+DASH_COVER = 0.4
+DASH_RUN = 5  # pixels
+DASH_MATCH = 0.75
+DASH_STEP = 80  # pixels from one dash to the next, at most
+DASH_STRETCH = 240  # pixels
+DASH_SHARE = 0.6  # of the stretches
+DASH_WEAK = 0.4  # match, and share, on a page known to be dashed
+DASH_SOME = 0.3
 MAX_ANGLE = 6.0  # degrees either way
 ANGLE_STEP = 0.25
 SAME_PAPER = 1.5  # degrees: a page's rules run nearly the same way
@@ -74,7 +87,81 @@ def _curve(xs, ys):
     return fit
 
 
-def _lines(thin, most=MAX_LINES):
+def _repeat(there, shown):
+    """(match, step): how well a stretch of a rule matches itself one step
+    along, 1 for even dashes and 0 without a step, and that step."""
+    size = there.size
+    seen = shown.astype(np.float64)
+    wave = (there - there[shown].mean()) * seen
+
+    def overlap(values):
+        spread = np.fft.rfft(values, 2 * size)
+        both = np.fft.irfft(spread * np.conj(spread))
+        return both[: min(DASH_STEP, size // 3)]
+
+    match = overlap(wave) / np.maximum(overlap(seen), 1.0)
+    if match[0] <= 1e-6:
+        return 0.0, 0
+    match = match / match[0]
+    gaps = np.nonzero(match < 0.0)[0]
+    # Past the first dash, where the line no longer matches itself.
+    later = match[gaps[0] :] if gaps.size else match[:0]
+    if later.size == 0 or later.max() <= 0.0:
+        return 0.0, 0
+    # Two and three steps along match as well: the first good one counts.
+    first = int(np.argmax(later >= 0.9 * later.max()))
+    step = first + int(np.argmax(later[first : first + 4]))
+    return float(later[step]), int(gaps[0]) + step
+
+
+def _stretches(there, shown):
+    """_repeat for each short stretch along a rule: there marks its pixels,
+    shown the columns that could show them. Short, as the step narrows
+    across a photo taken at an angle."""
+    found = []
+    for start in range(0, there.size - DASH_STRETCH + 1, DASH_STRETCH // 2):
+        part = slice(start, start + DASH_STRETCH)
+        if shown[part].sum() >= 0.4 * DASH_STRETCH:
+            found.append(_repeat(there[part], shown[part]))
+    return found
+
+
+def _step(found):
+    """The step of a rule that is plainly dashed, or 0: most stretches
+    repeat, each at much the same step as the one before."""
+    if len(found) < 3:
+        return 0
+    even = [match >= DASH_MATCH for match, _step in found]
+    steady = [
+        abs(b - a) <= max(1.0, 0.1 * a)
+        for (_m, a), (_n, b) in zip(found, found[1:])
+    ]
+    if min(np.mean(even), np.mean(steady)) < DASH_SHARE:
+        return 0
+    return float(np.median([step for _match, step in found]))
+
+
+def _dashed(rules):
+    """Those of the lines (_seen) that are dashed rules. On a page with a
+    plainly dashed one, a line whose dashes are partly under writing counts
+    on less: some stretches at the same step."""
+    found = [_stretches(there, shown) for _c, _f, shown, there in rules]
+    steps = [_step(f) for f in found]
+    if not any(steps):
+        return []
+    usual = float(np.median([s for s in steps if s]))
+    out = []
+    for rule, own, stretches in zip(rules, steps, found):
+        near = [
+            match >= DASH_WEAK and abs(step - usual) <= 0.2 * usual
+            for match, step in stretches
+        ]
+        if own or (near and np.mean(near) >= DASH_SOME):
+            out.append(rule)
+    return out
+
+
+def _lines(thin, most=MAX_LINES, run=RUN, cover=RULE_COVER):
     """(curve, xs) for each straight line that holds enough rule-like
     pixels to be a rule, the fullest first: the curve through them and
     the columns of the pixels on it. The curve is fitted near the line,
@@ -82,7 +169,7 @@ def _lines(thin, most=MAX_LINES):
     page's edges."""
     h, w = thin.shape
     runs = cv2.dilate(thin, np.ones((3, 1), np.uint8))
-    runs = cv2.morphologyEx(runs, cv2.MORPH_OPEN, np.ones((1, RUN), np.uint8))
+    runs = cv2.morphologyEx(runs, cv2.MORPH_OPEN, np.ones((1, run), np.uint8))
     ys, xs = np.nonzero((runs > 0) & (thin > 0))
     slopes = np.tan(
         np.radians(np.arange(-MAX_ANGLE, MAX_ANGLE + 0.01, ANGLE_STEP))
@@ -98,7 +185,7 @@ def _lines(thin, most=MAX_LINES):
             top = int(np.argmax(votes))
             if votes[top] > best[0]:
                 best = (votes[top], slope, top - reach)
-        if best[0] < RULE_SPAN * RULE_COVER * w:
+        if best[0] < RULE_SPAN * cover * w:
             break
         _count, slope, start = best
         off = np.abs(ys - slope * xs - start)
@@ -146,6 +233,30 @@ def drift(gray):
     return np.rint(drop - drop[0]).astype(int)
 
 
+def _seen(line, thin, clear, least):
+    """(cols, curve, shown, there) for a line (_lines) that spans enough of
+    the page and shows on `least` of the columns that could show it, or
+    None: its columns and rows, which columns could show it, which do."""
+    fit, on = line
+    h, w = thin.shape
+    if on.size == 0:
+        return None
+    cols = np.arange(on.min(), on.max() + 1)
+    if cols.size < RULE_SPAN * w:
+        return None
+    curve = np.polyval(fit, cols)
+    rows = [
+        np.clip(np.rint(curve + d), 0, h - 1).astype(int) for d in (0, -1, 1)
+    ]
+    shown = clear[rows[0], cols]
+    there = shown & np.any([thin[r, cols] for r in rows], axis=0)
+    if shown.sum() < RULE_SPAN * cols.size or (
+        there.sum() < least * shown.sum()
+    ):
+        return None
+    return cols, curve, shown, there
+
+
 def find(gray):
     """The page's printed rules as a mask of the pixels to paint, or
     None."""
@@ -155,25 +266,19 @@ def find(gray):
     h = gray.shape[0]
     paper, clear, dark = _paper(gray)
     thin = dark & clear
+    dots = thin.astype(np.uint8)
+    solid = [_seen(l, thin, clear, RULE_COVER) for l in _lines(dots)]
+    broken = [
+        _seen(l, thin, clear, DASH_COVER)
+        for l in _lines(dots, run=DASH_RUN, cover=DASH_COVER)
+    ]
+    rules = [r for r in solid if r] + _dashed([r for r in broken if r])
     mask = np.zeros(gray.shape[:2], bool)
-    for fit, on in _lines(thin.astype(np.uint8)):
-        if on.size == 0:
-            continue
-        cols = np.arange(on.min(), on.max() + 1)
-        width = cols.size
-        if width < RULE_SPAN * gray.shape[1]:
-            continue
-        curve = np.polyval(fit, cols)
+    for cols, curve, _shown, there in rules:
 
         def at(offset, curve=curve):
             return np.clip(np.rint(curve + offset), 0, h - 1).astype(int)
 
-        shown = clear[at(0), cols]
-        there = shown & np.any([thin[at(d), cols] for d in (-1, 0, 1)], axis=0)
-        if shown.sum() < RULE_SPAN * width or (
-            there.sum() < RULE_COVER * shown.sum()
-        ):
-            continue
         deep = np.sum([thin[at(d), cols] for d in range(-k, k + 1)], axis=0)
         half = float(np.median(deep[there])) / 2.0
         # The pen is darker than the print, so its ink is kept by colour,
@@ -182,7 +287,7 @@ def find(gray):
         level = float(np.median(gray[at(0), cols][there]))
         around = float(np.median(paper[at(0), cols][there]))
         pen = level - PEN_DARKER * (around - level)
-        pencil = np.zeros(width, bool)
+        pencil = np.zeros(cols.size, bool)
         for d in (half + 2.0, half + 3.0):
             for rows in (at(-d), at(d)):
                 pencil |= dark[rows, cols] & (gray[rows, cols] >= pen)
