@@ -17,7 +17,6 @@ from backend.tests import function_tests
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from vision import style_analysis  # noqa: E402
 from vision.finishing_letters import analyze_finishing_letters  # noqa: E402
 from vision.style_analysis import analyze_style  # noqa: E402
 
@@ -109,57 +108,81 @@ def test_sparse_page_is_unavailable():
     assert out["available"] is False
 
 
-# --- cv2 components match the flood fill they replaced (#231) ----------------
+# --- what used to turn joined writing into print (vahini-web#481) ------------
 
 
-def _line_crops():
-    """Ink masks shaped like line crops: the drawn words, the same with
-    specks below MIN_COMPONENT_PX, diagonal-only joins (8-connected,
-    not 4) and seeded random ink at a few densities."""
-    page, _ = _make_page(
-        [(5, True), (4, False), (5, True), (6, False)], "a b c d"
+def _joined_page():
+    return _make_page(
+        [(5, True), (4, True), (5, True), (6, True)],
+        "these words flow joined",
     )
-    crops = [page[20:80, :] < 128]
-    specked = crops[0].copy()
-    specked[5, 5] = specked[50, 300] = True  # 1 px
-    specked[10:12, 100:102] = True  # 4 px
-    specked[30:32, 480:483] = True  # 6 px, counts
-    crops.append(specked)
-    diag = np.zeros((24, 40), dtype=bool)
-    for i in range(12):
-        diag[2 + i, 3 + i] = True  # one 12 px stroke, corner to corner
-        diag[20 - i, 20 + i] = True
-    crops.append(diag)
-    rng = np.random.default_rng(231)
-    for density in (0.05, 0.2, 0.45, 0.6):
-        crops.append(rng.random((40, 160)) < density)
-    return crops
 
 
-def test_cv2_components_match_flood_fill():
-    assert style_analysis.cv2 is not None  # the fast path is tested
-    fast = style_analysis._components
-    flood = style_analysis._components_flood
-    for ink in _line_crops():
-        assert fast(ink) == flood(ink)
-        # word crops are column slices of the line, so not contiguous
-        assert fast(ink[:, 3:-3]) == flood(ink[:, 3:-3])
+def test_tails_of_the_line_above_do_not_join_the_words_up():
+    # Thin tails from another line hang into the gaps between the words:
+    # the padded crop then has no empty column, and the whole line was
+    # one "word" in many pieces.
+    page, lines = _joined_page()
+    for x in range(30, 440, 9):
+        page[22:36, x : x + 2] = 20
+    lines.append({"text": "", "score": 0.9, "box": [30, 6, 410, 30]})
+    out = analyze_style(page, lines)
+    assert out["verdict"] == "cursive"
+    assert out["wordsUsed"] == 4
 
 
-def test_line_word_styles_same_with_and_without_cv2():
+def test_the_dot_of_an_i_is_not_a_pen_lift():
+    page, lines = _joined_page()
+    lines[0]["text"] = "thiis inks slide inside"
+    x = 30
+    for letters in (5, 4, 5, 6):
+        page[34:37, x + 15 : x + 18] = 20
+        x += letters * 14 - 6 + 2 * H_M
+    lines[0]["box"] = [30, 33, x - 30, H_M + 7]
+    assert analyze_style(page, lines)["verdict"] == "cursive"
+
+
+def test_two_letter_words_do_not_decide_the_style():
+    # "to", "of" and "is" lifted once each, the longer words joined.
     page, lines = _make_page(
-        [(5, True), (4, False), (5, True), (6, False)],
-        "these words keep switching",
+        [(2, False), (5, True), (2, False), (5, True), (4, True), (5, True)],
+        "to these of words flow along",
     )
-    box, text = lines[0]["box"], lines[0]["text"]
-    fast = style_analysis.line_word_styles(page, box, text)
-    saved = style_analysis.cv2
-    style_analysis.cv2 = None
-    try:
-        slow = style_analysis.line_word_styles(page, box, text)
-    finally:
-        style_analysis.cv2 = saved
-    assert fast and fast == slow
+    out = analyze_style(page, lines)
+    assert out["verdict"] == "cursive"
+    assert out["wordsUsed"] == 4
+
+
+def test_text_that_does_not_fit_the_ink_gives_no_verdict():
+    # Six pieces where the reader read a three-letter word: it read
+    # something else, so the ink says nothing about joins.
+    page, lines = _make_page([(6, False)] * 4, "the cat sat too")
+    out = analyze_style(page, lines)
+    assert out["available"] is False
+
+
+def test_joined_ink_is_seen_when_the_reader_missed_words():
+    # Four joined words, one of them read: the text would call the row
+    # one word lifted three times (a page read in pieces, #277).
+    page, lines = _joined_page()
+    lines[0]["text"] = "words"
+    out = analyze_style(page, lines)
+    assert out["verdict"] == "cursive"
+    assert out["wordsUsed"] == 1
+
+
+def test_narrow_pieces_without_text_are_not_called_print():
+    # Separate letters, or a joined word whose hairlines did not show:
+    # the ink alone cannot tell, so there is no verdict.
+    page, lines = _make_page([(5, False)] * 4, "words")
+    assert analyze_style(page, lines)["available"] is False
+
+
+def test_shares_add_up_and_are_never_negative():
+    page, lines = _joined_page()
+    shares = analyze_style(page, lines)["shares"]
+    assert min(shares.values()) >= 0.0
+    assert abs(sum(shares.values()) - 1.0) < 0.02
 
 
 # --- the ten finishing letters ----------------------------------------------
