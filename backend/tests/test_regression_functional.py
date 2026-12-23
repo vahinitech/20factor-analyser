@@ -390,7 +390,9 @@ class RegressionFunctionalTests(unittest.TestCase):
         fmap = self.mod.computer_vision._factor_region_map(arr, regions)
 
         # Preview-only callers still receive encoded crops with coordinates.
-        self.assertEqual(fmap["10"]["bbox"], [340, 160, 30, 18])
+        # The start furthest from the usual one of those the margin counts:
+        # 260 and 340 stand too far right to be line starts.
+        self.assertEqual(fmap["10"]["bbox"], [5, 10, 60, 24])
         self.assertEqual(fmap["3"]["status"], "context")
         for n in ("18", "20"):
             self.assertEqual(fmap[n]["bbox"], [0, 0, 640, 220])
