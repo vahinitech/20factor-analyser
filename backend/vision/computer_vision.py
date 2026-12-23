@@ -369,10 +369,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
     # Reuse the scorer's camera-tilt correction so evidence selection
     # follows the measurements that produced the report.
     from vision import marked_places
-    from scoring import (
-        _page_tilt_degrees,
-        _detilted_left_x,
-    )
+    from scoring_parts import margin
 
     height, width = arr.shape[:2]
     accepted = _accepted_lines(arr, regions, lines)
@@ -556,13 +553,18 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
                 page=True,
             )
 
-    tilt = _page_tilt_degrees(accepted)
-    # A line's start is the first piece of its row: a piece left over to
-    # the right of a line is not a margin.
-    starts = line_starts(arr, accepted)
-    lefts = [_detilted_left_x(l["box"], tilt, width, height) for l in starts]
+    # The rows' starts the score counts: a piece left over to the right of
+    # a line, a title or a paragraph's first line is not a margin.
+    begins = margin.measure(arr, accepted)
+    rows = [
+        (x, l)
+        for x, l, counted in zip(
+            begins["lefts"], begins["starts"], begins["counted"]
+        )
+        if counted
+    ]
     out["10"] = evidence(
-        [outlier(lefts, starts)],
+        [outlier([x for x, _ in rows], [l for _, l in rows])],
         "detilted-left-deviation",
         "Left edge differs most from the corrected page median.",
         "measurement",
