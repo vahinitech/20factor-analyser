@@ -50,6 +50,7 @@ from scoring_parts.page import (
     _detilted_left_x,
     _group_lines_by_rows,
     _page_tilt_degrees,
+    written_lines,
 )
 from scoring_parts.results import AnalysisResult, FactorScore, SectionScore
 from scoring_parts.spatial import (
@@ -136,6 +137,11 @@ _OVERALL_POINTS = {1: 40, 7: 20, 5: 20, 11: 10, 17: 10}
 # more points off the page's own in 20% of draws, from 10 in 8% (owner,
 # 23 October 2026, #305). It is still scored and shown below that.
 _OVERALL_MIN_SIZE_WORDS = 10
+# No overall under this many lines of writing (owner, 23 December 2026,
+# vahini-web#480): one line of a real page scored 5 points over the whole
+# page on average and 90 or more on 64 of 77 lines; three lines came
+# within 2 points of it.
+_OVERALL_MIN_LINES = 3
 
 _FACTOR_META = {
     1: (
@@ -376,6 +382,8 @@ def _analysis(arr, lines, fx) -> AnalysisResult:
         for n in range(1, 21)
     ]
     sections, overall = _section_scores(results, _left_out(fx))
+    if written_lines(lines) < _OVERALL_MIN_LINES:
+        overall = None
     measured_results = [r for r in results if not r.unmeasured]
     ranked = sorted(measured_results, key=lambda r: float(r.score))
     top_weak = ranked[:3]

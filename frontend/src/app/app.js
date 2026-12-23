@@ -1073,7 +1073,7 @@ async function runPipeline(){
   // 6 measure: the analysis is already computed server-side
   stepState('meas','active');
   const analysis = pyReport.analysis;
-  stepState('meas','done', `${analysis.results.length} factors in your report · overall <b>${analysis.overall}/100</b>`);
+  stepState('meas','done', `${analysis.results.length} factors in your report` + (Number.isFinite(analysis.overall) ? ` · overall <b>${analysis.overall}/100</b>` : ''));
 
   // 7 render
   stepState('score','active');

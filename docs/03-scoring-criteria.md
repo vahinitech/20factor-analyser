@@ -54,6 +54,13 @@ gets the earlier blend (the section scores weighted 0.30, 0.30, 0.20 and
 0.20). A section's serialized `weight` is its share of the overall: the
 points of its counted factors on that page.
 
+A page with fewer than three lines of writing has no overall
+(`_OVERALL_MIN_LINES`, vahini-web#480); a line read in pieces counts once
+(`page.written_lines`). Single lines of the benchmark's real pages scored
+5 points over their whole page on average and 90 or more on 64 of 77;
+three lines came within 2 points of it. The factors that could be
+measured are still scored, and the report asks for a longer page.
+
 ## Bands
 
 Four bands, one threshold set for the whole report (`_band()`):
@@ -80,10 +87,10 @@ score falls linearly and hits zero at the stated limit.
 | 3 | Loop Closure | share of the letters read that have a bowl (a b d e g o p q) whose bowl is closed in the ink: a hole of bowl size in the small-letter band, counted word by word and never more than the word's bowl letters. Not measured below five bowl letters on measured lines | `10 · min(1, closed share / 0.9)` | ≥95% closed |
 | 4 | Line Quality (Smoothness) | sensor pen only: not measured from a photo | — | jitter ≤0.5 px |
 | 5 | Size Consistency | small-letter height consistency across words, measured along each line's baseline, each word against the size expected where it sits on the page (scraps, impossible readings and words with digits left out; `letter_geometry.size_words`); line box heights when fewer than three words can be measured | `10 · (1 − min(1, size CV / 0.60))` (line boxes: `/ 0.65`) | size CV ≤0.12 |
-| 6 | Ascender / Descender Control | **measured** three-zone reach when the page supports it, else tall-letter-share proxy | see "The three-zone rule" below | ratio err ≤0.15 |
+| 6 | Ascender / Descender Control | **measured** three-zone reach when the page supports it, else not measured (vahini-web#484) | see "The three-zone rule" below | ratio err ≤0.15 |
 | 7 | Baseline Alignment | mean absolute line angle | `10 · (1 − min(1, mean °/ 8))` | RMS ≤0.08 x-h |
 | 8 | Word Spacing | word gaps inside each line, in the line's small-letter heights (where every letter stands apart, placed from the text; otherwise the widest words − 1 ink gaps): their mean distance from the median gap, as a share of it, and the share of gaps under half or over twice the median (#197). Not measured below three gaps | `10 · (1 − min(1, spread / 1.0)) − 2 · min(1, odd share / 0.10)` | ≈1.0 x-h, CV ≤0.25 |
-| 9 | Letter Spacing | gaps between the letters inside each word, in small letters: their median distance from their own word's median gap, as a share of it (at least 0.1 of a small letter); the share of gaps over twice their word's; and the share of words whose median gap is over twice the page's (#197). Below five gaps: char-width consistency | `10 · (1 − min(1, spread / 0.5)) − 1 · min(1, odd share / 0.20) − 3 · min(1, words apart / 0.10)` (stand-in: `10 · (1 − min(1, char-width CV / 1.2))`) | gap CV ≤0.30 |
+| 9 | Letter Spacing | gaps between the letters inside each word, in small letters: their median distance from their own word's median gap, as a share of it (at least 0.1 of a small letter); the share of gaps over twice their word's; and the share of words whose median gap is over twice the page's (#197). Below five gaps: not measured (vahini-web#484) | `10 · (1 − min(1, spread / 0.5)) − 1 · min(1, odd share / 0.20) − 3 · min(1, words apart / 0.10)` (stand-in: `10 · (1 − min(1, char-width CV / 1.2))`) | gap CV ≤0.30 |
 | 10 | Margin Discipline | how far the rows' starts stray from their median start, after page-tilt correction, in shares of the page width; a start more than 0.15 right of the median (a title, a date) is left out, and so is a paragraph's first line set in 0.02 to 0.15 (the first row, or a row after one that ends a quarter of the block's width short). Not measured below three counted rows, and Overall Neatness then leaves it out (#201) | `10 · (1 − min(1, left spread / 0.05))` | left CV ≤0.05 (the catalogue's wording; see #201) |
 | 11 | Line Straightness | mean absolute line angle (looser limit than #7) | `10 · (1 − min(1, mean °/ 10))` | drift ≤1° |
 | 12 | Vertical Alignment | line-to-line tilt spread | `10 · (1 − min(1, angle std / 10))` | tilt CV ≤0.20 |
@@ -91,7 +98,7 @@ score falls linearly and hits zero at the stated limit.
 | 14 | Pressure Consistency | pressure proxy from ink-density variance across lines | `10 · (1 − min(1, ink CV / 0.95))` | CV ≤0.20 |
 | 15 | Stroke Continuity | continuity proxy from word morphology (letters per word vs 5) | `10 · (1 − min(1, |chars/word − 5| / 5))` | 0 unintended breaks |
 | 16 | Pen Lift Frequency | pen-lift proxy from segmentation (char-width consistency) | `10 · (1 − min(1, char-width CV / 1.4))` | ≤0.3 lifts/char |
-| 17 | Slant Consistency | page-level tilt variability line to line | `10 · (1 − min(1, angle std / 12))` | angle CV low |
+| 17 | Slant Consistency | the spread of the words' lean, in degrees; below three measured words: not measured (vahini-web#484) | `10 · (1 − min(1, lean std / 40))` | angle CV low |
 | 18 | Legibility Score | how surely the words were read, blended with other factors | `0.30·(10·reading) + 0.30·F1 + 0.15·F5 + 0.15·F8 + 0.10·F7` | even & clear |
 | 19 | Character Distinction | how surely the reader told the letters apart, word by word | `10·reading` | clear letter pairs |
 | 20 | Overall Neatness | layout composite | `0.30·F5 + 0.20·F8 + 0.20·F10 + 0.15·F11 + 0.15·F17` | weighted variance |

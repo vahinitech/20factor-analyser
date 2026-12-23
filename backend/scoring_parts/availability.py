@@ -11,6 +11,12 @@
 from scoring_parts import needs as factor_needs
 
 _MIN_WORD_GAPS = 3
+# Factors that used to fall back to another measurement when the page
+# held too little for their own (vahini-web#484), by the feature that is
+# None then. A stand-in measures something else, so the factor is not
+# measured instead. Ascender/Descender Control has the same rule, by its
+# zone check (missing_kind).
+_OWN_MEASURE = {9: "letter_gap_spread", 17: "slant_std"}
 # Loop Closure needs this many letters with a bowl on lines measured in
 # the ink (features._stroke_features); with fewer, one open bowl moves
 # the score by a fifth or more.
@@ -32,6 +38,9 @@ _UNMEASURED_REASONS = {
 _FACTOR_REASONS = {
     3: f"Needs at least {MIN_BOWLS} letters with a bowl on measured lines.",
     10: "Needs at least three lines starting at the margin.",
+    6: "Needs more tall and tail letters on measured lines.",
+    9: "Needs at least five gaps between letters.",
+    17: "Needs at least three words with upright strokes.",
 }
 _FACTOR_EVIDENCE = {
     3: (
@@ -39,6 +48,9 @@ _FACTOR_EVIDENCE = {
         "p, q) were found on lines measured in the ink."
     ),
     10: "Fewer than three lines start at the left margin on this page.",
+    6: "Too few tall and tail letters could be measured on this page.",
+    9: "Fewer than five gaps between letters could be measured.",
+    17: "The lean of fewer than three words could be measured.",
 }
 # The evidence line an unmeasured factor shows, by kind.
 _UNMEASURED_EVIDENCE = {
@@ -90,6 +102,10 @@ def missing_kind(n, fx, supplied):
         return "insufficient"
     if n == 10 and fx.get("left_spread", 0.0) is None:
         return "insufficient"
+    if n in _OWN_MEASURE and fx.get(_OWN_MEASURE[n]) is None:
+        return "insufficient"
+    if n == 6 and "zones" not in supplied:
+        return "insufficient"
     return None
 
 
@@ -140,6 +156,8 @@ def unmeasured_inputs(kind, fx, n=None):
             "method": "insufficient_data",
             "features": {"margin_rows": fx.get("margin_rows", 0)},
         }
+    if n in (6, 9, 17):
+        return {"method": "insufficient_data", "features": {}}
     return {
         "method": "insufficient_data",
         "features": {"word_gap_count": fx.get("word_gap_count", 0)},

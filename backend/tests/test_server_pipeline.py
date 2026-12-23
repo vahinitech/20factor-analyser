@@ -129,9 +129,9 @@ class TestServerPipeline(unittest.TestCase):
         analysis = j.get("analysis") or {}
         self.assertEqual(len(analysis.get("results", [])), 20)
         self.assertEqual(len(j.get("factor_regions", {})), 20)
-        self.assertIsInstance(analysis.get("overall"), int)
-        self.assertGreaterEqual(analysis["overall"], 0)
-        self.assertLessEqual(analysis["overall"], 100)
+        # The stubbed reader finds fewer than three lines: no overall
+        # (vahini-web#480).
+        self.assertIsNone(analysis["overall"])
 
     def test_health_lists_all_backends(self):
         j = self.client.get("/health").json()

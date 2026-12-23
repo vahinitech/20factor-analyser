@@ -46,6 +46,31 @@ def _detilted_left_x(box, tilt_deg, w, h):
     return cx + dx * cos_t - dy * sin_t
 
 
+def _beside(a, b):
+    """Whether two boxes are pieces of one written line: at the same
+    height and side by side."""
+    across = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+    down = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    return across < 0.3 * min(a[2], b[2]) and down > 0.4 * min(a[3], b[3])
+
+
+def written_lines(lines):
+    """How many lines of writing the page holds: a line read in pieces
+    counts once. _group_lines_by_rows joins closely written lines (four
+    lines of a benchmark page made two rows), so it cannot count them."""
+    groups = []
+    boxes = [[float(v) for v in l["box"]] for l in lines if l.get("box")]
+    for box in sorted(boxes, key=lambda b: b[1] + b[3] / 2.0):
+        home = next(
+            (g for g in groups if any(_beside(box, b) for b in g)), None
+        )
+        if home is None:
+            groups.append([box])
+        else:
+            home.append(box)
+    return len(groups)
+
+
 def _group_lines_by_rows(lines):
     if not lines:
         return []
