@@ -206,7 +206,7 @@ S.en = {
   'm.size.text': 'On this line your small letters stay between the two green lines. Keep them this size on every line.',
   'm.size.how': 'Checked word by word.',
   'm.margin.h': 'Where your lines begin',
-  'm.margin.text': 'Most of your lines begin at the same edge. We drew a dashed line there. The arrow shows a line that begins somewhere else. Start each line at the same edge.',
+  'm.margin.text': 'We drew a dashed line where most of your lines begin. The arrow shows one that does not. Start each line at the same edge.',
   'm.margin.even': 'Your lines all begin at the same edge. We drew a dashed line there. Well done.',
   'm.margin.how': 'Checked on every line.',
   'm.read.h': 'How easy your writing is to read',
