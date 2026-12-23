@@ -62,6 +62,7 @@ from scoring_parts.stats import _band, _clamp10, _cv, _std, mean
 from scoring_parts.structure import BOWL_FULL
 from scoring_parts.style import SLANT_SCALE
 from styles import letter_styles
+from vision import page_rules
 
 __all__ = [
     "AnalysisResult",
@@ -362,16 +363,20 @@ def build_analysis(arr: np.ndarray, lines, layout) -> AnalysisResult:
     if not lines:
         raise ValueError("No handwriting regions available to score")
     with perf.stage("features", lines=len(lines)) as step:
-        fx = _extract_features(arr, lines, layout)
+        # A notebook's printed lines are not the writer's ink: every
+        # letter measurement reads the page without them (web#483).
+        page = page_rules.without(arr)
+        fx = _extract_features(page, lines, layout)
         step.size(words=fx.get("n_words"), letters=fx.get("n_chars"))
     with perf.stage("scoring", lines=len(lines)):
-        return _analysis(arr, lines, fx)
+        return _analysis(arr, page, lines, fx)
 
 
-def _analysis(arr, lines, fx) -> AnalysisResult:
-    """The 20 factors, sections and advice from the page's features."""
+def _analysis(arr, page, lines, fx) -> AnalysisResult:
+    """The 20 factors, sections and advice from the page's features. page:
+    the photo (arr) without its printed lines."""
     scores = _score_factor_map(fx)
-    checks = advisory.run_checks(arr, lines, fx["line_geo"])
+    checks = advisory.run_checks(arr, page, lines, fx["line_geo"])
     zone_based = advisory.apply_zone_score(checks["zones"], scores)
     supplied = availability.page_supplies(
         lines, fx, zone_based, checks["style"]
