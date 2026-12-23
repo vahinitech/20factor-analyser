@@ -36,7 +36,9 @@ except ImportError:  # pragma: no cover - cv2 ships in core
     cv2 = None
 
 RULE_THICK = 4  # pixels
-RULE_DARK = 25  # grey levels darker than the paper
+# Grey levels darker than the paper: usual rules, then faint ones.
+RULE_DARK = (25, 16)
+PAPER_NEAR = 12  # grey levels: this close to the paper's is still paper
 RULE_SPAN = 0.25  # of the page width
 # Of the columns that could show it. On the unruled benchmark pages the feet
 # of a row of letters reach 0.65 at most (neat joined writing); clear rules on
@@ -205,15 +207,16 @@ def _lines(thin, most=MAX_LINES, run=RUN, cover=RULE_COVER):
     return out
 
 
-def _paper(gray):
+def _paper(gray, least):
     """(paper, clear, dark): the paper's level around each pixel, where
-    the paper shows above and below it, and where it is darker."""
+    the paper shows above and below it, and where it is
+    at least so many levels darker."""
     k = RULE_THICK
     paper = cv2.dilate(gray, np.ones((2 * k + 1, 15), np.uint8))
     paper = paper.astype(np.int16)
-    light = paper - RULE_DARK // 2
+    light = paper - PAPER_NEAR
     clear = (_shifted(gray, k) >= light) & (_shifted(gray, -k) >= light)
-    return paper, clear, gray < paper - RULE_DARK
+    return paper, clear, gray < paper - least
 
 
 def drift(gray):
@@ -224,7 +227,7 @@ def drift(gray):
     none: whoever levels the page looks for its rules again."""
     if cv2 is None or min(gray.shape[:2]) < 40:
         return None
-    _level, clear, dark = _paper(gray)
+    _level, clear, dark = _paper(gray, RULE_DARK[0])
     lines = _lines((dark & clear).astype(np.uint8), 1)
     if not lines or lines[0][1].size == 0:
         return None
@@ -259,12 +262,23 @@ def _seen(line, thin, clear, least):
 
 def find(gray):
     """The page's printed rules as a mask of the pixels to paint, or
-    None."""
+    None. Faint rules are looked for only when no darker one is found:
+    at that depth the paper's own grain breaks rules up."""
     if cv2 is None or min(gray.shape[:2]) < 40:
         return None
+    for least in RULE_DARK:
+        mask = _find(gray, least)
+        if mask is not None:
+            return mask
+    return None
+
+
+def _find(gray, least):
+    """find, for rules at least so many grey levels darker than the
+    paper."""
     k = RULE_THICK
     h = gray.shape[0]
-    paper, clear, dark = _paper(gray)
+    paper, clear, dark = _paper(gray, least)
     thin = dark & clear
     dots = thin.astype(np.uint8)
     solid = [_seen(l, thin, clear, RULE_COVER) for l in _lines(dots)]

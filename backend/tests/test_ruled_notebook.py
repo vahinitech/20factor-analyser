@@ -104,6 +104,15 @@ class TestRuledNotebook(unittest.TestCase):
                     now, _scored = self.scores(ruled, lines)
                     self.assertLessEqual(abs(now - overall), 5)
 
+    def test_faint_lines_do_not_move_word_spacing(self):
+        for page, (arr, lines) in self.pages.items():
+            with self.subTest(page=page):
+                _overall, plain = self.scores(arr, lines)
+                ruled = with_rules(arr, lines, SINK).astype(float)
+                faint = np.rint(arr + (ruled - arr) * 0.35).astype(np.uint8)
+                _now, scored = self.scores(faint, lines)
+                self.assertLessEqual(abs(scored[8] - plain[8]), 1.5)
+
     def test_dashes_are_found_on_a_photo_taken_at_an_angle(self):
         # The far side is smaller, so the dashes come closer together.
         for page, (arr, lines) in self.pages.items():

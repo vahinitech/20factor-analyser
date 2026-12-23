@@ -210,9 +210,9 @@ ink is measured on (`page_rules.without`). A rule joined every letter
 standing on it into one blob as wide as the page, which was dropped as a
 border. A rule is followed across a tilted or slightly bowed page, and a
 letter crossing it keeps its ink. A dashed rule is
-told from writing by its dashes, which repeat at one even step. Very faint
-rules are not found; at that depth they do not move the scores. Pages without rules are not changed. The same picture
-is what every letter measurement of a page scored from the reader's lines
+told from writing by its dashes, which repeat at one even step. Rules under
+16 grey levels darker than the paper are not found; that faint, they do not
+move the scores. Pages without rules are not changed. The same picture is what every letter measurement of a page scored from the reader's lines
 uses (`scoring.build_analysis`), and what the report's marks are placed on
 (`computer_vision.vl_analyze`); the cut-outs still show the photo as it is.
 
