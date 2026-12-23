@@ -34,6 +34,9 @@ GRAIN = 6.0
 HELD_BACK = 2.0  # times the grain
 WINDOW = 1 / 40.0  # of the page's shorter side: wider than any stroke
 LETTER = 9  # pixels tall, at least, once smoothed
+DARK = 40  # grey levels: no faint stroke, whatever its grain
+STANDS = 7  # pixels tall, more than any printed line
+ACROSS = 0.2  # of the page's columns
 FLAT = 0.15  # a joined word is taller than this share of its width
 
 
@@ -78,6 +81,8 @@ def deepened(arr):
         return arr
     # Pencil on dark printed lines is still pencil: the lines are taken out,
     # or they would hide how faint it is and be deepened with it.
+    if _plainly_dark(cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)):
+        return arr
     plain = page_rules.without(arr)
     found = depth(cv2.cvtColor(plain, cv2.COLOR_RGB2GRAY))
     if found is None or not GRAIN * found[1] <= found[0] < FAINT:
@@ -95,6 +100,16 @@ def deepened(arr):
     # Printed lines too faint to find before are plain to see now.
     page = page_rules.without(page)
     return page if _written(page) else arr
+
+
+def _plainly_dark(gray):
+    """Whether dark strokes stand up across the page, which a printed line,
+    a margin or the edge of the paper does not do. Most photos are told
+    from faint ones by this alone, without looking for printed lines."""
+    paper = cv2.dilate(gray, np.ones((9, 15), np.uint8))
+    dark = (cv2.subtract(paper, gray) >= DARK).astype(np.uint8)
+    tall = cv2.erode(dark, np.ones((STANDS, 1), np.uint8), borderValue=0)
+    return bool(tall.any(axis=0).mean() >= ACROSS)
 
 
 def _written(page):

@@ -642,7 +642,9 @@ measures from the ink:
 - **Printed rules** are painted out first (`page_rules.py`). With notebook
   rules drawn on the `uji-clean` pages, level or tilted by 1.5 or 3 degrees,
   93% to 100% of the rows come out as on the unruled page; before, 0% to
-  74%.
+  74%. With dark dashed rules the overall score of the same pages moves by
+  0.1 to 0.6 points on average and 5 at most; before, by 9 to 15 and up
+  to 40.
 - **Baseline**, through the bottoms of the row's letters, leaving out
   the strokes that sit wholly below the row's middle (vottulu, written
   apart in Telugu). On clean pages the median row slope is 0.8 degrees,

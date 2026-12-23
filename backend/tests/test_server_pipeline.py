@@ -420,7 +420,9 @@ class TestServerPipeline(unittest.TestCase):
         self.addCleanup(setattr, slots, "EXECUTOR", orig_executor)
         self.addCleanup(setattr, slots, "SLOTS", orig_slots)
         orig_collect = self.mod.recognizer.collect_lines
-        delay = 0.35
+        # Long beside the rest of a scan, which takes up to a second for
+        # five at once on a busy machine and must not decide the result.
+        delay = 1.5
 
         def slow_collect(arr_in, lang):
             time.sleep(delay)
@@ -451,7 +453,7 @@ class TestServerPipeline(unittest.TestCase):
                 # not another concurrent request's: proves no cross-talk.
                 self.assertEqual(j.get("expected_text"), f"passage-{i}")
 
-            # Serialized would take n * delay (>=1.75s here); truly
+            # Serialized would take n * delay (>=7.5s here); truly
             # concurrent work lands well under that even with scheduling
             # overhead.
             self.assertLess(elapsed, n * delay * 0.7)

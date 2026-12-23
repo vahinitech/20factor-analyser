@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # (c) 2026 Vahini Technologies.
-"""A notebook's solid printed lines do not move the scores
+"""A notebook's printed lines, solid or dashed, do not move the scores
 (vahini-web#483).
 
 Real benchmark pages, written on plain paper, are scored twice with the
@@ -33,9 +33,13 @@ PAGES = ("UJI_W12", "UJI_W14", "UPV_W18")
 SINK = 0.01  # how far the drawn lines drop, per column
 
 
-def with_rules(arr, lines, sink=0.0):
+DASHES = ((12, 6), (8, 6), (24, 10))  # dash and gap, pixels
+
+
+def with_rules(arr, lines, sink=0.0, dash=None):
     """The page with a notebook's printed lines, evenly spaced and one
-    under each row of writing, in a pale blue two pixels thick."""
+    under each row of writing, in a pale blue two pixels thick. dash: the
+    length of a dash and of its gap, for dashed lines."""
     height, width = arr.shape[:2]
     mid = width / 2.0
     feet = sorted(
@@ -49,6 +53,8 @@ def with_rules(arr, lines, sink=0.0):
         left = (0, int(round(y - sink * mid)))
         right = (width - 1, int(round(y + sink * mid)))
         cv2.line(mask, left, right, 255, 2, cv2.LINE_AA)
+    if dash:
+        mask[:, np.arange(width) % sum(dash) >= dash[0]] = 0
     share = (mask / 255.0)[..., None]
     printed = arr - share * np.array([70.0, 56.0, 31.0])
     return np.clip(printed, 0, 255).astype(np.uint8)
@@ -88,6 +94,67 @@ class TestRuledNotebook(unittest.TestCase):
                     self.assertLessEqual(abs(now - overall), 5)
                     for n in (3, 5, 6, 8):
                         self.assertLessEqual(abs(scored[n] - plain[n]), 1.5)
+
+    def test_dashed_lines_do_not_move_them_either(self):
+        for page, (arr, lines) in self.pages.items():
+            overall, _plain = self.scores(arr, lines)
+            for dash in DASHES:
+                with self.subTest(page=page, dash=dash):
+                    ruled = with_rules(arr, lines, SINK, dash)
+                    now, _scored = self.scores(ruled, lines)
+                    self.assertLessEqual(abs(now - overall), 5)
+
+    def test_faint_lines_do_not_move_word_spacing(self):
+        for page, (arr, lines) in self.pages.items():
+            with self.subTest(page=page):
+                _overall, plain = self.scores(arr, lines)
+                ruled = with_rules(arr, lines, SINK).astype(float)
+                faint = np.rint(arr + (ruled - arr) * 0.35).astype(np.uint8)
+                _now, scored = self.scores(faint, lines)
+                self.assertLessEqual(abs(scored[8] - plain[8]), 1.5)
+
+    def test_dashes_are_found_on_a_photo_taken_at_an_angle(self):
+        # The far side is smaller, so the dashes come closer together.
+        for page, (arr, lines) in self.pages.items():
+            with self.subTest(page=page):
+                height, width = arr.shape[:2]
+                y, x = np.mgrid[0:height, 0:width].astype(np.float32)
+                x *= (1 + 0.18 * x / width) / 1.18
+                plain, dashed = (
+                    cv2.remap(p, x, y, cv2.INTER_LINEAR)
+                    for p in (arr, with_rules(arr, lines, 0.0, (12, 6)))
+                )
+                gap = plain.astype(int) - dashed
+                printed = gap.max(axis=2) > 30
+                gray = cv2.cvtColor(dashed, cv2.COLOR_RGB2GRAY)
+                mask = page_rules.find(gray)
+                self.assertIsNotNone(mask)
+                self.assertGreater((mask & printed).sum(), 0.8 * printed.sum())
+
+    def test_a_page_asked_about_twice_is_searched_once(self):
+        arr, lines = self.pages[PAGES[0]]
+        ruled = with_rules(arr, lines)
+        gray = cv2.cvtColor(ruled, cv2.COLOR_RGB2GRAY)
+        page_rules._LAST.__dict__.clear()
+        with mock.patch.object(
+            page_rules, "_find", wraps=page_rules._find
+        ) as search:
+            first = page_rules.find(gray)
+            self.assertTrue(
+                np.array_equal(page_rules.find(gray.copy()), first)
+            )
+            self.assertEqual(search.call_count, 1)
+            # One pixel's difference is another page.
+            gray[0, 0] ^= 1
+            page_rules.find(gray)
+            self.assertEqual(search.call_count, 2)
+
+    def test_neat_even_writing_is_not_a_dashed_line(self):
+        folder, settings = benchmark._load_set("neat-penmanship")
+        for page in benchmark._pages(folder):
+            with self.subTest(page=page):
+                arr = benchmark._image(folder, page, settings)[1]
+                self.assertIs(page_rules.without(arr), arr)
 
     def test_without_the_removal_they_would_not(self):
         arr, lines = self.pages["UJI_W12"]

@@ -1,0 +1,2 @@
+- Fixed: dark dashed lines on notebook paper are no longer measured as part of the letters. The same writing scored 9 to 15 points lower overall on such paper. They are now found and taken out like solid lines, on photos taken at an angle too. So are fainter lines, which lowered Word Spacing by 5 to 6 points (vahini-web#483).
+- Changed: a scan looks for printed lines once per picture instead of up to four times, and not at all while loading a photo whose writing is plainly dark.
