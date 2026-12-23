@@ -10,6 +10,7 @@
 import os
 import sys
 
+import cv2
 import numpy as np
 
 from backend.tests import function_tests
@@ -19,6 +20,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from vision.zone_analysis import (  # noqa: E402
     ZONE_TARGET_REACH,
     analyze_zones,
+    binarise,
+    even_paper,
     line_zone_bands,
     zone_score,
 )
@@ -167,6 +170,69 @@ def test_build_analysis_scores_factor6_from_zones():
     zp = d["zoneProfile"]
     assert zp["method"].startswith("measured")
     assert abs(zp["ascenderReach"] - 2.0) <= 0.3
+
+
+# ---- a shadow across the writing (#487)
+
+
+def _uji_line():
+    """A strip of one of the benchmark's real pages, in grey, one line of
+    writing tall."""
+    path = os.path.join(
+        os.path.dirname(__file__),
+        "..",
+        "..",
+        "benchmarks",
+        "uji-clean",
+        "pages",
+        "UJI_W16.jpg",
+    )
+    gray = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+    dark = (gray < 128).sum(axis=1)
+    mid = int(np.argmax(dark))
+    return gray[max(0, mid - 50) : mid + 50]
+
+
+def _shadow(crop, depth):
+    """A phone's shadow with a soft edge over the right half."""
+    x = np.arange(crop.shape[1], dtype=np.float32)
+    edge = 1.0 / (1.0 + np.exp(-(x - 0.5 * x.size) / 12.0))
+    return np.clip(crop * (1.0 - depth * edge), 0, 255).astype(np.uint8)
+
+
+def test_shadow_is_not_ink():
+    """The ink found under a shadow is the ink found without it, on a
+    real page's line; one threshold alone took the shaded paper too."""
+    line = _uji_line()
+    plain = binarise(line)
+    assert 0.01 < plain.mean() < 0.3
+    for depth in (0.15, 0.3, 0.5):
+        ink = binarise(_shadow(line, depth))
+        extra = (ink & ~plain).sum() / plain.sum()
+        lost = (plain & ~ink).sum() / plain.sum()
+        assert extra < 0.15, (depth, extra)
+        assert lost < 0.15, (depth, lost)
+
+
+def test_even_paper_leaves_an_evenly_lit_line_alone():
+    """No correction, not even a rounding, where the light is even."""
+    line = _uji_line()
+    assert even_paper(line) is line
+    dim = np.full((60, 300), 140, dtype=np.uint8)
+    assert even_paper(dim) is dim
+    black = np.zeros((60, 300), dtype=np.uint8)
+    assert even_paper(black) is black
+
+
+def test_shadow_keeps_the_letter_zones():
+    """The zones of a shaded line match the same line in even light."""
+    line = _uji_line()
+    h, w = line.shape
+    box = [0, h // 4, w, h // 2]
+    plain = line_zone_bands(line, box)
+    shaded = line_zone_bands(_shadow(line, 0.45), box)
+    assert plain is not None and shaded is not None
+    assert abs(plain["h_m"] - shaded["h_m"]) <= 2
 
 
 # unittest discovery collects TestCase classes only (#228).

@@ -222,6 +222,7 @@ mistakes are writing everything in one zone, over-reaching up, and over-reaching
 **How** (`backend/vision/zone_analysis.py`, measured per line from ink):
 
 ```
+even out the paper when its brightness varies by more than 10% (a shadow)
 binarise the line crop (iterative midpoint threshold)
 profile = ink pixels per row                       # horizontal projection
 middle zone = longest contiguous run of rows ≥ 40% of peak density
@@ -230,6 +231,15 @@ ascender top / descender bottom = outermost rows with meaningful ink
 ascender reach  = (upper + middle) / middle        # target 2.0
 descender reach = (lower + middle) / middle        # target 2.0
 ```
+
+**A shadow across the page.** One threshold for a whole line takes shaded paper as ink. The
+paper's own brightness is what is left when the strokes are closed over; where its dark end is
+under 0.9 of its light end, the line is divided by it first (`even_paper`). The letter shapes,
+the writing style and the t-bars use the same step. Ten benchmark pages were shaded by
+computer and measured with the same reader output: a hand's shadow (35% darker) took 25 points
+off the overall score on average before, and 0.1 after. The benchmark's own photos measure 0.94
+or more and are not touched. Two limits: these numbers leave out what a shadow does to the
+reader, and pencil or faint pen on printed rules is a separate problem, not solved here.
 
 Aggregated over lines with medians (one bad detection cannot skew the page), the reach
 ratios score **F6** directly: full credit within ±0.35 of the 2.0 target, zero credit at

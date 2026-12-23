@@ -61,9 +61,43 @@ _DESCENDER_RE = re.compile(_PACK.char_class("descender"))
 _LATIN_RE = re.compile(_PACK.char_class("letter"))
 
 
+# A shadow across a line (#487): one threshold for the whole line takes
+# shaded paper as ink once the paper's own brightness varies enough. The
+# paper is what is left when strokes narrower than PAPER_WINDOW of the
+# crop's height are closed over. Below PAPER_EVEN (its dark end against
+# its light end, 5th and 95th percentiles) the crop is evened out first.
+# The benchmark's photos measure 0.94 or more and are left untouched.
+PAPER_WINDOW = 0.25
+PAPER_EVEN = 0.9
+
+
+def even_paper(crop):
+    """The crop with a shadow's effect on the paper divided out, or the
+    crop itself when its paper is evenly lit (or cv2 is missing)."""
+    if cv2 is None or crop.size == 0:
+        return crop
+    k = max(9, int(crop.shape[0] * PAPER_WINDOW)) | 1
+    paper = cv2.morphologyEx(
+        np.ascontiguousarray(crop),
+        cv2.MORPH_CLOSE,
+        np.ones((k, k), np.uint8),
+        borderType=cv2.BORDER_REPLICATE,
+    )
+    # Every fourth row and column is enough: the paper changes slowly.
+    dark, light = np.percentile(paper[::4, ::4], (5, 95))
+    if dark >= PAPER_EVEN * light:
+        return crop
+    soft = max(3, k // 3) | 1
+    paper = cv2.blur(paper, (soft, soft), borderType=cv2.BORDER_REPLICATE)
+    level = crop.astype(np.float32) * float(light) / np.maximum(paper, 1)
+    return np.clip(level, 0.0, 255.0)
+
+
 def binarise(crop):
-    """Iterative midpoint threshold (Ridler-Calvard style), numpy only.
-    Returns a boolean ink mask (True = ink)."""
+    """Iterative midpoint threshold (Ridler-Calvard style), numpy only,
+    on evenly lit paper (even_paper). Returns a boolean ink mask (True =
+    ink)."""
+    crop = even_paper(crop)
     lo, hi = float(crop.min()), float(crop.max())
     if hi - lo < 8.0:
         return np.zeros(crop.shape, dtype=bool)
