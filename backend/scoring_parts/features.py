@@ -278,12 +278,12 @@ def _extract_features(arr: np.ndarray, lines, layout):
     # "gap" of seven line heights scored Word Spacing 0 on four of the
     # UJI test pages. Without ink gaps a page read as one box per line
     # had none at all, and _cv([]) == 0 scored a perfect 10.
+    # Counted in the line's small letters (letter_geometry.gap_units).
+    geo = letter_geometry.measure_page(arr, lines)
     word_gaps = []
-    for l in lines:
+    for l, unit in zip(lines, letter_geometry.gap_units(lines, geo)):
         line_gaps = computer_vision.line_word_gaps(arr, l)
-        if line_gaps:
-            line_h = float(max(1.0, (l.get("box") or [0, 0, 0, 1])[3]))
-            word_gaps.extend(g / line_h for g in line_gaps)
+        word_gaps.extend(g / unit for g in line_gaps or [])
     word_spread, word_odd = _word_spacing(word_gaps)
 
     full = " ".join(texts)
@@ -327,7 +327,6 @@ def _extract_features(arr: np.ndarray, lines, layout):
     # Each word is compared with the size expected where it sits
     # (letter_geometry.size_words): scraps, impossible readings and
     # numbers left out, the page's top-to-bottom trend taken out.
-    geo = letter_geometry.measure_page(arr, lines)
     sized = letter_geometry.size_words(lines, geo, h)
     word_xh = [wd["xheight"] / expected for _, wd, expected in sized]
     size_by_words = len(word_xh) >= 3

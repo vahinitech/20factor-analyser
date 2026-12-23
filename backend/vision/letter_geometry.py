@@ -867,6 +867,27 @@ SIZE_MIN_WORDS = 3
 SIZE_TREND_LINES = 4
 
 
+def gap_units(lines, geo):
+    """The height each line's word gaps are counted in, one per line: its
+    small letters' height. The outline's height is not a ruler for gaps:
+    a line with no tall letter or tail has a short outline, so the same
+    gap looked up to twice as wide there, and a sloping line has a tall
+    one (vahini-web#486). A line whose small letters did not measure
+    sensibly (SIZE_BAND) takes the page's median; a page with none keeps
+    its outlines' heights."""
+    found = []
+    for line, g in zip(lines, geo):
+        box_h = max(1.0, float((line.get("box") or [0, 0, 0, 1])[3]))
+        share = g["xheight"] / box_h if g else 0.0
+        sensible = SIZE_BAND[0] <= share <= SIZE_BAND[1]
+        found.append((g["xheight"] if sensible else None, box_h))
+    known = [xh for xh, _ in found if xh]
+    if not known:
+        return [box_h for _, box_h in found]
+    usual = float(np.median(known))
+    return [float(xh or usual) for xh, _ in found]
+
+
 def size_words(lines, geo, page_h):
     """(line, word, expected small-letter height) for every word Size
     measures, in line order; [] when fewer than SIZE_MIN_WORDS."""

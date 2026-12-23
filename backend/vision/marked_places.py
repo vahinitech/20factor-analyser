@@ -272,16 +272,17 @@ def _reading_places(lines):
     return out
 
 
-def _gap_places(arr, lines, _rows):
+def _gap_places(arr, lines, geo):
     """Every gap the scorer counts for Word Spacing, with its place: the
-    ink gaps inside each line, each divided by the line's height. The
+    ink gaps inside each line, each divided by its small letters' height
+    (letter_geometry.gap_units), geo: measure_page's for lines. The
     space between two boxes on one row is not a word gap (scoring.py)."""
     gaps = []
-    for l in lines:
+    for l, unit in zip(lines, letter_geometry.gap_units(lines, geo)):
         breaks = computer_vision.line_word_breaks(arr, l)
         for px, x0, x1 in breaks or []:
             _x, y, _w, h = l["box"]
-            gaps.append((px / max(1.0, h), l, [x0, y, x1 - x0, h]))
+            gaps.append((px / unit, l, [x0, y, x1 - x0, h]))
     if len(gaps) < MIN_GAPS:
         return []
     median = float(np.median([g for g, _, _ in gaps]))
@@ -332,7 +333,7 @@ def _legibility_places(places):
     return out
 
 
-def free_skill_places(arr, accepted, rows):
+def free_skill_places(arr, accepted):
     """{"1": [...], "5": [...], "7": [...], "8": [...], "18": [...]} for
     accepted handwriting lines (computer_vision._factor_region_map's
     list, already numbered). Skills that need reading get no places when
@@ -344,7 +345,7 @@ def free_skill_places(arr, accepted, rows):
     if read:
         places["1"] = _reading_places(accepted)
         places["7"] = _angle_places(accepted)
-        places["8"] = _gap_places(arr, accepted, rows)
+        places["8"] = _gap_places(arr, accepted, geo)
         places["18"] = _legibility_places(places)
     return places
 
