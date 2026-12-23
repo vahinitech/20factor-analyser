@@ -90,6 +90,15 @@ def _theil_sen(xs, ys):
     return slope, float(np.median([y - slope * x for x, y in zip(xs, ys)]))
 
 
+def _baseline(spans):
+    """(slope, intercept) of the straight line through the bottoms of
+    every span."""
+    # Most letters stand on it; tails (g, p, y) are a minority the median
+    # pairwise slope ignores.
+    xs = [(sp[0] + sp[2]) / 2.0 for sp in spans]
+    return _theil_sen(xs, [float(sp[3]) for sp in spans])
+
+
 def _xheight(mask, mx0, y0, slope, icpt):
     """Height of the small-letter zone of a mask (columns starting at page
     x mx0, rows at page y y0), after shifting each column so the fitted
@@ -525,6 +534,61 @@ def count_loops(line_geo, text, letters):
     return expected, closed
 
 
+def split_words(text):
+    """The words of a line's text, as the reader spaced them."""
+    return [t for t in re.split(r"\s+", str(text or "").strip()) if t]
+
+
+def word_groups(spans, text_words):
+    """The line's spans (_spans) split into words: (groups, counted).
+
+    The widest gaps are the word gaps, as many as the text has breaks.
+    When every letter stands apart (one span per letter), the text says
+    exactly where each word ends, so a word gap narrower than the gaps
+    between letters is still found; counted says that happened. Text
+    with more words than the ink has pieces splits nothing."""
+    gaps = sorted(
+        range(len(spans) - 1),
+        key=lambda i: (-(spans[i + 1][0] - spans[i][2]), i),
+    )
+    n_breaks = max(0, len(text_words) - 1) if text_words else 0
+    if n_breaks > len(gaps):
+        n_breaks = 0
+    breaks = sorted(gaps[:n_breaks])
+    counts = [len([c for c in t if c.isalnum()]) for t in text_words]
+    counted = len(text_words) >= 2 and sum(counts) == len(spans)
+    if counted:
+        breaks = list(np.cumsum(counts)[:-1] - 1)
+    groups, start = [], 0
+    for b in breaks + [len(spans) - 1]:
+        groups.append(spans[start : b + 1])
+        start = b + 1
+    return groups, counted
+
+
+def line_pieces(gray, line, others=()):
+    """How a line's own ink (_line_ink) comes in pieces, for the style
+    check. "words": a (word, pieces) pair for each word of the text, or
+    [] when the ink cannot be split into them. "widths": each piece's
+    width in x-heights, or [] when the x-height cannot be measured. Dots
+    and crossed bars belong to the piece they sit over (_spans)."""
+    out = {"words": [], "widths": []}
+    ink = _line_ink(gray, line, others) if cv2 is not None else None
+    if ink is None:
+        return out
+    x0, y0, mask, comps = ink
+    spans = _spans(comps)
+    words = split_words(line.get("text"))
+    groups, _counted = word_groups(spans, words)
+    if words and len(groups) == len(words):
+        out["words"] = [(w, len(g)) for w, g in zip(words, groups)]
+    slope, icpt = _baseline(spans)
+    xh = _xheight(mask, x0, y0, slope, icpt)
+    if xh is not None:
+        out["widths"] = [(sp[2] - sp[0]) / xh for sp in spans]
+    return out
+
+
 def measure_line(gray, line, others=()):  # pylint: disable=too-many-locals
     """Word and letter geometry for one line, or None when the line is too
     small or has no usable ink. gray: full-page uint8 grayscale; others:
@@ -537,34 +601,10 @@ def measure_line(gray, line, others=()):  # pylint: disable=too-many-locals
     x0, y0, mask, comps = ink
     spans = _spans(comps)
 
-    text = str(line.get("text") or "")
-    text_words = [t for t in re.split(r"\s+", text.strip()) if t]
-    gaps = sorted(
-        range(len(spans) - 1),
-        key=lambda i: (-(spans[i + 1][0] - spans[i][2]), i),
-    )
-    n_breaks = max(0, len(text_words) - 1) if text_words else 0
-    if n_breaks > len(gaps):
-        n_breaks = 0
-    breaks = sorted(gaps[:n_breaks])
-    # When every letter stands apart (one span per letter), the text says
-    # exactly where each word ends, so a word gap narrower than the gaps
-    # between letters is still found.
-    counts = [len([c for c in t if c.isalnum()]) for t in text_words]
-    counted = len(text_words) >= 2 and sum(counts) == len(spans)
-    if counted:
-        breaks = list(np.cumsum(counts)[:-1] - 1)
-    groups, start = [], 0
-    for b in breaks + [len(spans) - 1]:
-        groups.append(spans[start : b + 1])
-        start = b + 1
+    text_words = split_words(line.get("text"))
+    groups, counted = word_groups(spans, text_words)
 
-    # Baseline: a straight line through the bottoms of every span. Most
-    # letters stand on it; tails (g, p, y) are a minority the median
-    # pairwise slope ignores.
-    xs = [(sp[0] + sp[2]) / 2.0 for sp in spans]
-    bottoms = [float(sp[3]) for sp in spans]
-    slope, icpt = _theil_sen(xs, bottoms)
+    slope, icpt = _baseline(spans)
     line_xh = _xheight(mask, x0, y0, slope, icpt)
     if line_xh is None:
         return None

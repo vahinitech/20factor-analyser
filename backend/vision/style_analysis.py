@@ -9,59 +9,74 @@ word: lifting the hand in some places and joining in others turns
 "significant" into what reads as "sign if i cant" - inconsistent
 joins create false word breaks for every reader, human or machine.
 
-Measurement: within each detected line, ink is split into word
-clusters by column gaps (word gaps are around one x-height or more;
-anything narrower stays part of the same word cluster - the
-components-per-letter ratio below is what actually tells joined ink
-from lifted ink, not the word-splitting gap). Each word cluster's ink
-is labelled into connected components; the ratio of components to the
-word's letter count tells the style:
+Measurement: each line's own ink is split into the words its text names
+and into separate pieces (vision/letter_geometry.line_pieces: other
+lines' tails are left out, and the dot of an i or a crossed bar belongs
+to the letter it sits over). A word of n letters has n - 1 places where
+the pen can join or lift, so its lift share is
 
-    ratio <= CURSIVE_MAX_RATIO  -> written in one or two strokes: cursive
-    ratio >= PRINT_MIN_RATIO    -> roughly one stroke per letter: print
-    in between                  -> joined in places, lifted in others: mixed
+    (pieces - 1) / (letters - 1)
+
+    <= CURSIVE_MAX_LIFTS  -> nearly every letter joined: cursive
+    >= PRINT_MIN_LIFTS    -> nearly every letter on its own: print
+    in between            -> joined in places, lifted in others: mixed
+
+The ink can also say "joined" without the text, which matters when the
+reader read the page in pieces and missed words: a printed letter is
+about one small-letter height wide, a joined word many. A page with
+JOINED_INK_SHARE of its ink in pieces wider than JOINED_WIDTH is
+cursive. The reverse proves nothing (a faint hairline breaks a joined
+word into letters), so narrow pieces alone never make a page print.
+
+Until vahini-web#481 the words were cut where a column gap of the padded
+crop held no ink. The tails of the lines above and below fill those
+gaps, so a whole line was often one "word" whose pieces were compared
+with one word's letters, and 22 of the 31 pages of joined writing in
+benchmarks/ were called print.
 
 English/Latin writing-style rule only (the cursive/print/mixed craft
 is a Latin-script convention): gated the same way zone_analysis gates
-on Latin text, unavailable otherwise.
-
-Components are labelled by OpenCV on the word crop only (the small
-flood fill below stays as the reference and the fallback when cv2 is
-missing; both give the same count). Same honesty contract as zone/tbar
-analysis.
+on Latin text, unavailable otherwise. A page whose text does not fit its
+ink (the reader read other words than were written) is unavailable too,
+never guessed.
 """
 
-from collections import deque
-
-import numpy as np
-
-try:
-    import cv2
-except ImportError:  # pragma: no cover - cv2 ships in core
-    cv2 = None
-
 import languages
-from vision.zone_analysis import MIN_XHEIGHT_PX, binarise, dense_band
+from vision import letter_geometry
 
 # What counts as a Latin letter: the language pack (backend/languages).
 _PACK = languages.language()
 _LETTERS = _PACK.letter_set("letter")
 
-# Word-cluster segmentation: gaps at or above the word-gap floor split
-# words; anything narrower stays part of the same word cluster.
-WORD_GAP_XH = 0.9
 # Minimum share of Latin letters (of all alphabetic characters, page-
 # wide) required to run the style check - the same pack value
 # coach_tips.py's _latin_share gates English-only lessons on.
 MIN_LATIN_SHARE = _PACK.get("min_script_share")
-# Components smaller than this many pixels are dots/noise (i-dots,
-# specks) and are not counted as pen lifts.
-MIN_COMPONENT_PX = 6
-# Style ratio boundaries (components per letter).
-CURSIVE_MAX_RATIO = 0.45
-PRINT_MIN_RATIO = 0.80
+# Lift share boundaries (module docstring). On the benchmark pages the
+# middle word of joined writing lifts at 0 to 0.2 of its joins and that
+# of printed writing at 1.0.
+CURSIVE_MAX_LIFTS = 0.34
+PRINT_MIN_LIFTS = 0.67
+# Two-letter words have one join: they are all joined or all lifted and
+# say little about the hand, and "is" or "it" is often lifted for its
+# dot or bar in the neatest cursive.
+MIN_LETTERS = 3
+# A word in more pieces than it has letters, and one to spare for a
+# broken stroke, is not the word the reader read.
+SPARE_PIECES = 1
+# The verdict needs this many words, and the text has to fit the ink on
+# at least this share of the words looked at.
+MIN_WORDS = 4
+MIN_FIT_SHARE = 0.5
+# Joined by width (module docstring). On the benchmark pages printed
+# writing has 0 to 7% of its ink in pieces this wide, looped cursive 90%
+# or more; one page needs MIN_WIDE such pieces.
+JOINED_WIDTH = 2.5
+JOINED_INK_SHARE = 0.7
+MIN_WIDE = 4
 # Page verdict: a style must own this share of words to be the verdict.
 DOMINANT_SHARE = 0.65
+STYLES = ("cursive", "print", "mixed")
 
 
 def _is_latin_letter(c):
@@ -78,132 +93,43 @@ def _latin_share(text):
     return _PACK.share(text)
 
 
-def _components(ink):
-    """Count 8-connected ink components of at least MIN_COMPONENT_PX.
+def _word_lifts(words):
+    """(lift shares, words that did not fit) from a line's (word, pieces)
+    pairs: each word of MIN_LETTERS Latin letters or more gives its share
+    of joins where the pen lifted, 0 (all joined) to 1 (all apart)."""
+    lifts, misfits = [], 0
+    for word, pieces in words:
+        letters = _latin_letter_count(word)
+        # Numerals and other scripts do not follow the join rule.
+        if letters < MIN_LETTERS or any(
+            c.isalnum() and not _is_latin_letter(c) for c in word
+        ):
+            continue
+        if pieces > letters + SPARE_PIECES:
+            misfits += 1
+            continue
+        lifts.append(min(1.0, (pieces - 1) / (letters - 1.0)))
+    return lifts, misfits
 
-    cv2 labels the same 8-connected components as _components_flood
-    (labelling is a partition of the ink, whatever order it runs in),
-    in C instead of a Python loop per pixel: the loop was half of the
-    benchmark replay's time (#231)."""
-    if cv2 is None:
-        return _components_flood(ink)
-    n, _, stats, _ = cv2.connectedComponentsWithStats(
-        ink.astype(np.uint8), connectivity=8
+
+def _joined_by_width(widths):
+    """Whether most of the ink lies in pieces too wide to be a letter."""
+    wide = [w for w in widths if w >= JOINED_WIDTH]
+    return len(wide) >= MIN_WIDE and (
+        sum(wide) >= JOINED_INK_SHARE * sum(widths)
     )
-    # Label 0 is the background.
-    areas = stats[1:n, cv2.CC_STAT_AREA]
-    return int(np.count_nonzero(areas >= MIN_COMPONENT_PX))
 
 
-def _components_flood(ink):
-    """The original pure-Python flood fill: the reference _components
-    is tested against, and the fallback without cv2."""
-    h, w = ink.shape
-    seen = np.zeros((h, w), dtype=bool)
-    count = 0
-    for r0 in range(h):
-        for c0 in range(w):
-            if not ink[r0, c0] or seen[r0, c0]:
-                continue
-            size = 0
-            q = deque([(r0, c0)])
-            seen[r0, c0] = True
-            while q:
-                r, c = q.popleft()
-                size += 1
-                for dr in (-1, 0, 1):
-                    for dc in (-1, 0, 1):
-                        rr, cc = r + dr, c + dc
-                        if (
-                            0 <= rr < h
-                            and 0 <= cc < w
-                            and ink[rr, cc]
-                            and not seen[rr, cc]
-                        ):
-                            seen[rr, cc] = True
-                            q.append((rr, cc))
-            if size >= MIN_COMPONENT_PX:
-                count += 1
-    return count
-
-
-def _word_clusters(ink, h_m):
-    """Column spans of word-sized ink clusters in a line crop."""
-    occ = ink.any(axis=0)
-    cols = np.nonzero(occ)[0]
-    if cols.size == 0:
-        return []
-    gaps = np.diff(cols)
-    word_gap = max(3, int(h_m * WORD_GAP_XH))
-    spans = []
-    start = cols[0]
-    prev = cols[0]
-    for c, g in zip(cols[1:], gaps):
-        if g >= word_gap:
-            spans.append((int(start), int(prev)))
-            start = c
-        prev = c
-    spans.append((int(start), int(prev)))
-    return spans
-
-
-def line_word_styles(gray, box, text):
-    """Per-word style ratios for one detected line.
-
-    Returns a list of (ratio, letters) per ink word cluster, using the
-    OCR words for letter counts (aligned by order when the counts
-    match, the line's mean letters-per-word otherwise)."""
-    h_img, w_img = gray.shape[:2]
-    x, y, w, h = [int(round(float(v))) for v in box[:4]]
-    pad = max(4, h // 2)
-    y0, y1 = max(0, y - pad), min(h_img, y + h + pad)
-    x0, x1 = max(0, x), min(w_img, x + max(1, w))
-    if y1 - y0 < MIN_XHEIGHT_PX or x1 <= x0:
-        return []
-
-    ink = binarise(gray[y0:y1, x0:x1])
-    profile = ink.sum(axis=1).astype(np.float64)
-    if float(profile.max()) < 3.0:
-        return []
-    band = dense_band(profile)
-    if band is None:
-        return []
-    midline, baseline = band
-    h_m = baseline - midline + 1
-    if h_m < MIN_XHEIGHT_PX:
-        return []
-
-    # ASCII/Latin letters only: ratio math assumes the Latin cursive/
-    # print convention, so a non-Latin word's letter count must not
-    # leak in (matters when a line mixes scripts, even though the
-    # page-level Latin gate keeps whole non-Latin pages out earlier).
-    words = [
-        w_
-        for w_ in str(text or "").split()
-        if any(_is_latin_letter(c) for c in w_)
-    ]
-    if not words:
-        return []
-    clusters = _word_clusters(ink, h_m)
-    if not clusters:
-        return []
-    letter_counts = [_latin_letter_count(w_) for w_ in words]
-    mean_letters = max(1.0, sum(letter_counts) / float(len(words)))
-
-    out = []
-    for i, (c0, c1) in enumerate(clusters):
-        if (c1 - c0) < h_m:  # too narrow to be a word
-            continue
-        letters = (
-            float(letter_counts[i])
-            if len(clusters) == len(words)
-            else mean_letters
-        )
-        comps = _components(ink[:, c0 : c1 + 1])
-        if comps == 0:
-            continue
-        out.append((comps / letters, letters))
-    return out
+def _shares(lifts):
+    """The words' shares of each style, summing to 1."""
+    n = float(len(lifts))
+    cursive = sum(1 for r in lifts if r <= CURSIVE_MAX_LIFTS) / n
+    printed = sum(1 for r in lifts if r >= PRINT_MIN_LIFTS) / n
+    return {
+        "cursive": cursive,
+        "print": printed,
+        "mixed": max(0.0, 1.0 - cursive - printed),
+    }
 
 
 def analyze_style(gray, lines):
@@ -222,44 +148,46 @@ def analyze_style(gray, lines):
             "reason": "not enough Latin text for the cursive/print rule",
         }
 
-    ratios = []
+    lifts, misfits, widths = [], 0, []
     for l in lines:
-        b = l.get("box")
-        if not b:
+        if not l.get("box"):
             continue
-        ratios.extend(
-            r for r, _ in line_word_styles(gray, b, l.get("text", ""))
+        pieces = letter_geometry.line_pieces(
+            gray, l, [o for o in lines if o is not l and o.get("box")]
         )
-    if len(ratios) < 3:
+        got, missed = _word_lifts(pieces["words"])
+        lifts.extend(got)
+        misfits += missed
+        widths.extend(pieces["widths"])
+    joined = _joined_by_width(widths)
+    if not joined and len(lifts) < MIN_WORDS:
         return {
             "available": False,
             "reason": "too few measurable words to classify the style",
         }
-
-    n = float(len(ratios))
-    cursive_raw = sum(1 for r in ratios if r <= CURSIVE_MAX_RATIO) / n
-    print_raw = sum(1 for r in ratios if r >= PRINT_MIN_RATIO) / n
-    mixed_raw = 1.0 - cursive_raw - print_raw
+    if not joined and len(lifts) < MIN_FIT_SHARE * (len(lifts) + misfits):
+        return {
+            "available": False,
+            "reason": "the text read does not fit the ink on this page",
+        }
 
     # Verdict is decided from the raw (unrounded) shares: rounding
     # first can flip a borderline case (e.g. 0.646 rounds to 0.65 and
     # would wrongly clear the DOMINANT_SHARE bar). Rounding is only for
-    # the reported numbers below.
-    if cursive_raw >= DOMINANT_SHARE:
+    # the reported numbers below. shares and wordsUsed always describe
+    # the words the text fitted, none on a page joined by width alone.
+    raw = _shares(lifts) if lifts else dict.fromkeys(STYLES, 0.0)
+    if joined or raw["cursive"] >= DOMINANT_SHARE:
         verdict, quality = "cursive", "good"
-    elif print_raw >= DOMINANT_SHARE:
+    elif raw["print"] >= DOMINANT_SHARE:
         verdict, quality = "print", "good"
     else:
         verdict, quality = "mixed", "needs-change"
 
-    shares = {
-        "cursive": round(cursive_raw, 2),
-        "print": round(print_raw, 2),
-        "mixed": round(mixed_raw, 2),
-    }
+    shares = {k: round(raw[k], 2) for k in STYLES}
     out = {
         "available": True,
-        "wordsUsed": len(ratios),
+        "wordsUsed": len(lifts),
         "shares": shares,
         "verdict": verdict,
         "quality": quality,

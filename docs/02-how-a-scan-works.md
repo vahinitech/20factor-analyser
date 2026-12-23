@@ -940,7 +940,9 @@ What changed (`letter_geometry.py`, `_stroke_features` in `scoring_parts/feature
   median gap (median distance, as a share of it), and up to 3 points go
   as the share of words whose median gap is over twice the page's
   reaches 10%: a word spaced apart as a whole is even inside itself. On a
-  page the style check calls joined cursive (`style_analysis.py`) those
+  page the style check calls joined cursive (`style_analysis.py`: the
+  share of joins where the pen lifted, word by word, or most of the ink
+  in pieces too wide to be one letter) those
   gaps are pen lifts, not letter gaps, so it is "Not measured" there
   (#277; `scoring_inputs.method` is `letters_joined`).
 - **Line Straightness (11)** was the line angle again, the same as
