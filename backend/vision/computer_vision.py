@@ -19,8 +19,8 @@ from PIL import Image, ImageOps, ImageDraw
 
 from reading import detector
 import languages
-from server import perf
 from vision import page_rules
+from server import perf
 from vision.geometry import clamp_box, line_angles, resize
 
 try:
