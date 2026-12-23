@@ -143,6 +143,14 @@ class MarksLeaveThemOut(unittest.TestCase):
         ]
         self.assertEqual(look, ["line_5"])
 
+    def test_a_turned_photo_shows_the_line_that_stands_out(self):
+        # Turned by 5 degrees, the level line is the one off the page's
+        # slope; the steepest one is as straight as the rest (#492).
+        lines = _page([(5, 600), (5, 600), (0, 600), (5.5, 600), (5, 600)])
+        evidence = computer_vision._factor_region_map(ARR, [], lines)
+        for n in ("7", "11"):
+            self.assertEqual(evidence[n]["region_ids"], ["line_3"], n)
+
     def test_the_evidence_for_the_angle_factors_is_a_full_line(self):
         page = [(15, 70), (0, 600), (0, 600), (0, 600), (4, 600), (-12, 60)]
         lines = _page(page)

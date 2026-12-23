@@ -138,6 +138,13 @@ class TestLoopClosurePage(unittest.TestCase):
         self.assertEqual(f3.value, "Not measured")
 
 
+class TestNoNumberIsNoScore(unittest.TestCase):
+    def test_a_measure_that_is_no_number_never_scores_full_marks(self):
+        for bad in (float("nan"), float("inf"), float("-inf")):
+            self.assertEqual(scoring._clamp10(bad), 0.0)
+        self.assertEqual(score(12, line_slope_std=float("nan")), 0.0)
+
+
 class TestMarginSpread(unittest.TestCase):
     """Margin Discipline (factor 10) from the rows' starts (#201)."""
 

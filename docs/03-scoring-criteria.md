@@ -133,8 +133,8 @@ A scribbled word among 30 moved the old line-confidence average by about
 - **A copied passage.** When the writer copied a known passage
   (`expected_text`), each copied word the reader did not read as written
   counts 0 (`words_read` is the share read as written).
-- **reading** is the mean over all words with the least sure quarter
-  counted twice: `0.5·mean + 0.5·mean of the lowest quarter`.
+- **reading** is `0.5·mean + 0.5·mean of the lowest quarter`: a word in
+  the least sure quarter counts five times as much as another.
 
 Character Distinction no longer takes marks off for digits: a clearly
 written number is as distinct as a letter. Legibility's reading share is

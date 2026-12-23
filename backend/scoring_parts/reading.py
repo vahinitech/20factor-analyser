@@ -74,9 +74,10 @@ def _reading_features(lines, geo):
     ink is tangled (_word_tangles) loses that share of it, and when the
     writer copied a known passage (recognizer.align_to_expected), each
     copied word the reader did not read as written counts 0. ``reading``
-    is the mean over the words with the least sure quarter counted
-    twice: one scribbled word among 30 moved the plain mean too little
-    to see."""
+    is half the mean over all words and half the mean over the least
+    sure quarter, so a word of that quarter counts five times as much
+    as another: one scribbled word among 30 moved the plain mean too
+    little to see."""
     tangles, worst = _word_tangles(geo)
     sure, copied, read_right = [], 0, 0
     for line, pens in zip(lines, tangles):
