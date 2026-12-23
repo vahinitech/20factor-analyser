@@ -237,7 +237,10 @@ blur together and the answer would be wrong rather than missing.
 Joined-up writing gives about one blob per word; print gives about one per
 letter. **Word gaps** come from this (`line_word_gaps`): only blobs whose
 middle lies between 20% and 85% of the box's height count, since a line box
-reaches into its neighbours and a tail from the line above is not a word;
+reaches into its neighbours and a tail from the line above is not a word. On a
+line that climbs or sinks so much that its box is 1.6 times its outline's
+height, they are placed in the outline where they stand instead, so the words
+at its ends count too (vahini-web#486);
 blobs that overlap left to right are merged (the dot of an i, the bar of a
 t), and the widest `words - 1` spaces between them are the word breaks.
 
