@@ -78,8 +78,8 @@ class SectionScore:
 class AnalysisResult:
     results: list
     sections: list
-    overall: int
-    overall_measured: int
+    overall: int | None  # None: too few lines (scoring._OVERALL_MIN_LINES)
+    overall_measured: int | None
     measured_count: int
     top_weak: list
     top_strong: list

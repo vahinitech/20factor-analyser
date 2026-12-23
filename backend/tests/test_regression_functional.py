@@ -231,8 +231,9 @@ class RegressionFunctionalTests(unittest.TestCase):
         self.assertIsInstance(a.get("results"), list)
         self.assertIsInstance(a.get("sections"), list)
         self.assertEqual(len(a.get("results", [])), 20)
-        self.assertGreaterEqual(int(a.get("overall", 0)), 0)
-        self.assertLessEqual(int(a.get("overall", 100)), 100)
+        # Under three lines of writing there is no overall
+        # (vahini-web#480).
+        self.assertIsNone(a["overall"])
         self.assertEqual(a.get("source"), "python")
         # 2, 4 and 13 to 16 need the sensor pen, and the fixture holds
         # fewer than three lines, so Margin Discipline is not measured

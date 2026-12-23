@@ -970,7 +970,8 @@ What changed (`letter_geometry.py`, `_stroke_features` in `scoring_parts/feature
   measured from where it sits, so a sunken word is no longer a size
   change.
 
-The older stand-ins remain only for a page too small to measure. On the
+A page too small for these measurements says "not measured" (since
+vahini-web#484; the older stand-ins were scored until then). On the
 20 real UJI pages (section 12) overall falls 2 to 7 points, mostly
 because Letter Spacing and Slant Consistency, which scored about 9.7 on
 any page, now measure clean writing near 7.7.

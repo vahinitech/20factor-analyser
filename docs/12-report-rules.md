@@ -108,6 +108,17 @@ On 2026-11-03 the owner asked that the report's cursive sheets link the shop ("I
 - A printed report cannot be clicked: it names the shop's address in words, as the cursive box does.
 - The suggestions in `frontend/src/report/worksheets.js` and the worksheet links in `frontend/src/app/app.js` still point at `/assets/worksheets/<id>.pdf`. Moving them to shop product pages is a report-format change: before and after screenshots, the owner's yes, then one PR. Keep the worksheet ids in the catalogue; the shop slug for each sheet set is data, like `shop_products` in the letter-style registry.
 - A new link to a file waits until its shop product exists; the shop is changed first.
+### A page of one or two lines (owner, 2026-12-23)
+
+Approved with before and after pictures (vahini-web#480 and #484), the
+Telugu text included. One or two lines are too little to judge
+handwriting by, so there is no overall score, and Vidhya's note thanks the
+writer and asks for at least three lines next time (`vt.short`) in place
+of praise for the whole page. The student view asks the same after its
+strength. A photo skill the page could not show is labelled "not measured"
+(`m.unmeasured`), in the Free report too; "not from a photo" is for the pen
+skills only.
+
 ## Checks are modules on the analyser page (owner, 2026-11-03)
 
 The owner set this direction while designing the cursive work (vahini-web#343, vahini-web#344, recorded in vahini-web#346). It applies to every new kind of check, not only cursive. The analyser page and the report live in this repository, so this is where the modules are built.

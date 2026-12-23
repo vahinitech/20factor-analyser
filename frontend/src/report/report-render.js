@@ -569,7 +569,12 @@ function render(host, data){
     .sort((a,b)=>b.score-a.score||a.n-b.n).slice(0,3);
   const skillOf=n=>measured.find(f=>f.n===n);
   const clear=skillOf(1), easy=skillOf(18);
-  const opening=clear&&clear.score>=8.5&&easy&&easy.score>=7?t('vt.open.beautiful')
+  // Under three lines of writing the server gives no overall: too little to
+  // judge the whole hand by, so the note asks for a longer page and does
+  // not call the handwriting beautiful (vahini-web#480).
+  const shortPage=analysis.overall===null;
+  const opening=shortPage?`${t('vt.open.thanks')} ${t('vt.short')}`
+    :clear&&clear.score>=8.5&&easy&&easy.score>=7?t('vt.open.beautiful')
     :(clear&&clear.score>=7)||(easy&&easy.score>=7)?t('vt.open.nice'):t('vt.open.thanks');
   const praised=mastered.map(f=>t.has('well.'+f.n)?t('well.'+f.n):t('keep.title.'+f.n));
   const improve=rowFactors.slice(0,2).map(goalOf);
@@ -635,7 +640,7 @@ function render(host, data){
   const live=n=>measured.find(f=>f.n===n);
   const scoreChip=n=>{const f=live(n);
     if(f) return chipHTML(f);
-    return `<div class="sn-lockchip" data-locked="${n}"><span class="sn-cn">${esc(t('chip.'+n))}</span><i>${esc(t(free?'m.full':'m.nophoto'))}</i></div>`;};
+    return `<div class="sn-lockchip" data-locked="${n}"><span class="sn-cn">${esc(t('chip.'+n))}</span><i>${esc(t(free&&!analysis.results.some(r=>r.n===n)?'m.full':PEN_SKILLS.includes(n)?'m.nophoto':'m.unmeasured'))}</i></div>`;};
   // A strip of the photo around one region, with drawings on top in
   // processed-image pixels (the photo is drawn at its own size).
   const strip=(region,draw,cls='')=>{
@@ -716,7 +721,7 @@ function render(host, data){
   const mRow=r=>`<div class="sn-m" data-measure="${r.key}">${r.strip||'<div class="sn-m-strip sn-m-none"></div>'}<div class="sn-m-what"><h4>${esc(t('m.'+r.key+'.h'))}</h4><p>${esc(r.text)} <small>${esc(r.how||t('m.'+r.key+'.how'))}</small></p></div><div class="sn-m-scores">${byScore(r.scores).map(scoreChip).join('')}</div></div>`;
   const group=(label,ns)=>`<div class="sn-m-group"><b>${esc(label)}</b><div class="sn-m-scores sn-m-row">${byScore(ns).map(scoreChip).join('')}</div></div>`;
   const counts=data.pipeline||{};
-  const mSub=t('m.sub',{lines:ms.lines||counts.nLines||0,words:counts.nWords||0,letters:counts.nChars||0});
+  const mSub=t.n('m.sub',ms.lines||counts.nLines||0,{words:counts.nWords||0,letters:counts.nChars||0});
   const pen=`<div class="sn-m-pen"><p>${PENCIL}<span><b>${esc(t('m.pen'))}</b> ${esc(t('m.pen.text'))}</span></p><div class="sn-m-scores sn-m-row">${PEN_SKILLS.map(n=>live(n)?chipHTML(live(n)):`<span class="sn-pen-skill">${esc(t('chip.'+n))}</span>`).join('')}</div></div>`;
   // The whole map, measurement by measurement, on screen only: what we
   // measure, the scores built from it, and whether a page can show it.
@@ -950,7 +955,8 @@ function render(host, data){
     const proofBox=pr=>pr?`<div class="stu-proof">${pr.strip}</div>`:'';
     const greet=writer?t('stu.greet.name',{name:writer}):t('stu.greet');
     const greetCard=`<div class="stu-card stu-greet"><div class="stu-who">${artImg('teacher','stu-art')}<p class="stu-say">${esc(greet)}</p></div>
-      ${shown?`<p>${esc(t(shown[1].say))}</p>${proofBox(shown[1])}`:`<p>${esc(t(now?'stu.nostrength':'stu.allgood'))}</p>`}</div>`;
+      ${shown?`<p>${esc(t(shown[1].say))}</p>${proofBox(shown[1])}`:`<p>${esc(t(now?'stu.nostrength':'stu.allgood'))}</p>`}
+      ${shortPage?`<p class="stu-short">${esc(t('vt.short'))}</p>`:''}</div>`;
     let workCard='';
     if(now){
       const pr=proofOf(now,'look'), d=dose(bandOf(now.score)), sheet=worksheetFor(now);

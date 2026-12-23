@@ -3,9 +3,11 @@
   "breaks": {
    "not_measured": {
     "10": 1,
+    "17": 1,
     "3": 1,
+    "6": 1,
     "8": 1,
-    "9": 3
+    "9": 4
    },
    "pages": 5,
    "pages_in_pieces": 0,
@@ -20,7 +22,9 @@
   "french": {
    "not_measured": {
     "10": 2,
+    "17": 1,
     "3": 1,
+    "6": 1,
     "8": 2,
     "9": 2
    },
@@ -106,8 +110,11 @@
    "lines": 1,
    "not_measured": [
     3,
+    6,
     8,
-    10
+    9,
+    10,
+    17
    ],
    "rows": 1,
    "scheme": "Bridges italic (1899)",
@@ -258,8 +265,10 @@
    "lines": 2,
    "not_measured": [
     3,
+    6,
     8,
-    10
+    10,
+    17
    ],
    "rows": 2,
    "scheme": "Meyrat, French school cursive (moyenne cursive, c. 1900)",
