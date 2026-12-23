@@ -49,9 +49,8 @@ ZONE_ZERO_ERR = 1.00
 ZONE_HEAVY_REACH = 3.2
 # A line needs a middle band at least this tall (pixels) to be usable.
 MIN_XHEIGHT_PX = 6
-# Row-density fractions defining the bands.
+# A row this full, against the fullest row, is in the middle band.
 DENSE_FRAC = 0.40
-INK_FRAC = 0.08
 
 # Which letters rise above the small letters, drop below the line, and
 # count as letters: the language pack (backend/languages, #206).
