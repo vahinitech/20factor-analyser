@@ -17,9 +17,11 @@ sys.path.insert(0, HERE)
 import scoring  # noqa: E402
 from scoring_parts.features import (  # noqa: E402
     _letter_spacing,
-    _margin_rows,
-    _margin_spread,
     _word_spacing,
+)
+from scoring_parts.margin import (  # noqa: E402
+    margin_rows,
+    margin_spread,
 )
 
 BASE = {
@@ -147,31 +149,31 @@ class TestMarginSpread(unittest.TestCase):
     """Margin Discipline (factor 10) from the rows' starts (#201)."""
 
     def test_an_even_margin_scores_full_marks(self):
-        self.assertEqual(_margin_spread([0.1, 0.1, 0.1, 0.1]), 0.0)
+        self.assertEqual(margin_spread([0.1, 0.1, 0.1, 0.1]), 0.0)
         self.assertEqual(score(10, left_spread=0.0), 10.0)
 
     def test_one_indented_line_among_four_is_counted(self):
-        spread = _margin_spread([0.1, 0.1, 0.1, 0.143])
+        spread = margin_spread([0.1, 0.1, 0.1, 0.143])
         self.assertAlmostEqual(spread, 0.043 / 4)
         self.assertLess(score(10, left_spread=spread), 9.0)
 
     def test_a_date_or_title_far_right_is_left_out(self):
-        self.assertEqual(_margin_spread([0.1, 0.1, 0.1, 0.7]), 0.0)
+        self.assertEqual(margin_spread([0.1, 0.1, 0.1, 0.7]), 0.0)
 
     def test_a_line_starting_left_of_the_margin_is_counted(self):
-        self.assertAlmostEqual(_margin_spread([0.1, 0.1, 0.1, 0.0]), 0.025)
+        self.assertAlmostEqual(margin_spread([0.1, 0.1, 0.1, 0.0]), 0.025)
 
     def test_the_margin_position_does_not_change_the_spread(self):
-        near = _margin_spread([0.02, 0.03, 0.02, 0.04])
-        far = _margin_spread([0.32, 0.33, 0.32, 0.34])
+        near = margin_spread([0.02, 0.03, 0.02, 0.04])
+        far = margin_spread([0.32, 0.33, 0.32, 0.34])
         self.assertAlmostEqual(near, far)
 
     def test_under_three_rows_is_not_measured(self):
-        self.assertIsNone(_margin_spread([]))
-        self.assertIsNone(_margin_spread([0.3]))
-        self.assertIsNone(_margin_spread([0.1, 0.1]))
+        self.assertIsNone(margin_spread([]))
+        self.assertIsNone(margin_spread([0.3]))
+        self.assertIsNone(margin_spread([0.1, 0.1]))
         # A date far right does not make the third row.
-        self.assertIsNone(_margin_spread([0.1, 0.1, 0.7]))
+        self.assertIsNone(margin_spread([0.1, 0.1, 0.7]))
         self.assertEqual(score(10, left_spread=None), 0.0)
 
     def test_neatness_leaves_an_unmeasured_margin_out(self):
@@ -186,22 +188,22 @@ class TestMarginSpread(unittest.TestCase):
         # second ends well short of the others.
         lefts = [0.13, 0.1, 0.1, 0.13, 0.1, 0.1]
         rights = [0.9, 0.9, 0.5, 0.9, 0.9, 0.9]
-        self.assertEqual(_margin_rows(lefts, rights), [0.1] * 4)
-        self.assertEqual(_margin_spread(lefts, rights), 0.0)
+        self.assertEqual(margin_rows(lefts, rights), [0.1] * 4)
+        self.assertEqual(margin_spread(lefts, rights), 0.0)
 
     def test_a_line_set_in_mid_paragraph_is_counted(self):
-        lefts = [0.1, 0.1, 0.13, 0.1, 0.1]
+        lefts = [0.1, 0.1, 0.14, 0.1, 0.1]
         rights = [0.9] * 5
-        self.assertEqual(len(_margin_rows(lefts, rights)), 5)
+        self.assertEqual(len(margin_rows(lefts, rights)), 5)
         self.assertLess(
-            score(10, left_spread=_margin_spread(lefts, rights)), 9.0
+            score(10, left_spread=margin_spread(lefts, rights)), 9.0
         )
 
     def test_a_small_wobble_after_a_short_row_is_counted(self):
         # Under PARA_INDENT in, it is a margin to keep, not an indent.
         lefts = [0.1, 0.1, 0.11, 0.1]
         rights = [0.9, 0.5, 0.9, 0.9]
-        self.assertEqual(len(_margin_rows(lefts, rights)), 4)
+        self.assertEqual(len(margin_rows(lefts, rights)), 4)
 
     def test_a_two_line_page_reports_margin_as_not_measured(self):
         arr = np.full((400, 1000, 3), 255, np.uint8)
@@ -217,7 +219,7 @@ class TestMarginSpread(unittest.TestCase):
         self.assertEqual(f10["scoringInputs"]["features"], {"margin_rows": 2})
 
     def test_the_score_falls_with_the_spread(self):
-        self.assertEqual(score(10, left_spread=0.025), 5.0)
+        self.assertEqual(score(10, left_spread=0.03), 5.0)
         self.assertEqual(score(10, left_spread=0.2), 0.0)
 
 

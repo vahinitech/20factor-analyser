@@ -84,7 +84,7 @@ score falls linearly and hits zero at the stated limit.
 | 7 | Baseline Alignment | mean absolute line angle | `10 · (1 − min(1, mean °/ 8))` | RMS ≤0.08 x-h |
 | 8 | Word Spacing | word gaps inside each line, in the line's small-letter heights (where every letter stands apart, placed from the text; otherwise the widest words − 1 ink gaps): their mean distance from the median gap, as a share of it, and the share of gaps under half or over twice the median (#197). Not measured below three gaps | `10 · (1 − min(1, spread / 1.0)) − 2 · min(1, odd share / 0.10)` | ≈1.0 x-h, CV ≤0.25 |
 | 9 | Letter Spacing | gaps between the letters inside each word, in small letters: their median distance from their own word's median gap, as a share of it (at least 0.1 of a small letter); the share of gaps over twice their word's; and the share of words whose median gap is over twice the page's (#197). Below five gaps: char-width consistency | `10 · (1 − min(1, spread / 0.5)) − 1 · min(1, odd share / 0.20) − 3 · min(1, words apart / 0.10)` (stand-in: `10 · (1 − min(1, char-width CV / 1.2))`) | gap CV ≤0.30 |
-| 10 | Margin Discipline | how far the rows' starts stray from their median start, after page-tilt correction, in shares of the page width; a start more than 0.15 right of the median (a title, a date) is left out, and so is a paragraph's first line set in 0.02 to 0.15 (the first row, or a row after one that ends a quarter of the block's width short). Not measured below three counted rows, and Overall Neatness then leaves it out (#201) | `10 · (1 − min(1, left spread / 0.05))` | left CV ≤0.05 (the catalogue's wording; see #201) |
+| 10 | Margin Discipline | how far the rows' starts stray from their median start, in shares of the writing's width, from the median start to the right end of the longest row and never under half the photo (web#485); the starts are turned back by the lines' angle, or not, whichever leaves them closer to one edge; a start more than 0.18 right of the median (a title, a date) is left out, and so is a paragraph's first line set in 0.024 to 0.18 (the first row, or a row after one that ends a quarter of the block's width short). Not measured below three counted rows, and Overall Neatness then leaves it out (#201) | `10 · (1 − min(1, left spread / 0.06))` | left CV ≤0.05 (the catalogue's wording; see #201) |
 | 11 | Line Straightness | mean absolute line angle (looser limit than #7) | `10 · (1 − min(1, mean °/ 10))` | drift ≤1° |
 | 12 | Vertical Alignment | line-to-line tilt spread | `10 · (1 − min(1, angle std / 10))` | tilt CV ≤0.20 |
 | 13 | Speed Consistency | speed proxy from stroke/line-width regularity | `10 · (1 − min(1, width CV / 0.85))` | velocity CV ≤0.20 |
@@ -166,7 +166,9 @@ next line while most of the line's ink is free of it; reach =
 - **On printed ruling** (a worksheet's guide lines, a four-line
   notebook; #194) the bands come from the paper. A rule is a thin row
   darker than the paper above and below it across most of the writing
-  (a dashed midline counts). Each line's small-letter band is the gap
+  (a dashed midline counts). A photo that is turned or bowed is levelled
+  by its clearest rule first (`page_rules.drift`), because one degree
+  takes a rule off its row. Each line's small-letter band is the gap
   between two rules that holds its small letters, with 1.5 times the
   ink per row of the gaps either side; the ruling is taken out of the
   ink, and the line's reach is the median over its letters that rise

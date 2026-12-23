@@ -63,7 +63,7 @@ The shrunk, upright picture is the **processed image**. Every box in a report
 pixels, not the original photo's.
 
 There is no deskew. The page's tilt is estimated only to correct left edges
-for Margins, factor 10 (`_page_tilt_degrees`, `scoring_parts/page.py:15-32`).
+for Margins, factor 10 (`scoring_parts/margin.py`).
 
 ## 2. Reading the page: lines, then handwriting only
 
@@ -342,7 +342,7 @@ Each `factor_regions` entry keeps `url` and `caption` and adds:
 - `selection_method`: the rule used to select the crop.
 - `location_url`: a small page map with selected boxes highlighted.
 
-Size evidence selects the largest height deviation from the median. Baseline and straightness evidence select the largest line angle once the camera's share of the page's tilt is taken out, as the scores do. Margin evidence selects the largest corrected-left-edge deviation, using the scorer's camera-tilt correction. Word-spacing evidence uses the scorer's row grouping and selects the largest normalized-gap deviation, showing both adjacent regions.
+Size evidence selects the largest height deviation from the median. Baseline and straightness evidence select the largest line angle once the camera's share of the page's tilt is taken out, as the scores do. Margin evidence, and the margin line and arrow drawn on the report, use the starts the scorer counts (`scoring_parts/margin.py`), so a title or an indented first line is never pointed at. Word-spacing evidence uses the scorer's row grouping and selects the largest normalized-gap deviation, showing both adjacent regions.
 
 A selected measurement is a contributing region, not a claim that it is the only problem. Factors based on OCR confidence, character-width proxies, loop closure (measured per word, not per letter) or composite scores are explicitly labeled as context. They cannot identify an exact faulty character from their current scoring inputs. Factors 13-16 require sensor data and return an empty URL with unavailable status.
 
