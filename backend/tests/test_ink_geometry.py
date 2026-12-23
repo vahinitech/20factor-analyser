@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER_DIR = os.path.dirname(HERE)
 sys.path.insert(0, SERVER_DIR)
 from vision import ink_geometry as ig  # noqa: E402
+from vision import page_rules  # noqa: E402
 import scoring  # noqa: E402
 
 cv2 = ig.cv2
@@ -87,6 +88,21 @@ def draw_cursive(rows=4, words=4, letters=7):
             x += width + 60
         boxes.append(row)
     return img, boxes
+
+
+def printed_rules(img, ys, sink=0.0, bow=0.0, colour=(150, 170, 205)):
+    """The page with notebook rules printed at rows ys, under the ink:
+    sinking sink degrees and bowed by bow pixels at the middle."""
+    out = img.copy()
+    xs = np.arange(0, img.shape[1])
+    across = xs / float(img.shape[1])
+    for y in ys:
+        line = (
+            y + xs * np.tan(np.radians(sink)) + 4 * bow * across * (1 - across)
+        )
+        pts = np.stack([xs, line], axis=1).round().astype(np.int32)
+        cv2.polylines(out, [pts.reshape(-1, 1, 2)], False, colour, 2)
+    return np.minimum(out, img)
 
 
 def reader_line(box, text):
@@ -217,6 +233,63 @@ class TestInkScores(unittest.TestCase):
         self.assertGreater(scores[0] - scores[1], 1.0)
 
 
+class TestPrintedRules(unittest.TestCase):
+    """Notebook rules are painted out before the ink is measured
+    (page_rules.py, vahini-web#483)."""
+
+    def setUp(self):
+        if cv2 is None:
+            self.skipTest("OpenCV unavailable")
+        self.arr = draw_page([SENTENCE] * 3)
+        self.feet = [120, 270, 420]
+
+    def assert_same_rows(self, ruled):
+        plain, rows = ig.find_rows(self.arr), ig.find_rows(ruled)
+        self.assertEqual(len(rows), len(plain))
+        was = ig.measure_page(self.arr, plain)
+        now = ig.measure_page(ruled, rows)
+        for a, b in zip(was, now):
+            self.assertEqual(len(a["letters"]), len(b["letters"]))
+            self.assertLess(abs(a["letter_height"] - b["letter_height"]), 4)
+            self.assertLess(abs(a["angle"] - b["angle"]), 0.3)
+
+    def test_a_level_ruling(self):
+        self.assert_same_rows(printed_rules(self.arr, self.feet))
+
+    def test_a_ruling_that_sinks_or_bows(self):
+        down = [y - 20 for y in self.feet]
+        self.assert_same_rows(printed_rules(self.arr, down, sink=1.5))
+        self.assert_same_rows(printed_rules(self.arr, self.feet, bow=6))
+
+    def test_a_page_without_rules_is_left_alone(self):
+        self.assertIs(page_rules.without(self.arr), self.arr)
+        joined, _boxes = draw_cursive()
+        self.assertIs(page_rules.without(joined), joined)
+        speck = np.full((20, 20, 3), 255, np.uint8)
+        self.assertIs(page_rules.without(speck), speck)
+
+    def test_letters_keep_the_ink_that_crosses_a_rule(self):
+        # Through the middle, along the feet, and sinking from one to the
+        # other.
+        ink = self.arr.sum(axis=2) < 300
+        for ys, sink in (([100], 0), (self.feet, 0), ([100, 250], 1.5)):
+            clean = page_rules.without(printed_rules(self.arr, ys, sink))
+            lost = ink & (clean.sum(axis=2) >= 300)
+            self.assertLess(lost.sum(), 0.002 * ink.sum(), (ys, sink))
+
+    def test_ink_far_below_the_last_row_is_not_its(self):
+        arr = np.vstack([self.arr, np.full((300, 1500, 3), 236, np.uint8)])
+        cv2.circle(arr, (700, 840), 14, (40, 30, 90), 3)
+        rows = ig.find_rows(arr)
+        self.assertEqual(len(rows), 3)
+        self.assertLess(rows[-1]["box"][1] + rows[-1]["box"][3], 480)
+
+    def test_same_page_same_rules(self):
+        ruled = printed_rules(self.arr, self.feet, sink=1.0)
+        a, b = page_rules.without(ruled), page_rules.without(ruled)
+        self.assertTrue(np.array_equal(a, b))
+
+
 class TestReadInPieces(unittest.TestCase):
     """Joined cursive read in pieces is measured from the ink (#277)."""
 
@@ -278,6 +351,19 @@ class TestReadInPieces(unittest.TestCase):
         self.assertEqual(f[9].unmeasured_kind, "joined")
         for n in (1, 5, 7, 10, 11, 12):
             self.assertFalse(f[n].unmeasured, n)
+
+    def test_printed_rules_do_not_change_the_rows(self):
+        # Each word stands on the rule: it joined them into one blob as
+        # wide as the page, which was dropped (vahini-web#483).
+        plain, _cover = ig.fragment_rows(self.arr, pieces(self.boxes))
+        feet = [120 + 150 * i for i in range(4)]
+        arr = printed_rules(self.arr, feet)
+        rows, cover = ig.fragment_rows(arr, pieces(self.boxes))
+        self.assertTrue(cover["fragments"])
+        self.assertEqual(len(rows), len(plain))
+        for row, was in zip(rows, plain):
+            for a, b in zip(row["box"], was["box"]):
+                self.assertLess(abs(a - b), 5)
 
     def test_same_page_same_decision(self):
         a = ig.fragment_rows(self.arr, pieces(self.boxes))

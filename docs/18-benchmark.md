@@ -635,9 +635,14 @@ measures from the ink:
 - **Rows.** The page's letter-sized ink blobs, counted row by row, give
   the row middles; every blob goes to the nearest one, so a consonant
   written below the line stays with its row and a sinking line stays one
-  row. Rows found: **59 of 59 pages, every line** (20 clean, 20 with a
+  row. Ink above the first row or below the last joins it only from as
+  far as the rows are apart. Rows found: **59 of 59 pages, every line** (20 clean, 20 with a
   sinking last line, 19 with a wide gap), against 7 of 80 lines read by
   PP-OCRv5.
+- **Printed rules** are painted out first (`page_rules.py`). With notebook
+  rules drawn on the `uji-clean` pages, level or tilted by 1.5 or 3 degrees,
+  93% to 100% of the rows come out as on the unruled page; before, 0% to
+  74%.
 - **Baseline**, through the bottoms of the row's letters, leaving out
   the strokes that sit wholly below the row's middle (vottulu, written
   apart in Telugu). On clean pages the median row slope is 0.8 degrees,
