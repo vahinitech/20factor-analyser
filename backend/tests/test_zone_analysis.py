@@ -17,6 +17,7 @@ from backend.tests import function_tests
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+from vision import letter_geometry  # noqa: E402
 from vision.zone_analysis import (  # noqa: E402
     ZONE_TARGET_REACH,
     analyze_zones,
@@ -48,11 +49,10 @@ def _draw_line(page, x, y_mid_top, h_m, h_u, h_l, width):
             ] = 20
 
 
-def _page_with_lines(n_lines, h_m, h_u, h_l, text):
+def _page_with_lines(n_lines, h_m, h_u, h_l, text, width=320):
     """White page with n_lines synthetic lines; returns (gray, lines)."""
-    width = 320
     pitch = (h_m + h_u + h_l) * 3 + 30
-    page = np.full((pitch * (n_lines + 1), 400), 245, dtype=np.uint8)
+    page = np.full((pitch * (n_lines + 1), width + 80), 245, dtype=np.uint8)
     lines = []
     for i in range(n_lines):
         y_mid = pitch * (i + 1)
@@ -76,7 +76,7 @@ GOOD_TEXT = "the quick fog jumped by that lazy dog height"  # asc + desc
 
 def test_line_bands_recover_known_geometry():
     page, lines = _page_with_lines(1, h_m=20, h_u=20, h_l=20, text=GOOD_TEXT)
-    z = line_zone_bands(page, lines[0]["box"])
+    z = line_zone_bands(page, lines[0])
     assert z is not None
     assert abs(z["h_m"] - 20) <= 3
     assert abs(z["asc_reach"] - 2.0) <= 0.25
@@ -89,7 +89,7 @@ def test_tightly_ruled_neighbour_line_does_not_count_as_reach():
     page = np.full((260, 400), 245, dtype=np.uint8)
     _draw_line(page, 30, 100, 20, 20, 20, 320)
     _draw_line(page, 35, 150, 20, 20, 20, 320)
-    z = line_zone_bands(page, [30, 80, 320, 60])
+    z = line_zone_bands(page, {"box": [30, 80, 320, 60]})
     assert z is not None
     assert abs(z["asc_reach"] - 2.0) <= 0.25
     assert abs(z["desc_reach"] - 2.0) <= 0.25
@@ -97,7 +97,70 @@ def test_tightly_ruled_neighbour_line_does_not_count_as_reach():
 
 def test_unusable_crop_returns_none():
     page = np.full((60, 60), 245, dtype=np.uint8)  # blank paper
-    assert line_zone_bands(page, [5, 5, 40, 20]) is None
+    assert line_zone_bands(page, {"box": [5, 5, 40, 20]}) is None
+
+
+# --- a tilted photo (vahini-web#482) -------------------------------------------
+
+
+def _tilted(page, lines, degrees):
+    """The page and its line boxes turned about the page's middle."""
+    h, w = page.shape
+    turn = cv2.getRotationMatrix2D((w / 2, h / 2), -degrees, 1.0)
+    out = []
+    for l in lines:
+        x, y, bw, bh = l["box"]
+        corners = np.array(
+            [[x, y, 1], [x + bw, y, 1], [x + bw, y + bh, 1], [x, y + bh, 1]]
+        )
+        poly = corners @ turn.T
+        x0, y0 = poly.min(axis=0)
+        x1, y1 = poly.max(axis=0)
+        out.append(
+            {**l, "poly": poly.tolist(), "box": [x0, y0, x1 - x0, y1 - y0]}
+        )
+    return cv2.warpAffine(page, turn, (w, h), borderValue=245), out
+
+
+def test_the_same_writing_scores_the_same_on_a_tilted_photo():
+    # As wide as a real line: 3 degrees is a rise of 47 px over it, more
+    # than two small letters.
+    page, lines = _page_with_lines(
+        3, h_m=20, h_u=20, h_l=20, text=GOOD_TEXT, width=900
+    )
+    flat = zone_score(analyze_zones(page, lines))
+    for degrees in (-3, -1.5, 1.5, 3):
+        z = analyze_zones(*_tilted(page, lines, degrees))
+        assert z["available"] is True, degrees
+        assert "single-zone" not in z["flags"], degrees
+        assert abs(zone_score(z) - flat) <= 1.0, (degrees, zone_score(z))
+
+
+def test_a_tail_joined_to_the_line_below_is_not_this_lines_reach():
+    page, lines = _page_with_lines(2, h_m=20, h_u=20, h_l=20, text=GOOD_TEXT)
+    alone = line_zone_bands(page, lines[0], [lines[1]])
+    y0 = int(lines[0]["box"][1])
+    y1 = int(lines[1]["box"][1] + lines[1]["box"][3])
+    page[y0 + 20 : y1, 44:46] = 20  # one stroke down through both lines
+    z = line_zone_bands(page, lines[0], [lines[1]])
+    assert abs(z["desc_reach"] - alone["desc_reach"]) <= 0.1
+
+
+def test_a_row_read_twice_does_not_lose_its_ink():
+    page, lines = _page_with_lines(1, h_m=20, h_u=20, h_l=20, text=GOOD_TEXT)
+    again = {**lines[0], "box": [30, lines[0]["box"][1] + 4, 320, 60]}
+    z = line_zone_bands(page, lines[0], [again])
+    assert abs(z["asc_reach"] - 2.0) <= 0.25
+
+
+def test_a_tail_at_the_end_does_not_tilt_a_joined_line():
+    # Two joined words on a level line, the second ending in a long tail:
+    # a fit through the two words' bottoms would lean towards it.
+    mask = np.zeros((100, 400), dtype=bool)
+    mask[40:60, 20:180] = True
+    mask[40:60, 220:380] = True
+    mask[60:95, 370:376] = True
+    assert abs(letter_geometry._line_tilt(mask)) < 0.005
 
 
 # --- the 1:2 rule scored ------------------------------------------------------
@@ -229,8 +292,8 @@ def test_shadow_keeps_the_letter_zones():
     line = _uji_line()
     h, w = line.shape
     box = [0, h // 4, w, h // 2]
-    plain = line_zone_bands(line, box)
-    shaded = line_zone_bands(_shadow(line, 0.45), box)
+    plain = line_zone_bands(line, {"box": box})
+    shaded = line_zone_bands(_shadow(line, 0.45), {"box": box})
     assert plain is not None and shaded is not None
     assert abs(plain["h_m"] - shaded["h_m"]) <= 2
 

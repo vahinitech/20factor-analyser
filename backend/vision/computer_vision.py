@@ -366,11 +366,10 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
     A context crop is not proof of a local defect. In particular, OCR proxies
     and composite scores cannot identify an exact faulty character.
     """
-    # Reuse the scorer's row grouping and camera-tilt correction so evidence
-    # selection follows the measurements that produced the report.
+    # Reuse the scorer's camera-tilt correction so evidence selection
+    # follows the measurements that produced the report.
     from vision import marked_places
     from scoring import (
-        _group_lines_by_rows,
         _page_tilt_degrees,
         _detilted_left_x,
     )
@@ -569,9 +568,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
         "measurement",
     )
 
-    places = marked_places.free_skill_places(
-        arr, accepted, _group_lines_by_rows(accepted)
-    )
+    places = marked_places.free_skill_places(arr, accepted)
     # The gaps the scorer counts are inside lines (scoring.py), so the
     # crop is the line holding the gap that stands out most.
     ink_gaps = [p for p in places.get("8", []) if p["role"] == "look"]
