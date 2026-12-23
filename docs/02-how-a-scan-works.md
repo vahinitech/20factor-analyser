@@ -21,6 +21,7 @@ Consistency (5), Baseline Alignment (7), Word Spacing (8) and Legibility (18)
 | Turn upright | The phone's EXIF orientation is applied, then RGB | `computer_vision.decode_image` |
 | Which way up | A photo taken sideways or upside down with no EXIF turn is found from its writing and turned upright before anything is read; when the lines run up and down and the way up is unclear, the page is refused (below) | `vision/page_turn.py`, `_upright` in `server/app.py` |
 | Shrink | Longest side at most `VAHINI_OCR_MAX_SIDE` (2200 by default, never under 960), LANCZOS. The website's stage compose file sets 2600; production uses the default | `config.py:96-98` |
+| Darken faint writing | Pencil and faint pen less than 15 grey levels darker than the paper are made as dark as ordinary writing, and printed lines on such a page are taken out. Real benchmark pages measure 69 or more and are not touched; a blank page is left as it is | `faint_ink.deepened`, called by `to_numpy` |
 | Repeat answers | The same bytes within 180 s get the stored answer | `cache.py`, key built at `server/app.py:835-840` |
 
 **Which way up (#297).** On 23 October 2026 a school photographed a notebook

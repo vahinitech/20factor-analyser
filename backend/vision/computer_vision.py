@@ -19,7 +19,7 @@ from PIL import Image, ImageOps, ImageDraw
 
 from reading import detector
 import languages
-from vision import page_rules
+from vision import faint_ink, page_rules
 from server import perf
 from vision.geometry import (
     clamp_box,
@@ -157,7 +157,8 @@ def to_numpy(raw: bytes, max_side: int = 2200, turn: int = 0) -> np.ndarray:
     """Decode an upload and downscale it so its longest side is at most
     `max_side` (the caller passes the server's configured limit). The
     turn comes before the downscale, so a turned photo gives exactly the
-    pixels its upright copy would."""
+    pixels its upright copy would. Pencil and faint pen are made darker
+    here (faint_ink.py), so every step reads and measures the same page."""
     with perf.stage("decode", bytes=len(raw)) as step:
         img = decode_image(raw, turn)
         w, h = img.size
@@ -170,7 +171,7 @@ def to_numpy(raw: bytes, max_side: int = 2200, turn: int = 0) -> np.ndarray:
                 (max(1, int(w * scale)), max(1, int(h * scale))),
                 Image.Resampling.LANCZOS,
             )
-        arr = np.array(img)
+        arr = faint_ink.deepened(np.array(img))
         step.size(working_pixels=arr.shape[0] * arr.shape[1])
     return arr
 
@@ -252,7 +253,9 @@ def fallback_line_regions(arr: np.ndarray, max_lines: int = 40):
 
     boxes = []
     if cv2 is not None:
-        gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+        # An empty ruled page has no lines of writing.
+        plain = page_rules.without(arr)
+        gray = cv2.cvtColor(plain, cv2.COLOR_RGB2GRAY)
         blur = cv2.GaussianBlur(gray, (5, 5), 0)
         ink = cv2.adaptiveThreshold(
             blur,
