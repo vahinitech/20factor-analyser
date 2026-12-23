@@ -20,7 +20,12 @@ from PIL import Image, ImageOps, ImageDraw
 from reading import detector
 import languages
 from server import perf
-from vision.geometry import clamp_box, line_angles, resize
+from vision.geometry import (
+    clamp_box,
+    line_angles,
+    line_band,
+    resize,
+)
 
 try:
     import cv2
@@ -757,19 +762,44 @@ def _line_ink_components(arr, box):
 # the gaps of one line in a closely written page look uneven.
 OWN_TOP = 0.20
 OWN_BOTTOM = 0.85
+# On a climbing or sinking line the box grows past the writing: at 4
+# degrees the words at its ends stand outside those shares and the next
+# line's words inside them. From SLOPED_BOX times the outline's height the
+# blobs are placed in the outline where they stand (vahini-web#486).
+# Below it the box stays: a level line's outline may tip by a degree or
+# two of its own. The outline sits closer to the letters than the box, so
+# a hanging j or x, a blob at least LETTER_TALL of its height, may reach
+# further out than a speck, which is the top of a letter below.
+SLOPED_BOX = 1.6
+LETTER_TALL = 0.4
+OUTLINE_LETTER = (0.10, 0.95)
+OUTLINE_SPECK = (0.15, 0.85)
 
 
 def _own_ink_components(arr, line):
+    """The ink blobs of the line itself, without the tails and loops of
+    its neighbours: those whose middle lies inside the line's band."""
     box = line.get("box") or [0, 0, 0, 0]
     comps = _line_ink_components(arr, box)
     if not comps:
         return comps
-    y, h = float(box[1]), float(box[3])
-    return [
-        c
-        for c in comps
-        if y + OWN_TOP * h <= c[1] + c[3] / 2.0 <= y + OWN_BOTTOM * h
-    ]
+    x, y, w, h = [float(v) for v in box[:4]]
+    top, bottom = line_band(line, x + w / 2.0)
+    if h < SLOPED_BOX * (bottom - top):
+        return [
+            c
+            for c in comps
+            if y + OWN_TOP * h <= c[1] + c[3] / 2.0 <= y + OWN_BOTTOM * h
+        ]
+    own = []
+    for c in comps:
+        top, bottom = line_band(line, c[0] + c[2] / 2.0)
+        height = max(1.0, bottom - top)
+        tall = c[3] >= LETTER_TALL * height
+        low, high = OUTLINE_LETTER if tall else OUTLINE_SPECK
+        if low <= (c[1] + c[3] / 2.0 - top) / height <= high:
+            own.append(c)
+    return own
 
 
 def line_starts(arr, lines):
