@@ -135,6 +135,9 @@ COL_LOW = 0.5
 COL_HIGH = 2.0
 MIN_COLUMNS = 5
 REST_REACH = 0.8
+# A word resting this far off the line's fitted baseline has its height
+# measured from where it rests.
+SIZE_DROP = 0.35
 
 
 def _level(mask, mx0, y0, slope, icpt):
@@ -534,6 +537,16 @@ def count_loops(line_geo, text, letters):
     return expected, closed
 
 
+def _drop_from_the_line(words):
+    """Each word's "drop" measured from where its line's words usually
+    rest. The columns under an arch rest high in every word, and one
+    long tail can tilt the fitted baseline; both move all of a line's
+    words alike, so neither says a word is off its line."""
+    usual = float(np.median([wd["drop"] for wd in words])) if words else 0.0
+    for wd in words:
+        wd["drop"] -= usual
+
+
 def split_words(text):
     """The words of a line's text, as the reader spaced them."""
     return [t for t in re.split(r"\s+", str(text or "").strip()) if t]
@@ -613,15 +626,11 @@ def measure_line(gray, line, others=()):  # pylint: disable=too-many-locals
     for group in groups:
         if not group:
             continue
-        drops = [
-            sp[3] - (slope * (sp[0] + sp[2]) / 2.0 + icpt) for sp in group
-        ]
         wx0 = min(sp[0] for sp in group)
         wx1 = max(sp[2] for sp in group)
         top = min(sp[1] for sp in group)
         bottom = max(sp[3] for sp in group)
-        drop = float(np.median(drops))
-        # A word sitting off the line (WORD_DROP_LOOK) is measured from
+        # A word sitting off the line (SIZE_DROP) is measured from
         # where it sits: from the line's baseline a sunken word looked
         # small, and Size marked what Baseline Alignment is about. Where
         # it sits is where most of its columns rest, not its lowest ink
@@ -629,11 +638,11 @@ def measure_line(gray, line, others=()):  # pylint: disable=too-many-locals
         rest = _column_rest(
             mask[:, wx0 - x0 : wx1 - x0], wx0, y0, slope, icpt, line_xh
         )
-        own = rest if abs(rest) >= WORD_DROP_LOOK * line_xh else 0.0
+        own = rest if abs(rest) >= SIZE_DROP * line_xh else 0.0
         words.append(
             {
                 "bbox": [wx0, top, wx1 - wx0, bottom - top],
-                "drop": drop,
+                "drop": rest,
                 "xheight": _column_xheight(
                     mask[:, wx0 - x0 : wx1 - x0],
                     wx0,
@@ -645,6 +654,8 @@ def measure_line(gray, line, others=()):  # pylint: disable=too-many-locals
                 "spans": group,
             }
         )
+
+    _drop_from_the_line(words)
 
     letters = []
     if len(text_words) == len(words):
@@ -893,7 +904,11 @@ def size_words(lines, geo, page_h):
 # baseline sits this far off the line (both in x-heights), a line this
 # steep. Set on planted pages with seed 1; reported on seed 0.
 LETTER_LOOK = 0.55
-WORD_DROP_LOOK = 0.35
+# On the planted pages (seeds 0 and 1) a word sunk 0.6 of a small letter
+# measures 0.30 to 0.53 off its line (_drop_from_the_line) for 19 of the
+# 20 writers, and every other word at most 0.17. The twentieth writer's
+# (UPV_W27) is not found.
+WORD_DROP_LOOK = 0.28
 ANGLE_LOOK_DEG = 2.0
 ANGLE_FULL_SCALE_DEG = 8.0
 MAX_LOOK = 3
