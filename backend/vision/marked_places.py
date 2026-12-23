@@ -354,6 +354,23 @@ def _point_pairs(pts):
     return [[round(float(x), 1), round(float(y), 1)] for x, y in pts]
 
 
+def _resting_line(poly, line_geo):
+    """The outline's bottom edge, moved up to where the line's letters
+    rest. The edge keeps the angle that was scored but wraps the tails:
+    drawn there, a line ending in "handwriting" showed the red line under
+    the tail of its g, slipping away from level writing
+    (vahini-web#476). line_geo: letter_geometry.measure_line's, or None."""
+    left, right = [list(map(float, p[:2])) for p in (poly[3], poly[2])]
+    if line_geo:
+        (ax, ay), (bx, by) = line_geo["baseline"]
+        middle = (left[0] + right[0]) / 2.0
+        rests = ay + (by - ay) * (middle - ax) / max(1.0, bx - ax)
+        up = min(0.0, rests - (left[1] + right[1]) / 2.0)
+        left[1] += up
+        right[1] += up
+    return [left, right]
+
+
 def page_measurements(arr, accepted, read_letters=None):
     """What was measured on the page, as geometry to draw beside the
     scores (the report's "What we measured on your page"): the steepest
@@ -380,13 +397,16 @@ def page_measurements(arr, accepted, read_letters=None):
     if angled:
         item, angle = sorted(angled, key=lambda p: (-p[1], p[0]["box"][1]))[0]
         poly = item["poly"]
+        geo_of = {id(i): g for i, g in zip(accepted, geo)}
         out["slope"] = {
             "mean_deg": round(float(np.mean([a for _, a in angled])), 2),
             "line": {
                 "region_id": item["evidence_id"],
                 "bbox": [int(v) for v in item["box"]],
                 "angle": round(float(angle), 2),
-                "baseline": _point_pairs([poly[3], poly[2]]),
+                "baseline": _point_pairs(
+                    _resting_line(poly, geo_of.get(id(item)))
+                ),
             },
         }
     banded = [
