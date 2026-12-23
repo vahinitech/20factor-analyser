@@ -48,6 +48,27 @@ def size_score(img, lines):
     return next(f for f in result.to_dict()["results"] if f["n"] == 5)
 
 
+class TestRestingLine(unittest.TestCase):
+    """The red slope line sits under the letters, not under the tails
+    (vahini-web#476), at the angle that was scored."""
+
+    OUTLINE = [[100, 50], [700, 62], [700, 132], [100, 120]]
+
+    def test_it_moves_up_to_the_letters_and_keeps_its_angle(self):
+        geo = {"baseline": [[100, 95], [700, 107]]}
+        left, right = marked_places._resting_line(self.OUTLINE, geo)
+        self.assertEqual((left, right), ([100.0, 95.0], [700.0, 107.0]))
+
+    def test_it_never_moves_below_the_outline(self):
+        geo = {"baseline": [[100, 180], [700, 180]]}
+        left, right = marked_places._resting_line(self.OUTLINE, geo)
+        self.assertEqual((left, right), ([100.0, 120.0], [700.0, 132.0]))
+
+    def test_without_a_measured_line_it_is_the_outline(self):
+        left, right = marked_places._resting_line(self.OUTLINE, None)
+        self.assertEqual((left, right), ([100.0, 120.0], [700.0, 132.0]))
+
+
 class TestLetterSize(unittest.TestCase):
     def setUp(self):
         if vision.cv2 is None:
