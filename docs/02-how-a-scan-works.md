@@ -209,7 +209,10 @@ ink is measured on (`page_rules.without`). A rule joined every letter
 standing on it into one blob as wide as the page, which was dropped as a
 border. A rule is followed across a tilted or slightly bowed page, and a
 letter crossing it keeps its ink. Dashed and very faint rules are not found
-and stay in the ink. Pages without rules are not changed.
+and stay in the ink. Pages without rules are not changed. The same picture
+is what every letter measurement of a page scored from the reader's lines
+uses (`scoring.build_analysis`), and what the report's marks are placed on
+(`computer_vision.vl_analyze`); the cut-outs still show the photo as it is.
 
 The thresholds are the `FRAGMENT_*` constants in `ink_geometry.py`.
 `scripts/benchmark.py fragments` prints each benchmark page's numbers

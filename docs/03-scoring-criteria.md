@@ -182,8 +182,11 @@ next line while most of the line's ink is free of it; reach =
   more than half a band above it (and, for tails, below it), in ruled
   x-heights. A line with no tall letter is left out of the ascender
   side, and likewise for tails. The page uses the ruling when at least
-  half its lines, and two or more, are on it; otherwise, and on paper
-  with one dotted rule per line, it is measured from the ink as above.
+  half its lines, and two or more, are on it; otherwise it is measured
+  from the ink as above. So is an ordinary notebook with one rule per
+  line: there the gap between two rules is more than 0.6 of the way from
+  one written line to the next (`RULED_BAND_MAX`), too tall for a
+  small-letter band, and the rules are painted out of the ink first.
   `zoneProfile.method` says "the printed guide lines".
 
 ## Honesty rules — what a score does and doesn't claim

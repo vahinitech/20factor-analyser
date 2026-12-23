@@ -21,10 +21,12 @@ except Exception:
     cv2 = None
 
 
-def run_checks(arr, lines, line_geo):
+def run_checks(arr, page, lines, line_geo):
     """Zones, cross-bars, writing style and finishing letters for this
     page. A check that fails gives None (zones: why it failed), never an
-    error. line_geo: letter_geometry.measure_page's for these lines."""
+    error. page: the photo (arr) without its printed lines, or arr itself;
+    only the zones read those lines too. line_geo:
+    letter_geometry.measure_page's for these lines."""
     # Three-zone letter-size rule (the coaches' 1:2 proportion): when the
     # page supports it, Factor 6 is scored from measured zone geometry
     # instead of the tall-letter-share proxy. zone_analysis.py.
@@ -32,6 +34,9 @@ def run_checks(arr, lines, line_geo):
     try:
         if cv2 is not None:
             gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+            clean = gray
+            if page is not arr:
+                clean = cv2.cvtColor(page, cv2.COLOR_RGB2GRAY)
         else:
             # Same RGB->gray weights as classify.py's _gray, so zone
             # measurement stays consistent whether or not cv2 is
@@ -40,7 +45,8 @@ def run_checks(arr, lines, line_geo):
                 np.asarray(arr[..., :3], dtype=np.float64),
                 [0.299, 0.587, 0.114],
             ).astype(np.uint8)
-        zones = analyze_zones(gray, lines)
+            clean = gray
+        zones = analyze_zones(gray, lines, clean)
     except Exception as e:
         # Keep the failure honest: zoneProfile.method should say WHY
         # the proxy was used instead of silently swallowing it.
@@ -53,14 +59,14 @@ def run_checks(arr, lines, line_geo):
     # on factors 16 and 1, never silently change a score.
     tbars = None
     try:
-        tbars = analyze_tbars(gray, lines, line_geo)
+        tbars = analyze_tbars(clean, lines, line_geo)
     except Exception:
         tbars = None
     # Writing-style classification (cursive / print / mixed) and the
     # ten-finishing-letters tip - both coach lessons, both advisory.
     style = None
     try:
-        style = analyze_style(gray, lines)
+        style = analyze_style(clean, lines)
     except Exception:
         style = None
     finishing = None

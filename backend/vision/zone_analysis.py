@@ -227,6 +227,11 @@ RULE_DENSE = 1.5
 # The page is measured against the ruling when at least this share of
 # its measurable lines is on it, and at least two lines are.
 RULED_SHARE = 0.5
+# On four-line ruling the small-letter band is a third of the way from one
+# written line to the next. Where it would be more than this share of it,
+# the paper has one rule per line, an ordinary notebook, and the "band" is
+# the whole line: the page is measured from its ink (web#483).
+RULED_BAND_MAX = 0.6
 
 
 def find_ruling(gray, x0, x1):
@@ -434,7 +439,12 @@ def _ruled_lines(gray, lines):
     if len(rules) < 2:
         return None
     per_line = [ruled_zone_bands(gray, b, rules, mask) for b in boxes]
-    per_line = [z for z in per_line if z is not None]
+    middles = sorted(float(b[1]) + float(b[3]) / 2.0 for b in boxes)
+    tall = _median([float(b[3]) for b in boxes])
+    # Boxes side by side are one written line.
+    steps = [s for s in np.diff(middles) if s >= 0.5 * tall]
+    most = RULED_BAND_MAX * _median(steps) if steps else np.inf
+    per_line = [z for z in per_line if z is not None and z["h_m"] <= most]
     if len(per_line) < max(2, RULED_SHARE * len(boxes)):
         return None
     return per_line
@@ -451,11 +461,12 @@ def _cv(vals):
     return float(arr.std() / arr.mean())
 
 
-def analyze_zones(gray, lines):
+def analyze_zones(gray, lines, clean=None):
     """Aggregate the three-zone rule over a page.
 
     gray: uint8 grayscale page. lines: OCR line dicts with 'box' and
-    'text'. Returns a dict; available=False (with a reason) when the
+    'text'. clean: the page without its printed lines (page_rules), for
+    the bands taken from the ink; gray when not given. Returns a dict; available=False (with a reason) when the
     page cannot support the measurement, so callers can fall back to
     the proxy honestly."""
     text = " ".join(str(l.get("text", "") or "") for l in lines)
@@ -479,7 +490,9 @@ def analyze_zones(gray, lines):
             if not b:
                 continue
             z = line_zone_bands(
-                gray, l, [o for o in lines if o is not l and o.get("box")]
+                gray if clean is None else clean,
+                l,
+                [o for o in lines if o is not l and o.get("box")],
             )
             if z is not None:
                 per_line.append(z)

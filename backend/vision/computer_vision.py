@@ -19,6 +19,7 @@ from PIL import Image, ImageOps, ImageDraw
 
 from reading import detector
 import languages
+from vision import page_rules
 from server import perf
 from vision.geometry import (
     clamp_box,
@@ -364,13 +365,16 @@ def _accepted_lines(arr, regions, lines):
     return accepted
 
 
-def _factor_region_map(arr: np.ndarray, regions, lines=None):
+def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
     """Locate score inputs in the full handwriting set, never the preview cap.
 
     Boxes use processed-image pixels, the same space as hand_lines/proc_w/h.
     A context crop is not proof of a local defect. In particular, OCR proxies
     and composite scores cannot identify an exact faulty character.
+    page is the photo without its printed lines, where the ink is
+    measured; the crops are cut from arr, the photo itself.
     """
+    page = arr if page is None else page
     # Reuse the scorer's camera-tilt correction so evidence selection
     # follows the measurements that produced the report.
     from vision import marked_places
@@ -564,7 +568,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
 
     # The rows' starts the score counts: a piece left over to the right of
     # a line, a title or a paragraph's first line is not a margin.
-    begins = margin.measure(arr, accepted)
+    begins = margin.measure(page, accepted)
     rows = [
         (x, l)
         for x, l, counted in zip(
@@ -579,7 +583,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
         "measurement",
     )
 
-    places = marked_places.free_skill_places(arr, accepted)
+    places = marked_places.free_skill_places(page, accepted)
     # The gaps the scorer counts are inside lines (scoring.py), so the
     # crop is the line holding the gap that stands out most.
     ink_gaps = [p for p in places.get("8", []) if p["role"] == "look"]
@@ -962,18 +966,20 @@ def infer_writing_style(arr, lines):
 _AMBIGUOUS_GAP_FRACTION = 0.55
 
 
-def find_ambiguous_word_gaps(arr, lines, max_findings=3):
+def find_ambiguous_word_gaps(arr, lines, max_findings=3, page=None):
     """Flags specific words whose internal spacing looks like it could be
     misread as two words. Needs at least 3 genuine word-to-word gaps
     somewhere on the page to know what a real word gap looks like here;
-    returns no findings rather than guessing when there isn't enough."""
+    returns no findings rather than guessing when there isn't enough.
+    page: the photo (arr) without its printed lines, to measure on."""
+    page = arr if page is None else page
     per_line = []
     all_word_gap_sizes = []
     for l in lines:
         text = str(l.get("text", "") or "")
         words = [w for w in re.split(r"\s+", text.strip()) if w]
         box = l.get("box") or [0, 0, 0, 0]
-        comps = _line_ink_components(arr, box)
+        comps = _line_ink_components(page, box)
         if not comps or len(comps) < 2:
             continue
         gaps = [
@@ -1153,14 +1159,17 @@ def vl_analyze(
             "measurements": {},
             "ambiguous_word_gaps": [],
         }
+    # The marks point at what the scores measured: the page without its
+    # printed lines (scoring.build_analysis). The crops show the photo.
+    page = page_rules.without(arr)
     context = _infer_doc_context(lines, layout)
-    context["writing_style"] = infer_writing_style(arr, lines)
+    context["writing_style"] = infer_writing_style(page, lines)
     regions = _build_region_previews(arr, lines)
-    factor_regions = _factor_region_map(arr, regions, lines)
+    factor_regions = _factor_region_map(arr, regions, lines, page)
     from vision import marked_places  # pylint: disable=import-outside-toplevel
 
     measurements = marked_places.page_measurements(
-        arr, _accepted_lines(arr, regions, lines), read_letters=read_letters
+        page, _accepted_lines(arr, regions, lines), read_letters=read_letters
     )
     return {
         "measurements": measurements,
@@ -1168,5 +1177,5 @@ def vl_analyze(
         "layout": layout,
         "regions": regions,
         "factor_regions": factor_regions,
-        "ambiguous_word_gaps": find_ambiguous_word_gaps(arr, lines),
+        "ambiguous_word_gaps": find_ambiguous_word_gaps(arr, lines, page=page),
     }

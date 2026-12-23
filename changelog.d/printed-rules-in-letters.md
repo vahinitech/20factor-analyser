@@ -1,0 +1,1 @@
+- Fixed: writing on ordinary ruled notebook paper is scored from the pen's ink. The printed lines joined the letters standing on them, so the same writing scored about 12 points lower overall on ruled paper than on plain. Solid printed lines are now taken out before any letter is measured, on tilted photos too. Dashed and very faint lines are not found yet (vahini-web#483).
