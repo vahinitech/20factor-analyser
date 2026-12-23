@@ -377,7 +377,13 @@ class TestLetterGeometry(unittest.TestCase):
     def test_same_page_same_measurements(self):
         a = page("low_word", seed=7)[3]
         b = page("low_word", seed=7)[3]
-        self.assertEqual(a, b)
+        self.assertEqual(len(a), len(b))
+        for one, two in zip(a, b):
+            (x0, y0, mask, comps), again = one.pop("ink"), two.pop("ink")
+            self.assertEqual((x0, y0), again[:2])
+            np.testing.assert_array_equal(mask, again[2])
+            np.testing.assert_equal(comps, again[3])
+            self.assertEqual(one, two)
 
 
 if __name__ == "__main__":

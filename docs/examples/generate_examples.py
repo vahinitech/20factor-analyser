@@ -66,7 +66,7 @@ def _draw_zoned_ink(arr, x, y_top, w, upper, x_h, lower, amp):
     """Ink with the three-zone structure zone_analysis.py measures: a
     dense x-height band (~60% column coverage, the projection-profile
     peak), sparser full-height strokes for ascenders (~15%) and
-    descenders (~12%) — between INK_FRAC and DENSE_FRAC of the peak, so
+    descenders (~12%), under DENSE_FRAC of the peak, so
     the dense-band search finds the middle zone and the ink extents land
     exactly at the configured reaches."""
     x0, x1 = int(x), min(W, int(x + w))
