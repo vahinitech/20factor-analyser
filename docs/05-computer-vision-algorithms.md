@@ -222,11 +222,12 @@ mistakes are writing everything in one zone, over-reaching up, and over-reaching
 **How** (`backend/vision/zone_analysis.py`, measured per line from ink):
 
 ```
-binarise the line crop (iterative midpoint threshold)
+binarise the line crop (iterative midpoint threshold), keep the line's own ink
+level it: the angle whose rows are sharpest (sum of squared row counts)
 profile = ink pixels per row                       # horizontal projection
 middle zone = longest contiguous run of rows ≥ 40% of peak density
 midline = band top, baseline = band bottom, x-height = band height
-ascender top / descender bottom = outermost rows with meaningful ink
+ascender top / descender bottom = outermost rows of the blobs covering half the middle zone
 ascender reach  = (upper + middle) / middle        # target 2.0
 descender reach = (lower + middle) / middle        # target 2.0
 ```

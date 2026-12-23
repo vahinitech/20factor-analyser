@@ -63,17 +63,27 @@ _LATIN_RE = re.compile(_PACK.char_class("letter"))
 
 def binarise(crop):
     """Iterative midpoint threshold (Ridler-Calvard style), numpy only.
-    Returns a boolean ink mask (True = ink)."""
-    lo, hi = float(crop.min()), float(crop.max())
+    Returns a boolean ink mask (True = ink). crop: uint8.
+
+    The means come from the crop's 256 grey-level counts, not from its
+    pixels again on every pass: the same sums of whole numbers, so the
+    same threshold to the bit."""
+    counts = np.bincount(crop.ravel(), minlength=256)
+    levels = np.nonzero(counts)[0]
+    lo, hi = float(levels[0]), float(levels[-1])
     if hi - lo < 8.0:
         return np.zeros(crop.shape, dtype=bool)
+    pixels = np.cumsum(counts)
+    greys = np.cumsum(counts * np.arange(256))
     thr = 0.5 * (lo + hi)
     for _ in range(6):
-        dark = crop[crop <= thr]
-        light = crop[crop > thr]
-        if dark.size == 0 or light.size == 0:
+        at = int(thr)  # grey levels up to thr are dark
+        dark, light = int(pixels[at]), int(pixels[-1] - pixels[at])
+        if dark == 0 or light == 0:
             break
-        new = 0.5 * (float(dark.mean()) + float(light.mean()))
+        new = 0.5 * (
+            float(greys[at]) / dark + float(greys[-1] - greys[at]) / light
+        )
         if abs(new - thr) < 0.5:
             break
         thr = new
@@ -97,25 +107,25 @@ def dense_band(profile):
     return best if best[1] >= best[0] else None
 
 
-def line_zone_bands(gray, box):
+def line_zone_bands(gray, line, others=()):
     """Zone geometry for one detected line.
 
-    gray: full-page uint8 grayscale array. box: [x, y, w, h].
-    Returns dict with pixel heights (middle, upper, lower) and the
-    reach ratios, or None when the crop is unusable."""
-    h_img, w_img = gray.shape[:2]
-    x, y, w, h = [int(round(float(v))) for v in box[:4]]
-    # pad by half the detected box height above and below: ascenders/
-    # descenders often poke past the detector's tight box
-    pad = max(4, h // 2)
-    clamped = clamp_box(x, y - pad, max(1, w), h + 2 * pad, w_img, h_img)
-    if clamped is None:
-        return None
-    x0, y0, x1, y1 = clamped
-    if y1 - y0 < MIN_XHEIGHT_PX:
-        return None
+    gray: full-page uint8 grayscale array. line: a line dict with its
+    "box" [x, y, w, h]; others: the page's other lines, whose ink is left
+    out. Returns dict with pixel heights (middle, upper, lower) and the
+    reach ratios, or None when the line is unusable.
 
-    ink = binarise(gray[y0:y1, x0:x1])
+    The rows are summed on the line's own ink with its baseline levelled.
+    Summed on the straight crop, a line climbing 3 degrees across the
+    page smeared its small letters over the tall ones: the same page
+    scored 7.3 flat and 3 tilted (vahini-web#482)."""
+    # letter_geometry reads binarise and dense_band from this module.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from vision import letter_geometry
+
+    ink = letter_geometry.levelled_ink(gray, line, others)
+    if ink is None:
+        return None
     profile = ink.sum(axis=1).astype(np.float64)
     if float(profile.max()) < 3.0:
         return None
@@ -127,16 +137,10 @@ def line_zone_bands(gray, box):
     h_m = baseline - midline + 1
     if h_m < MIN_XHEIGHT_PX:
         return None
-
-    meaningful = profile >= max(2.0, float(profile.max()) * INK_FRAC)
-    rows = np.nonzero(meaningful)[0]
-    asc_top, desc_bot = int(rows[0]), int(rows[-1])
     own = _own_ink_extent(ink, midline, baseline)
-    if own is not None:
-        # The padded crop reaches into the lines above and below on
-        # closely ruled paper; their descenders and ascenders read as
-        # this line's reach (4.0x on tests' handwriting-sample.jpg).
-        asc_top, desc_bot = own
+    if own is None:
+        return None
+    asc_top, desc_bot = own
     h_u = max(0, midline - asc_top)
     h_l = max(0, desc_bot - baseline)
 
@@ -415,7 +419,9 @@ def analyze_zones(gray, lines):
             b = l.get("box")
             if not b:
                 continue
-            z = line_zone_bands(gray, b)
+            z = line_zone_bands(
+                gray, l, [o for o in lines if o is not l and o.get("box")]
+            )
             if z is not None:
                 per_line.append(z)
     if len(per_line) < 2:

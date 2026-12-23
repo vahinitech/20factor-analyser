@@ -342,6 +342,15 @@ class TestLetterGeometry(unittest.TestCase):
         self.assertEqual(int(level.sum()), mask.size)
         self.assertTrue(level[20:60].all())
 
+    def test_only_lines_near_a_crop_are_asked_about_its_ink(self):
+        above = {"box": [0, 0, 100, 40]}
+        beside = {"box": [0, 90, 100, 40]}
+        below = {"box": [0, 400, 100, 40]}
+        # A sloping outline reaching further than its box.
+        long = {"box": [0, 300, 100, 40], "poly": [[0, 140], [9, 300]]}
+        near = lg._nearby([above, beside, below, long], 100, 150)
+        self.assertEqual(near, [beside, long])
+
     def test_same_page_same_measurements(self):
         a = page("low_word", seed=7)[3]
         b = page("low_word", seed=7)[3]
