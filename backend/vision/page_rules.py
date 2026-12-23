@@ -74,7 +74,7 @@ def _curve(xs, ys):
     return fit
 
 
-def _lines(thin):
+def _lines(thin, most=MAX_LINES):
     """(curve, xs) for each straight line that holds enough rule-like
     pixels to be a rule, the fullest first: the curve through them and
     the columns of the pixels on it. The curve is fitted near the line,
@@ -89,7 +89,7 @@ def _lines(thin):
     )
     reach = int(np.ceil(np.abs(slopes).max() * w)) + 2
     out = []
-    while len(out) < MAX_LINES:
+    while len(out) < most:
         best = (0, 0.0, 0)
         for slope in slopes:
             at = np.rint(ys - slope * xs).astype(int) + reach
@@ -118,6 +118,34 @@ def _lines(thin):
     return out
 
 
+def _paper(gray):
+    """(paper, clear, dark): the paper's level around each pixel, where
+    the paper shows above and below it, and where it is darker."""
+    k = RULE_THICK
+    paper = cv2.dilate(gray, np.ones((2 * k + 1, 15), np.uint8))
+    paper = paper.astype(np.int16)
+    light = paper - RULE_DARK // 2
+    clear = (_shifted(gray, k) >= light) & (_shifted(gray, -k) >= light)
+    return paper, clear, gray < paper - RULE_DARK
+
+
+def drift(gray):
+    """How far the page's clearest printed line drops below its own left
+    end at each column, in whole pixels, or None without one. A page
+    turned or bowed in the photo is levelled by moving each column up by
+    it. A row of letters' feet can answer for the rule on a page that has
+    none: whoever levels the page looks for its rules again."""
+    if cv2 is None or min(gray.shape[:2]) < 40:
+        return None
+    _level, clear, dark = _paper(gray)
+    lines = _lines((dark & clear).astype(np.uint8), 1)
+    if not lines or lines[0][1].size == 0:
+        return None
+    cols = np.arange(gray.shape[1])
+    drop = np.polyval(lines[0][0], cols)
+    return np.rint(drop - drop[0]).astype(int)
+
+
 def find(gray):
     """The page's printed rules as a mask of the pixels to paint, or
     None."""
@@ -125,11 +153,7 @@ def find(gray):
         return None
     k = RULE_THICK
     h = gray.shape[0]
-    paper = cv2.dilate(gray, np.ones((2 * k + 1, 15), np.uint8))
-    paper = paper.astype(np.int16)
-    light = paper - RULE_DARK // 2
-    clear = (_shifted(gray, k) >= light) & (_shifted(gray, -k) >= light)
-    dark = gray < paper - RULE_DARK
+    paper, clear, dark = _paper(gray)
     thin = dark & clear
     mask = np.zeros(gray.shape[:2], bool)
     for fit, on in _lines(thin.astype(np.uint8)):

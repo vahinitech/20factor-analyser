@@ -369,10 +369,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
     # Reuse the scorer's camera-tilt correction so evidence selection
     # follows the measurements that produced the report.
     from vision import marked_places
-    from scoring import (
-        _page_tilt_degrees,
-        _detilted_left_x,
-    )
+    from scoring_parts import margin
 
     height, width = arr.shape[:2]
     accepted = _accepted_lines(arr, regions, lines)
@@ -519,16 +516,20 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
             page=True,
         ),
     }
-    # Factors 7/11 score absolute polygon angles. A long level line must
+    # Factors 7/11 score line angles against the camera's tilt, so on a
+    # turned photo the line that stands out is not the steepest one. A long level line must
     # never displace a shorter tilted line merely because its crop is wider.
     # Only the lines those scores count: a short outline is left out.
-    angled = [(item, abs(angle)) for item, angle in line_angles(accepted)]
+    camera = marked_places.camera_deg(accepted)
+    angled = [
+        (item, abs(angle - camera)) for item, angle in line_angles(accepted)
+    ]
     for n in ("7", "11"):
         out[n] = (
             evidence(
                 [max(angled, key=lambda p: p[1])[0]],
                 "absolute-line-angle",
-                "Largest absolute detected line angle.",
+                "Line angle furthest from the page's own tilt.",
                 "measurement",
             )
             if angled
@@ -556,13 +557,18 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
                 page=True,
             )
 
-    tilt = _page_tilt_degrees(accepted)
-    # A line's start is the first piece of its row: a piece left over to
-    # the right of a line is not a margin.
-    starts = line_starts(arr, accepted)
-    lefts = [_detilted_left_x(l["box"], tilt, width, height) for l in starts]
+    # The rows' starts the score counts: a piece left over to the right of
+    # a line, a title or a paragraph's first line is not a margin.
+    begins = margin.measure(arr, accepted)
+    rows = [
+        (x, l)
+        for x, l, counted in zip(
+            begins["lefts"], begins["starts"], begins["counted"]
+        )
+        if counted
+    ]
     out["10"] = evidence(
-        [outlier(lefts, starts)],
+        [outlier([x for x, _ in rows], [l for _, l in rows])],
         "detilted-left-deviation",
         "Left edge differs most from the corrected page median.",
         "measurement",

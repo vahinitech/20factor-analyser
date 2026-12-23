@@ -63,7 +63,7 @@ The shrunk, upright picture is the **processed image**. Every box in a report
 pixels, not the original photo's.
 
 There is no deskew. The page's tilt is estimated only to correct left edges
-for Margins, factor 10 (`_page_tilt_degrees`, `scoring_parts/page.py:15-32`).
+for Margins, factor 10 (`scoring_parts/margin.py`).
 
 ## 2. Reading the page: lines, then handwriting only
 
@@ -248,7 +248,7 @@ overall score are in [03-scoring-criteria.md](03-scoring-criteria.md).
 
 | Skill | Measured from | Score | Needs reading? |
 |---|---|---|---|
-| **1 Letter Formation** | `reading`: how surely each word was read, the least sure quarter counted twice (each word takes its line's OCR confidence, less its share of tangle; with a copied passage, a word not read as written counts 0); `height_cv`: how much line heights vary; `tangle_points`: up to 2.5 for the most tangled word (since #193, [03-scoring-criteria.md](03-scoring-criteria.md#reading-word-by-word-factors-1-18-19)) | `reading x 7.2 + (1 - height_cv) x 2.8 - tangle_points` | Yes |
+| **1 Letter Formation** | `reading`: how surely each word was read, half of it from the least sure quarter (each word takes its line's OCR confidence, less its share of tangle; with a copied passage, a word not read as written counts 0); `height_cv`: how much line heights vary; `tangle_points`: up to 2.5 for the most tangled word (since #193, [03-scoring-criteria.md](03-scoring-criteria.md#reading-word-by-word-factors-1-18-19)) | `reading x 7.2 + (1 - height_cv) x 2.8 - tangle_points` | Yes |
 | **5 Size Consistency** | `size_cv`: standard deviation / mean of each **word's small-letter height**, measured along its line's own baseline (`letter_geometry.py`; since 2026-10-13, #135), as the median height of the word's columns (section 9). Fewer than three words measured: line box heights, as before | `(1 - size_cv / 0.60) x 10` (line boxes: `/ 0.65`) | No |
 | **7 Baseline Alignment** | `line_slope_abs`: mean of each line's angle, from the first two corners of its polygon (the top edge). A polygon under three times as long as it is thick (a date, a heading, a short last line) is left out, since it leans with its letters; a page with nothing longer keeps them all (`geometry.line_angles`) | `(1 - angle / 8 degrees) x 10` | Yes |
 | **8 Word Spacing** | `word_gap_spread`: every word gap, each divided by the height of its line's small letters (`letter_geometry.gap_units`), and their mean distance from the median gap, as a share of it; `word_gaps_odd`: the share of gaps under half or over twice the median (#197). Gaps come from the ink inside each line (section 3). The space between two boxes left on one row is not a gap: after step 6 of section 2 those are further apart than any word gap (a column, or words never read), and one such space scored Word Spacing 0 on four UJI pages. Fewer than three gaps: "Not measured" | `(1 - word_gap_spread / 1.0) x 10 - 2 x min(1, word_gaps_odd / 0.10)` | Yes |
@@ -342,7 +342,7 @@ Each `factor_regions` entry keeps `url` and `caption` and adds:
 - `selection_method`: the rule used to select the crop.
 - `location_url`: a small page map with selected boxes highlighted.
 
-Size evidence selects the largest height deviation from the median. Baseline and straightness evidence select the largest absolute polygon angle. Margin evidence selects the largest corrected-left-edge deviation, using the scorer's camera-tilt correction. Word-spacing evidence uses the scorer's row grouping and selects the largest normalized-gap deviation, showing both adjacent regions.
+Size evidence selects the largest height deviation from the median. Baseline and straightness evidence select the largest line angle once the camera's share of the page's tilt is taken out, as the scores do. Margin evidence, and the margin line and arrow drawn on the report, use the starts the scorer counts (`scoring_parts/margin.py`), so a title or an indented first line is never pointed at. Word-spacing evidence uses the scorer's row grouping and selects the largest normalized-gap deviation, showing both adjacent regions.
 
 A selected measurement is a contributing region, not a claim that it is the only problem. Factors based on OCR confidence, character-width proxies, loop closure (measured per word, not per letter) or composite scores are explicitly labeled as context. They cannot identify an exact faulty character from their current scoring inputs. Factors 13-16 require sensor data and return an empty URL with unavailable status.
 

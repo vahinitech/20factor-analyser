@@ -61,6 +61,9 @@ GAP_KEEP_SHARE = 0.15
 # Word Spacing is unmeasured below three gaps (scoring._MIN_WORD_GAPS).
 MIN_GAPS = 3
 MIN_LINES = 3
+# A line that starts this far from the usual edge is marked, as a share
+# of the writing's width (scoring_parts.margin).
+MARGIN_OFF = 0.047
 # Legibility (18) blends 1, 5, 8 and 7 in this order of weight.
 LEGIBILITY_PARTS = ("1", "5", "8", "7")
 
@@ -175,7 +178,7 @@ def _size_places(lines):
     return out
 
 
-def _camera_deg(lines):
+def camera_deg(lines):
     """The camera's share of the page's tilt, which the line-angle scores
     take out before measuring (features._camera_tilt, #306), so a mark
     and its score agree on a turned photo."""
@@ -196,7 +199,7 @@ def _line_angles(lines, camera_deg=0.0):
 
 
 def _angle_places(lines):
-    camera = _camera_deg(lines)
+    camera = camera_deg(lines)
     angled = _line_angles(lines, camera)
     if len(angled) < 2:
         return []
@@ -371,6 +374,46 @@ def _resting_line(poly, line_geo):
     return [left, right]
 
 
+def _margin(arr, accepted):
+    """The usual starting edge and up to two lines that start off it, from
+    the rows' starts Margin Discipline is scored on (scoring_parts.margin),
+    or None when it has too few to score. On a leaning photo the edge is
+    drawn where it passes the line the report shows."""
+    # pylint: disable-next=import-outside-toplevel
+    from scoring_parts import margin
+
+    begins = margin.measure(arr, accepted)
+    if begins["spread"] is None:
+        return None
+    rows = [
+        (item, x)
+        for item, x, counted in zip(
+            begins["starts"], begins["lefts"], begins["counted"]
+        )
+        if counted
+    ]
+    middle = float(np.median([x for _, x in rows]))
+    off = sorted(
+        [(i, x - middle) for i, x in rows if abs(x - middle) >= MARGIN_OFF],
+        key=lambda p: (-abs(p[1]), p[0]["box"][1]),
+    )[:2]
+    usual = float(np.median([i["box"][0] for i, _ in rows]))
+    if off:
+        usual = float(off[0][0]["box"][0]) - off[0][1] * begins["width"]
+    return {
+        "usual_x": round(usual, 1),
+        "top": int(min(i["box"][1] for i in accepted)),
+        "bottom": int(max(i["box"][1] + i["box"][3] for i in accepted)),
+        "off": [
+            {
+                "region_id": i["evidence_id"],
+                "bbox": [int(v) for v in i["box"]],
+            }
+            for i, _ in off
+        ],
+    }
+
+
 def page_measurements(arr, accepted, read_letters=None):
     """What was measured on the page, as geometry to draw beside the
     scores (the report's "What we measured on your page"): the steepest
@@ -388,7 +431,7 @@ def page_measurements(arr, accepted, read_letters=None):
     # scoring.py), against the page as the score measures it (#306),
     # drawn along the outline's bottom edge. A fitted baseline can catch
     # a neighbouring line where outlines overlap.
-    camera = _camera_deg(accepted)
+    camera = camera_deg(accepted)
     angled = [
         (item, a)
         for item, a in _line_angles(accepted, camera)
@@ -432,32 +475,9 @@ def page_measurements(arr, accepted, read_letters=None):
                 "midline": _point_pairs(g["midline"]),
             },
         }
-    lefts = [float(item["box"][0]) for item in accepted]
-    if len(lefts) >= MIN_LINES:
-        usual = float(np.median(lefts))
-        off = sorted(
-            [
-                item
-                for item in accepted
-                if abs(float(item["box"][0]) - usual) >= 0.04 * width
-            ],
-            key=lambda item: (
-                -abs(float(item["box"][0]) - usual),
-                item["box"][1],
-            ),
-        )[:2]
-        out["margin"] = {
-            "usual_x": round(usual, 1),
-            "top": int(min(i["box"][1] for i in accepted)),
-            "bottom": int(max(i["box"][1] + i["box"][3] for i in accepted)),
-            "off": [
-                {
-                    "region_id": i["evidence_id"],
-                    "bbox": [int(v) for v in i["box"]],
-                }
-                for i in off
-            ],
-        }
+    begins = _margin(arr, accepted)
+    if begins:
+        out["margin"] = begins
     read = [item for item in accepted if _wordy(item)]
     if len(read) >= 2:
         item = sorted(
