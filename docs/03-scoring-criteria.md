@@ -166,7 +166,9 @@ next line while most of the line's ink is free of it; reach =
 - **On printed ruling** (a worksheet's guide lines, a four-line
   notebook; #194) the bands come from the paper. A rule is a thin row
   darker than the paper above and below it across most of the writing
-  (a dashed midline counts). Each line's small-letter band is the gap
+  (a dashed midline counts). A photo that is turned or bowed is levelled
+  by its clearest rule first (`page_rules.drift`), because one degree
+  takes a rule off its row. Each line's small-letter band is the gap
   between two rules that holds its small letters, with 1.5 times the
   ink per row of the gaps either side; the ruling is taken out of the
   ink, and the line's reach is the median over its letters that rise
