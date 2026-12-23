@@ -146,11 +146,14 @@ Legibility's need to factors 1, 5, 7 and 8 in proportion to their weights.
 Handwriting coaches teach letter size as a 1:2 proportion across three
 vertical zones: a `t` stands two x-heights tall, a `g` hangs two deep.
 When the page has enough Latin letters, factor 6 is scored from
-measured ink geometry (`zone_analysis.py`): per line, the densest
+measured ink geometry (`zone_analysis.py`): per line, the line's own
+ink is turned level by the angle that makes its rows sharpest, so a
+tilted photo scores as a flat one (vahini-web#482), and the densest
 horizontal band of ink is the middle zone (x-height); the topmost and
 bottommost ink of the blobs that cover at least half of that band give
 the ascender/descender extents, so a neighbouring line on closely ruled
-paper does not count as reach; reach =
+paper does not count as reach, nor does a tail joined to a letter of the
+next line while most of the line's ink is free of it; reach =
 (zone + middle) / middle, target 2.0.
 
 - Full credit within ±0.35 of 2.0; zero credit at an error of 1.0 or

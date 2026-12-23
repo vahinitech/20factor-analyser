@@ -3,8 +3,9 @@
 Schools teach different joined hands. Before the analyser says anything
 new about joined writing (#277, #343, #344, #345, #350), it needs pages
 that show how it behaves on each one. This note holds the numbers for
-those pages, measured on 8 November 2026, so a later change can say
-"this moved family 2 from X to Y" instead of guessing.
+those pages, first measured on 8 November 2026 and measured again on 22
+December 2026 when the style check changed (vahini-web#481), so a later
+change can say "this moved family 2 from X to Y" instead of guessing.
 
 ## The pages
 
@@ -37,7 +38,8 @@ It replays the kept reader output of every set that names a family,
 exactly as `check` does, and reports per family:
 
 - the style check's verdict (`vision/style_analysis.py`: cursive, print,
-  mixed, or unavailable when it found too few words);
+  mixed, or unavailable when it found too few words or the text read
+  does not fit the ink);
 - the pages and rows read in pieces (`ink_geometry.fragment_rows`, #277);
 - the factors that came out not measured.
 
@@ -52,15 +54,15 @@ analyser image (PP-OCRv5 mobile, English, the settings in each
 `set.json`), as for `neat-penmanship`. French and German pages are
 read with the English model, as the server reads them today.
 
-## The numbers (8 November 2026)
+## The numbers (22 December 2026)
 
 | Family | Pages | Style verdict | Read in pieces (pages) | Rows on those pages | Not measured (factor: pages) |
 |---|---|---|---|---|---|
-| 1. Looped cursive | 14 | print 8, mixed 3, unavailable 3 | 3 of 14 | 14 of 46 | 3: 1, 6: 1, 8: 3, 10: 11 |
-| 2. Joined, taught break letters | 5 | print 4, unavailable 1 | 0 of 5 | 0 of 22 | 3: 1, 8: 1, 10: 1 |
-| 3. French cursive | 8 | cursive 1, print 7 | 7 of 8 | 27 of 30 | 3: 1, 8: 2, 9: 1, 10: 2 |
-| 4. German school scripts | 4 | print 3, mixed 1 | 1 of 4 | 8 of 28 | none |
-| 5. Print only (control) | 21 | print 21 | 0 of 21 | 0 of 81 | 10: 1 |
+| 1. Looped cursive | 14 | cursive 13, unavailable 1 | 3 of 14 | 14 of 46 | 3: 1, 6: 1, 8: 3, 9: 13, 10: 11 |
+| 2. Joined, taught break letters | 5 | cursive 3, mixed 1, unavailable 1 | 0 of 5 | 0 of 22 | 3: 1, 8: 1, 9: 3, 10: 1 |
+| 3. French cursive | 8 | cursive 2, mixed 1, unavailable 5 | 7 of 8 | 27 of 30 | 3: 1, 8: 2, 9: 2, 10: 2 |
+| 4. German school scripts | 4 | cursive 1, unavailable 3 | 1 of 4 | 8 of 28 | 9: 1 |
+| 5. Print only (control) | 21 | print 20, unavailable 1 | 0 of 21 | 0 of 81 | 10: 1 |
 
 The page-by-page table is the output of `benchmark.py families`.
 
@@ -79,13 +81,22 @@ Character error rate of the reader on the lines it matched to the copy
 
 ## What they show
 
-- **The style check does not tell these joined pages from print.** Of
-  31 pages of joined writing, it calls 22 print, 4 mixed, 1 cursive
-  (`meyrat-018-engagements`) and cannot classify 4. It calls all 21
-  print pages print. So on model pages a "print" verdict says nothing
-  about whether the writing was joined. Why the joins are not seen
-  (the ink, the word clusters, or the reader's boxes the words are
-  taken from) is not measured here; it is the first question for #343.
+- **The style check now tells joined pages from print** (vahini-web#481).
+  Of 31 pages of joined writing it calls 19 cursive and 2 mixed, cannot
+  classify 10, and calls none print. All 20 UJI print pages stay print.
+  On 8 November it called 22 of the 31 print, 4 mixed and 1 cursive. The
+  cause was the word clusters: words were cut where a column of the
+  padded crop had no ink, tails of the lines above and below filled those
+  columns, and a whole line became one "word" whose pieces were compared
+  with one word's letters.
+- **The 10 it cannot classify are mostly pages the reader misread**: 8
+  are French or German, read with the English model, where the words read
+  do not fit the ink, and their thin engraved joins break. The check says
+  so instead of guessing. The two mixed pages are joined too
+  (`bridges-006-ways-of-life`, `meyrat-023-affaires`): their ink
+  comes mostly in letter-sized pieces.
+- **Letter Spacing (9) is now not measured on the 19 cursive pages**,
+  where its gaps were pen lifts (#277).
 - **French pages are read in pieces most.** 7 of 8 French pages, 27 of
   their 30 rows, are measured from the ink instead of the reader's
   lines, against 3 of 14 looped pages, 1 of 4 German pages, none of the
@@ -94,15 +105,15 @@ Character error rate of the reader on the lines it matched to the copy
 - **Margin Discipline (10) is often not measured on looped pages**: 11
   of 14. Most of these crops hold two to five lines, several indented
   like a paragraph, which is short for a margin.
-- **Lean against slant as written.** All 6 upright model pages with a
-  measured lean (four Barnes, one Meyrat, the 1920 print page) come out
-  upright. Of 21 slanted pages with a measured lean, 19 come out leaning
-  right and 2 upright, both Bridges pages, whose italic leans only a
-  little. Five pages have no measured lean: the four the style check
-  could not classify, and `meyrat-018-engagements`.
+- **Lean against slant as written.** All 7 upright model pages with a
+  measured lean (six Barnes, one Meyrat) come out upright. Of 14 slanted
+  pages with a measured lean, 12 come out leaning right and 2 upright,
+  both Bridges pages, whose italic leans only a little. The 11 pages the
+  style check cannot classify have no measured lean.
 - **The print control is not clean in reading**: the 1920 broad-pen page
   matched only 2 of its 9 lines (37 characters), so its error rate is
-  one page's and says little. Its style verdict is still print.
+  one page's and says little. Only three of its words have three letters
+  or more, too few for a style verdict.
 - Several of these pages break the limits `check` holds (a measured 0,
   a line scored twice; see each `update`'s output), so, like
   `neat-penmanship`, they are not in the `check` loop. `families` runs

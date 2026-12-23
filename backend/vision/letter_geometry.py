@@ -90,6 +90,15 @@ def _theil_sen(xs, ys):
     return slope, float(np.median([y - slope * x for x, y in zip(xs, ys)]))
 
 
+def _baseline(spans):
+    """(slope, intercept) of the straight line through the bottoms of
+    every span."""
+    # Most letters stand on it; tails (g, p, y) are a minority the median
+    # pairwise slope ignores.
+    xs = [(sp[0] + sp[2]) / 2.0 for sp in spans]
+    return _theil_sen(xs, [float(sp[3]) for sp in spans])
+
+
 def _xheight(mask, mx0, y0, slope, icpt):
     """Height of the small-letter zone of a mask (columns starting at page
     x mx0, rows at page y y0), after shifting each column so the fitted
@@ -138,13 +147,12 @@ def _level(mask, mx0, y0, slope, icpt):
     word gave an empty or negative range and the two slices differed)."""
     h, w = mask.shape
     level = np.zeros((h * 2, w), bool)
-    for c in range(w):
-        base = slope * (mx0 + c) + icpt - y0
-        shift = int(round(h - base))
-        lo, hi = max(0, shift), min(2 * h, shift + h)
-        if hi <= lo:
-            continue
-        level[lo:hi, c] = mask[lo - shift : hi - shift, c]
+    base = slope * (mx0 + np.arange(w)) + icpt - y0
+    shift = np.round(h - base).astype(np.int64)
+    ys, xs = np.nonzero(mask)
+    rows = ys + shift[xs]
+    inside = (rows >= 0) & (rows < 2 * h)
+    level[rows[inside], xs[inside]] = True
     return level
 
 
@@ -207,6 +215,20 @@ def _elsewhere(line, others, x, y):
     return False
 
 
+def _nearby(others, top, bottom):
+    """The other lines whose box or outline comes between page rows top
+    and bottom. Only these can own ink there, and asking every line on
+    the page about every blob made a page's time grow with the square of
+    its lines."""
+    near = []
+    for other in others:
+        y, h = float(other["box"][1]), float(other["box"][3])
+        rows = [y, y + h] + [float(p[1]) for p in other.get("poly") or []]
+        if min(rows) <= bottom and max(rows) >= top:
+            near.append(other)
+    return near
+
+
 def _line_ink(gray, line, others=()):
     """The line's ink: (x0, y0, mask, blobs) for the padded line box, with
     only the blobs whose middle lies inside the line's own box, or None.
@@ -229,6 +251,7 @@ def _line_ink(gray, line, others=()):
     if bounds is None:
         return None
     x0, y0, x1, y1 = bounds
+    others = _nearby(others, y0, y1)
     ink = binarise(gray[y0:y1, x0:x1]).astype(np.uint8)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
     min_area = max(4.0, (0.06 * h) ** 2)
@@ -245,6 +268,93 @@ def _line_ink(gray, line, others=()):
     if not comps:
         return None
     return x0, y0, np.isin(labels, keep), comps
+
+
+# A line's tilt for levelled_ink: searched to TILT_MAX degrees either way,
+# in whole degrees first, then in TILT_FINE steps around the best.
+TILT_MAX = 8
+TILT_FINE = 0.25
+
+
+def _line_tilt(mask):
+    """The slope (rows per column) that makes the line's rows sharpest:
+    with its columns shifted level, the ink piles into the fewest rows
+    (the sum of squared row counts is largest). Unlike a fit through the
+    letters' bottoms (_theil_sen), a tail cannot pull it, which matters
+    in joined writing where a line is only a few pieces."""
+    ys, xs = np.nonzero(mask)
+    if xs.size == 0:
+        return 0.0
+    xs = xs - mask.shape[1] / 2.0
+
+    def sharpness(deg):
+        rows = np.round(ys - xs * math.tan(math.radians(deg))).astype(int)
+        counts = np.bincount(rows - rows.min()).astype(np.float64)
+        return float((counts**2).sum())
+
+    # Ties go to the flatter angle.
+    def best(degs):
+        return max(degs, key=lambda d: (sharpness(d), -abs(d)))
+
+    coarse = best(range(-TILT_MAX, TILT_MAX + 1))
+    steps = int(round(1 / TILT_FINE))
+    fine = best([coarse + k * TILT_FINE for k in range(-steps, steps + 1)])
+    return math.tan(math.radians(fine))
+
+
+# Blobs joined to another line are left out only while at least this share
+# of the line's ink stays: in joined writing a blob is a whole word, and
+# a line missing half its words no longer shows the writer's letters.
+ALONE_MIN = 0.75
+
+
+def _touches(line, others, x, top, bottom):
+    """Whether ink from top to bottom at x runs through the middle of
+    another row: a tail joined to a letter of the line below (or a stem
+    to a tail from the line above) is one blob as tall as both. A row
+    the reader returned twice, or in two pieces, is not another row."""
+    own_top, own_bottom = line_band(line, x)
+    for other in others:
+        ox, _oy, ow, _oh = (float(v) for v in other["box"][:4])
+        if not ox <= x <= ox + ow:
+            continue
+        middle = sum(line_band(other, x)) / 2.0
+        if own_top <= middle <= own_bottom:
+            continue
+        if top <= middle <= bottom:
+            return True
+    return False
+
+
+def levelled_ink(gray, line, others=()):
+    """The line's own ink (_line_ink) turned level by its tilt
+    (_line_tilt), for measures taken along rows, or None. Blobs joined
+    to another line's writing (_touches) are left out, as their height
+    is not this line's, while most of the ink stays (ALONE_MIN)."""
+    ink = _line_ink(gray, line, others) if cv2 is not None else None
+    if ink is None:
+        return None
+    x0, y0, mask, _comps = ink
+    h, w = mask.shape
+    others = _nearby(others, y0, y0 + h)
+    slope = _line_tilt(mask)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(
+        mask.astype(np.uint8), connectivity=8
+    )
+    alone = []
+    for i in range(1, n):
+        bx, by, bw, bh = (int(v) for v in stats[i][:4])
+        middle = x0 + bx + bw / 2.0
+        # Cut off by the crop: it runs on into another line.
+        cut = by == 0 or by + bh == h
+        if not cut and not _touches(
+            line, others, middle, y0 + by, y0 + by + bh
+        ):
+            alone.append(i)
+    kept = np.isin(labels, alone)
+    if kept.sum() >= ALONE_MIN * mask.sum():
+        mask = kept
+    return _level(mask, 0, 0, slope, h / 2.0 - slope * w / 2.0)
 
 
 # Slant: the shear, in SLANT_STEP steps up to SLANT_MAX degrees either
@@ -437,6 +547,61 @@ def _drop_from_the_line(words):
         wd["drop"] -= usual
 
 
+def split_words(text):
+    """The words of a line's text, as the reader spaced them."""
+    return [t for t in re.split(r"\s+", str(text or "").strip()) if t]
+
+
+def word_groups(spans, text_words):
+    """The line's spans (_spans) split into words: (groups, counted).
+
+    The widest gaps are the word gaps, as many as the text has breaks.
+    When every letter stands apart (one span per letter), the text says
+    exactly where each word ends, so a word gap narrower than the gaps
+    between letters is still found; counted says that happened. Text
+    with more words than the ink has pieces splits nothing."""
+    gaps = sorted(
+        range(len(spans) - 1),
+        key=lambda i: (-(spans[i + 1][0] - spans[i][2]), i),
+    )
+    n_breaks = max(0, len(text_words) - 1) if text_words else 0
+    if n_breaks > len(gaps):
+        n_breaks = 0
+    breaks = sorted(gaps[:n_breaks])
+    counts = [len([c for c in t if c.isalnum()]) for t in text_words]
+    counted = len(text_words) >= 2 and sum(counts) == len(spans)
+    if counted:
+        breaks = list(np.cumsum(counts)[:-1] - 1)
+    groups, start = [], 0
+    for b in breaks + [len(spans) - 1]:
+        groups.append(spans[start : b + 1])
+        start = b + 1
+    return groups, counted
+
+
+def line_pieces(gray, line, others=()):
+    """How a line's own ink (_line_ink) comes in pieces, for the style
+    check. "words": a (word, pieces) pair for each word of the text, or
+    [] when the ink cannot be split into them. "widths": each piece's
+    width in x-heights, or [] when the x-height cannot be measured. Dots
+    and crossed bars belong to the piece they sit over (_spans)."""
+    out = {"words": [], "widths": []}
+    ink = _line_ink(gray, line, others) if cv2 is not None else None
+    if ink is None:
+        return out
+    x0, y0, mask, comps = ink
+    spans = _spans(comps)
+    words = split_words(line.get("text"))
+    groups, _counted = word_groups(spans, words)
+    if words and len(groups) == len(words):
+        out["words"] = [(w, len(g)) for w, g in zip(words, groups)]
+    slope, icpt = _baseline(spans)
+    xh = _xheight(mask, x0, y0, slope, icpt)
+    if xh is not None:
+        out["widths"] = [(sp[2] - sp[0]) / xh for sp in spans]
+    return out
+
+
 def measure_line(gray, line, others=()):  # pylint: disable=too-many-locals
     """Word and letter geometry for one line, or None when the line is too
     small or has no usable ink. gray: full-page uint8 grayscale; others:
@@ -449,34 +614,10 @@ def measure_line(gray, line, others=()):  # pylint: disable=too-many-locals
     x0, y0, mask, comps = ink
     spans = _spans(comps)
 
-    text = str(line.get("text") or "")
-    text_words = [t for t in re.split(r"\s+", text.strip()) if t]
-    gaps = sorted(
-        range(len(spans) - 1),
-        key=lambda i: (-(spans[i + 1][0] - spans[i][2]), i),
-    )
-    n_breaks = max(0, len(text_words) - 1) if text_words else 0
-    if n_breaks > len(gaps):
-        n_breaks = 0
-    breaks = sorted(gaps[:n_breaks])
-    # When every letter stands apart (one span per letter), the text says
-    # exactly where each word ends, so a word gap narrower than the gaps
-    # between letters is still found.
-    counts = [len([c for c in t if c.isalnum()]) for t in text_words]
-    counted = len(text_words) >= 2 and sum(counts) == len(spans)
-    if counted:
-        breaks = list(np.cumsum(counts)[:-1] - 1)
-    groups, start = [], 0
-    for b in breaks + [len(spans) - 1]:
-        groups.append(spans[start : b + 1])
-        start = b + 1
+    text_words = split_words(line.get("text"))
+    groups, counted = word_groups(spans, text_words)
 
-    # Baseline: a straight line through the bottoms of every span. Most
-    # letters stand on it; tails (g, p, y) are a minority the median
-    # pairwise slope ignores.
-    xs = [(sp[0] + sp[2]) / 2.0 for sp in spans]
-    bottoms = [float(sp[3]) for sp in spans]
-    slope, icpt = _theil_sen(xs, bottoms)
+    slope, icpt = _baseline(spans)
     line_xh = _xheight(mask, x0, y0, slope, icpt)
     if line_xh is None:
         return None
