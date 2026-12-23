@@ -131,6 +131,24 @@ class TestRuledNotebook(unittest.TestCase):
                 self.assertIsNotNone(mask)
                 self.assertGreater((mask & printed).sum(), 0.8 * printed.sum())
 
+    def test_a_page_asked_about_twice_is_searched_once(self):
+        arr, lines = self.pages[PAGES[0]]
+        ruled = with_rules(arr, lines)
+        gray = cv2.cvtColor(ruled, cv2.COLOR_RGB2GRAY)
+        page_rules._LAST.__dict__.clear()
+        with mock.patch.object(
+            page_rules, "_find", wraps=page_rules._find
+        ) as search:
+            first = page_rules.find(gray)
+            self.assertTrue(
+                np.array_equal(page_rules.find(gray.copy()), first)
+            )
+            self.assertEqual(search.call_count, 1)
+            # One pixel's difference is another page.
+            gray[0, 0] ^= 1
+            page_rules.find(gray)
+            self.assertEqual(search.call_count, 2)
+
     def test_neat_even_writing_is_not_a_dashed_line(self):
         folder, settings = benchmark._load_set("neat-penmanship")
         for page in benchmark._pages(folder):

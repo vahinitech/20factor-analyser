@@ -28,6 +28,9 @@ photo is seldom level, so here each rule is followed across the page:
    comes into it (pencil): a letter keeps its ink.
 """
 
+import hashlib
+import threading
+
 import numpy as np
 
 try:
@@ -59,9 +62,12 @@ MAX_ANGLE = 6.0  # degrees either way
 ANGLE_STEP = 0.25
 SAME_PAPER = 1.5  # degrees: a page's rules run nearly the same way
 MAX_LINES = 80
+REMEMBERED = 4  # pictures and levels, a thread
 PEN_DARKER = 0.25  # than the rule, as a share of the rule's own contrast
 ON_CURVE = 2.5  # pixels from the curve, still the rule
 NEAR = 6.0  # pixels from the straight line: the rule's curve and width
+
+_LAST = threading.local()
 
 
 def _shifted(gray, rows):
@@ -74,18 +80,43 @@ def _shifted(gray, rows):
     return out
 
 
+def _fit(xs, ys, degree):
+    """np.polyfit for a line or a parabola, by the normal equations. It is
+    run thousands of times a page, and is several times faster."""
+    middle = xs.mean()
+    half = max(1.0, float(np.ptp(xs)) / 2.0)
+    u = (xs - middle) / half
+    powers = [np.ones_like(u), u, u * u, u * u * u, u * u * u * u]
+    sums = [float(p.sum()) for p in powers[: 2 * degree + 1]]
+    size = degree + 1
+    left = [[sums[r + c] for c in range(size)] for r in range(size)]
+    right = [float(np.dot(powers[r], ys)) for r in range(size)]
+    try:
+        part = np.linalg.solve(left, right)
+    except np.linalg.LinAlgError:  # every pixel in one or two columns
+        return np.polyfit(xs, ys, degree)
+    if degree == 1:
+        c, b = part
+        return np.array([b / half, c - b * middle / half])
+    c, b, a = part
+    a, b = a / half**2, b / half
+    return np.array(
+        [a, b - 2 * a * middle, c - b * middle + a * middle * middle]
+    )
+
+
 def _curve(xs, ys):
     """The smooth curve through a rule's pixels (a parabola), fitted
     again without the pixels far from it: letters' strokes in the same
     piece must not bend it."""
     keep = np.ones(xs.size, bool)
-    fit = np.polyfit(xs, ys, 1)
+    fit = _fit(xs, ys, 1)
     for reach, degree in ((6.0, 1), (4.0, 2), (2.0, 2), (1.5, 2)):
         near = np.abs(ys - np.polyval(fit, xs)) <= reach
         if near.sum() < 20:
             break
         keep = near
-        fit = np.polyfit(xs[keep], ys[keep], degree)
+        fit = _fit(xs[keep], ys[keep], degree)
     return fit
 
 
@@ -177,12 +208,13 @@ def _lines(thin, most=MAX_LINES, run=RUN, cover=RULE_COVER):
         np.radians(np.arange(-MAX_ANGLE, MAX_ANGLE + 0.01, ANGLE_STEP))
     )
     reach = int(np.ceil(np.abs(slopes).max() * w)) + 2
+    # Each slope's rise at each column, whole pixels, kept above zero.
+    shifts = np.rint(-slopes[:, None] * np.arange(w)).astype(int) + reach
     out = []
     while len(out) < most:
         best = (0, 0.0, 0)
-        for slope in slopes:
-            at = np.rint(ys - slope * xs).astype(int) + reach
-            votes = np.bincount(at, minlength=h + 2 * reach)
+        for slope, shift in zip(slopes, shifts):
+            votes = np.bincount(ys + shift[xs], minlength=h + 2 * reach)
             votes = np.convolve(votes, np.ones(3), mode="same")
             top = int(np.argmax(votes))
             if votes[top] > best[0]:
@@ -193,17 +225,20 @@ def _lines(thin, most=MAX_LINES, run=RUN, cover=RULE_COVER):
         off = np.abs(ys - slope * xs - start)
         used = off <= NEAR
         fit = _curve(xs[used], ys[used])
+        last = None
         for _ in range(2):
             on = np.abs(ys - np.polyval(fit, xs)) <= ON_CURVE
-            if on.sum() < 20:
+            if on.sum() < 20 or (last is not None and (on == last).all()):
                 break
             fit = _curve(xs[on], ys[on])
+            last = on
         on = np.abs(ys - np.polyval(fit, xs)) <= ON_CURVE
         out.append((fit, xs[on]))
         xs, ys = xs[~(on | used)], ys[~(on | used)]
         if len(out) == 1:
             turn = np.degrees(np.arctan(slopes) - np.arctan(slope))
-            slopes = slopes[np.abs(turn) <= SAME_PAPER]
+            alike = np.abs(turn) <= SAME_PAPER
+            slopes, shifts = slopes[alike], shifts[alike]
     return out
 
 
@@ -260,17 +295,35 @@ def _seen(line, thin, clear, least):
     return cols, curve, shown, there
 
 
-def find(gray):
+def find(gray, levels=RULE_DARK):
     """The page's printed rules as a mask of the pixels to paint, or
     None. Faint rules are looked for only when no darker one is found:
     at that depth the paper's own grain breaks rules up."""
     if cv2 is None or min(gray.shape[:2]) < 40:
         return None
-    for least in RULE_DARK:
-        mask = _find(gray, least)
+    for least in levels:
+        mask = _once(gray, least)
         if mask is not None:
             return mask
     return None
+
+
+def _once(gray, least):
+    """_find, remembered for the last few pictures: the steps of a scan
+    each ask about the same page. Kept by the picture's own bytes, so the
+    answer is the one a new search gives. Only the mask is kept, in this
+    thread's memory."""
+    dots = np.ascontiguousarray(gray)
+    key = (hashlib.sha256(dots).digest(), gray.shape, least)
+    known = _LAST.__dict__.setdefault("masks", {})
+    if key not in known:
+        mask = _find(gray, least)
+        if mask is not None:
+            mask.setflags(write=False)
+        while len(known) >= REMEMBERED:
+            del known[next(iter(known))]
+        known[key] = mask
+    return known[key]
 
 
 def _find(gray, least):
@@ -311,12 +364,12 @@ def _find(gray, least):
     return mask if mask.any() else None
 
 
-def without(arr):
+def without(arr, levels=RULE_DARK):
     """The page with its printed rules painted over in the colour of the
     paper around them; the same array when it has none."""
     if cv2 is None:
         return arr
-    mask = find(cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY))
+    mask = find(cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY), levels)
     if mask is None:
         return arr
     k = RULE_THICK
