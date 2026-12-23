@@ -204,6 +204,13 @@ why.
   where the reader found as many printed lines as handwriting lines or
   more: a form written on, whose unread ink is mostly print.
 
+Both kinds first have printed notebook rules painted out of the picture the
+ink is measured on (`page_rules.without`). A rule joined every letter
+standing on it into one blob as wide as the page, which was dropped as a
+border. A rule is followed across a tilted or slightly bowed page, and a
+letter crossing it keeps its ink. Dashed and very faint rules are not found
+and stay in the ink. Pages without rules are not changed.
+
 The thresholds are the `FRAGMENT_*` constants in `ink_geometry.py`.
 `scripts/benchmark.py fragments` prints each benchmark page's numbers
 against them, and CI fails if a page of a real-handwriting set would be
