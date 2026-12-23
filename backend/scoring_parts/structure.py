@@ -22,7 +22,7 @@ def _reading(fx):
 def add_scores(fx, s):
     """Adds factors 1 to 6 to s, the page's scores by factor number."""
     # Letter Formation: how surely the words were read (reading.py, the
-    # least sure quarter counted twice), how even the line heights are,
+    # least sure quarter being half of it), how even the line heights are,
     # less up to TANGLE_POINTS for the most tangled word (#193).
     s[1] = _clamp10(
         (_reading(fx) * 7.2)

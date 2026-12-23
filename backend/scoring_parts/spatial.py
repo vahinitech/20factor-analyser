@@ -16,9 +16,9 @@ LETTER_GAP_SCALE = 0.5
 # Line Straightness: the wander off the baseline, in small letters,
 # that loses its 5 points.
 WAVE_SCALE = 0.25
-# Margin Discipline: how far, as a share of the page width, the rows'
-# starts stray from the margin on average before every mark is lost.
-MARGIN_SCALE = 0.05
+# Margin Discipline: how far, as a share of the writing's width, the
+# rows' starts stray from the margin on average before every mark is lost.
+MARGIN_SCALE = 0.06
 
 
 def add_scores(fx, s):
