@@ -258,7 +258,7 @@ it human.
 
 **F1 · Letter Formation Accuracy**: *From image*
 `score = 7.2·reading + 2.8·(1 − cv(line heights)) − 2.5·tangle` (03-scoring-criteria.md, "Reading word by word")
-*In plain words:* how surely each word could be read, with the least sure words counted twice, and a
+*In plain words:* how surely each word could be read, with the least sure words counting most, and a
 check of each word's ink for a scribble: strokes that cross and turn far more than in the writer's other
 words. A future version compares each letter to an ideal template.
 
@@ -351,7 +351,7 @@ with letter shapes, size, spacing and sitting on the line.
 **F19 · Character Distinction**: *Estimated*
 `score = 10·reading`
 *In plain words:* are the letters clear enough to tell apart? Measured by how surely the reader read each
-word, the least sure words counted twice and tangled words counted as unsure.
+word, the least sure words counting most and tangled words counted as unsure.
 
 **F20 · Overall Neatness**: *Measured*
 `score = average of (size evenness, spacing evenness, line straightness, baseline neatness)`

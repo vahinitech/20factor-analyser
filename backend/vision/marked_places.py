@@ -175,7 +175,7 @@ def _size_places(lines):
     return out
 
 
-def _camera_deg(lines):
+def camera_deg(lines):
     """The camera's share of the page's tilt, which the line-angle scores
     take out before measuring (features._camera_tilt, #306), so a mark
     and its score agree on a turned photo."""
@@ -196,7 +196,7 @@ def _line_angles(lines, camera_deg=0.0):
 
 
 def _angle_places(lines):
-    camera = _camera_deg(lines)
+    camera = camera_deg(lines)
     angled = _line_angles(lines, camera)
     if len(angled) < 2:
         return []
@@ -388,7 +388,7 @@ def page_measurements(arr, accepted, read_letters=None):
     # scoring.py), against the page as the score measures it (#306),
     # drawn along the outline's bottom edge. A fitted baseline can catch
     # a neighbouring line where outlines overlap.
-    camera = _camera_deg(accepted)
+    camera = camera_deg(accepted)
     angled = [
         (item, a)
         for item, a in _line_angles(accepted, camera)

@@ -519,16 +519,20 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
             page=True,
         ),
     }
-    # Factors 7/11 score absolute polygon angles. A long level line must
+    # Factors 7/11 score line angles against the camera's tilt, so on a
+    # turned photo the line that stands out is not the steepest one. A long level line must
     # never displace a shorter tilted line merely because its crop is wider.
     # Only the lines those scores count: a short outline is left out.
-    angled = [(item, abs(angle)) for item, angle in line_angles(accepted)]
+    camera = marked_places.camera_deg(accepted)
+    angled = [
+        (item, abs(angle - camera)) for item, angle in line_angles(accepted)
+    ]
     for n in ("7", "11"):
         out[n] = (
             evidence(
                 [max(angled, key=lambda p: p[1])[0]],
                 "absolute-line-angle",
-                "Largest absolute detected line angle.",
+                "Line angle furthest from the page's own tilt.",
                 "measurement",
             )
             if angled

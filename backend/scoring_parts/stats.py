@@ -33,6 +33,10 @@ def _cv(xs):
 
 
 def _clamp10(v):
+    """v held to 0 to 10; 0 when it is no number (max and min returned a
+    full 10 for one, vahini-web#492)."""
+    if not math.isfinite(v):
+        return 0.0
     return float(max(0.0, min(10.0, v)))
 
 
