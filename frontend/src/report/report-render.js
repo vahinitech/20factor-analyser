@@ -31,7 +31,7 @@ const FOCUS = {
   8:['wordspace','the gap between words'],
   9:['letterspace','the gaps between letters'],
   10:['margin','the left margin down the page'],
-  11:['drift','whether the line runs level'],
+  11:['drift','whether the line runs straight'],
   12:['slant','that up-strokes point one way'],
   13:['speed','the steadiness of writing pace'],
   14:['pressure','how evenly the pen presses'],
@@ -688,7 +688,7 @@ function render(host, data){
     // Written as a teacher would say it: nearly straight below 3 degrees
     // on average; the red line climbs when its right end is higher.
     const lean=t(ms.slope.mean_deg<3?'m.slope.flat':'m.slope.tilt')+' '+t(q[1]<p[1]?'m.slope.up':'m.slope.down');
-    mRows.push({key:'slope',strip:strip(pad(L.bbox,0.04,0.35),draw),text:lean,scores:[7,11,12,17]});
+    mRows.push({key:'slope',strip:strip(pad(L.bbox,0.04,0.35),draw),text:lean,scores:[7]});
   }
   // 3. How tall the small letters are: the line's small-letter band.
   if(ms.size&&ms.size.line){
@@ -725,15 +725,18 @@ function render(host, data){
   const pen=`<div class="sn-m-pen"><p>${PENCIL}<span><b>${esc(t('m.pen'))}</b> ${esc(t('m.pen.text'))}</span></p><div class="sn-m-scores sn-m-row">${PEN_SKILLS.map(n=>live(n)?chipHTML(live(n)):`<span class="sn-pen-skill">${esc(t('chip.'+n))}</span>`).join('')}</div></div>`;
   // The whole map, measurement by measurement, on screen only: what we
   // measure, the scores built from it, and whether a page can show it.
-  const TABLE=[['height',[5,6],'yes'],['angle',[7,11],'yes'],['spread',[12,17],'no'],['gaps',[8],'exact'],['edges',[10],'yes'],['confidence',[1,19],'line'],['widths',[9],'no'],['loops',[3],'no'],['blends',[18,20],'no'],['pen',PEN_SKILLS,'pen']];
+  const TABLE=[['height',[5,6],'yes'],['angle',[7],'yes'],['wave',[11],'no'],['lean',[12,17],'no'],['gaps',[8],'exact'],['edges',[10],'yes'],['confidence',[1,19],'line'],['widths',[9],'no'],['loops',[3],'no'],['blends',[18,20],'no'],['pen',PEN_SKILLS,'pen']];
   const howTable=`<details class="sn-m-how screen-only" data-html2canvas-ignore="true"><summary>${esc(t('m.table.title'))}</summary><table><thead><tr><th>${esc(t('m.table.what'))}</th><th>${esc(t('m.table.scores'))}</th><th>${esc(t('m.table.shown'))}</th></tr></thead><tbody>${TABLE.map(([k,ns,shown])=>`<tr data-measure="${k}"><td>${esc(t('m.t.'+k))}</td><td>${ns.map(n=>esc(t('chip.'+n))).join(', ')}</td><td>${esc(t('m.shown.'+shown))}</td></tr>`).join('')}</tbody></table></details>`;
   // A score whose measurement row could not be drawn (no photo, or too
   // little to measure) is still shown, never dropped.
-  const shownN=new Set([...mRows.flatMap(r=>r.scores),18,20,2,9,4,3,13,14,15,16]);
-  const leftover=measured.filter(f=>!shownN.has(f.n)).map(f=>f.n).sort((a,b)=>a-b);
+  // The waves and the lean of the lines have no row of their own, so
+  // their three scores are always named here (Free: as the full review's).
+  const NO_ROW=[11,12,17];
+  const shownN=new Set([...mRows.flatMap(r=>r.scores),...NO_ROW,18,20,2,9,4,3,13,14,15,16]);
+  const leftover=[...NO_ROW,...measured.filter(f=>!shownN.has(f.n)).map(f=>f.n)].sort((a,b)=>a-b);
   const measuredHTML=`<div class="sn-h3row"><h3 class="sn-h3">${esc(t('m.title'))}</h3><small>${esc(t('sn.chips.note'))}</small></div>
       <div class="sn-subrow"><p class="sn-m-sub">${esc(mSub)}</p>${langLine}</div>${mRows.slice().sort((a,b)=>rowScore(b)-rowScore(a)).map(mRow).join('')}
-      ${leftover.length?group(t('m.other'),leftover):''}${group(t('m.built'),[18,20])}${group(t('m.est'),[9,3])}${pen}${howTable}`;
+      ${group(t('m.other'),leftover)}${group(t('m.built'),[18,20])}${group(t('m.est'),[9,3])}${pen}${howTable}`;
   // The first practice: its steps, its example to trace between two guide
   // lines, its self-check and a QR code for the full practice sheet.
   const firstSheet=worksheetFor(first)||rowFactors.map(worksheetFor).find(Boolean)||null;

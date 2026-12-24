@@ -51,6 +51,7 @@ BASE = {
     "letter_gaps_odd": 0.0,
     "words_spaced_off": 0.0,
     "line_wave": 0.01,
+    "line_lean_std": 1.5,
     "slant_std": 6.0,
     "words_off_line": 0.0,
 }
@@ -87,6 +88,21 @@ class TestFactorScores(unittest.TestCase):
 
     def test_a_wavy_line_lowers_line_straightness(self):
         self.assertLess(score(11, line_wave=0.2), score(11) - 3.0)
+
+    def test_a_slope_counts_once_in_baseline_alignment(self):
+        self.assertLess(score(7, line_slope_abs=4.0), score(7) - 4.0)
+        self.assertEqual(score(11, line_slope_abs=4.0), score(11))
+        self.assertEqual(score(12, line_slope_std=4.0), score(12))
+
+    def test_a_line_leaning_another_way_lowers_vertical_alignment(self):
+        # One line of four leaning 25 degrees: a spread of 12.5.
+        self.assertLess(score(12, line_lean_std=12.5), score(12) - 5.0)
+
+    def test_uneven_line_heights_leave_letter_formation_alone(self):
+        self.assertEqual(score(1, height_cv=0.6), score(1))
+
+    def test_neatness_leaves_out_a_wave_nobody_measured(self):
+        self.assertGreaterEqual(score(20, line_wave=None), score(20) - 0.5)
 
     def test_uneven_lean_lowers_slant_consistency(self):
         self.assertLess(score(17, slant_std=15.0), score(17) - 2.0)
@@ -142,7 +158,7 @@ class TestNoNumberIsNoScore(unittest.TestCase):
     def test_a_measure_that_is_no_number_never_scores_full_marks(self):
         for bad in (float("nan"), float("inf"), float("-inf")):
             self.assertEqual(scoring._clamp10(bad), 0.0)
-        self.assertEqual(score(12, line_slope_std=float("nan")), 0.0)
+        self.assertEqual(score(12, line_lean_std=float("nan")), 0.0)
 
 
 class TestMarginSpread(unittest.TestCase):

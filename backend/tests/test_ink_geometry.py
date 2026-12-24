@@ -204,9 +204,9 @@ class TestInkScores(unittest.TestCase):
     def test_geometry_is_measured_and_reading_is_not(self):
         arr = draw_page([SENTENCE] * 4)
         f = self.factors(arr, ig.find_rows(arr))
-        for n in (5, 7, 11, 12, 20):
+        for n in (5, 7, 11, 20):
             self.assertFalse(f[n].unmeasured, n)
-        for n in (1, 2, 3, 9, 17, 18, 19):
+        for n in (1, 2, 3, 9, 12, 17, 18, 19):
             self.assertTrue(f[n].unmeasured, n)
         self.assertGreater(f[7].score, 9.0)
         self.assertTrue(f[5].based_on.endswith("letter groups"))
@@ -349,7 +349,7 @@ class TestReadInPieces(unittest.TestCase):
         self.assertTrue(f[9].unmeasured)
         self.assertEqual(f[9].value, "Not measured")
         self.assertEqual(f[9].unmeasured_kind, "joined")
-        for n in (1, 5, 7, 10, 11, 12):
+        for n in (1, 5, 7, 10):
             self.assertFalse(f[n].unmeasured, n)
 
     def test_printed_rules_do_not_change_the_rows(self):

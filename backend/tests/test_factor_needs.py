@@ -85,10 +85,10 @@ class TestNeedsTable(unittest.TestCase):
         for n in (1, 3, 6, 7, 8, 9, 11, 12, 17, 18, 19, 20):
             self.assertEqual(factor_needs.missing_kind(n, supplied), "ocr")
 
-    def test_ink_rows_measure_exactly_7_8_11_12_and_20(self):
+    def test_ink_rows_measure_exactly_7_8_11_and_20(self):
         supplied = factor_needs.page_supplies(INK_ROWS, 0, False)
-        self.assertEqual(measured(supplied) - LINE_BANDS, {7, 8, 11, 12, 20})
-        for n in (1, 3, 6, 9, 17, 18, 19):
+        self.assertEqual(measured(supplied) - LINE_BANDS, {7, 8, 11, 20})
+        for n in (1, 3, 6, 9, 12, 17, 18, 19):
             self.assertEqual(factor_needs.missing_kind(n, supplied), "ocr")
 
     def test_one_read_line_counts_the_page_as_read(self):
@@ -140,8 +140,8 @@ class TestNeedsOnPages(unittest.TestCase):
         got = {n for n, f in by_n.items() if not f["unmeasured"]}
         if by_n[6]["scoringInputs"]["method"] == "zone_geometry":
             got.discard(6)
-        self.assertEqual(got - LINE_BANDS, {7, 8, 11, 12, 20})
-        for n in (1, 3, 9, 17, 18, 19):
+        self.assertEqual(got - LINE_BANDS, {7, 8, 11, 20})
+        for n in (1, 3, 9, 12, 17, 18, 19):
             self.assertEqual(by_n[n]["unmeasuredKind"], "ocr", n)
             self.assertEqual(
                 by_n[n]["scoringInputs"],

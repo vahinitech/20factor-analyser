@@ -380,7 +380,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
     page = arr if page is None else page
     # Reuse the scorer's camera-tilt correction so evidence selection
     # follows the measurements that produced the report.
-    from vision import marked_places
+    from vision import letter_geometry, marked_places
     from scoring_parts import margin
 
     height, width = arr.shape[:2]
@@ -528,46 +528,71 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
             page=True,
         ),
     }
-    # Factors 7/11 score line angles against the camera's tilt, so on a
-    # turned photo the line that stands out is not the steepest one. A long level line must
-    # never displace a shorter tilted line merely because its crop is wider.
-    # Only the lines those scores count: a short outline is left out.
+    # Baseline Alignment (7) scores line angles against the camera's tilt,
+    # so on a turned photo the line that stands out is not the steepest
+    # one. A long level line must never displace a shorter tilted line
+    # merely because its crop is wider. Only the lines the score counts: a
+    # short outline is left out.
     camera = marked_places.camera_deg(accepted)
     angled = [
         (item, abs(angle - camera)) for item, angle in line_angles(accepted)
     ]
-    for n in ("7", "11"):
+    geo = letter_geometry.measure_page(page, accepted)
+    # The line that waves most (11), and the one whose upright strokes
+    # lean furthest from the other lines' (12, 17).
+    waves = [
+        (item, g["wave"])
+        for item, g in zip(accepted, geo)
+        if g and g.get("wave") is not None
+    ]
+    leans = [
+        (item, lean)
+        for item, lean in zip(accepted, letter_geometry.line_leans(geo))
+        if lean is not None
+    ]
+    usual = float(np.median([lean for _, lean in leans])) if leans else 0.0
+    apart = [(item, abs(lean - usual)) for item, lean in leans]
+    for n, found, method, caption in (
+        (
+            "7",
+            angled,
+            "absolute-line-angle",
+            "Line angle furthest from the page's own tilt.",
+        ),
+        (
+            "11",
+            waves,
+            "line-wave",
+            "Line that wanders furthest off its own baseline.",
+        ),
+        (
+            "12",
+            apart,
+            "line-lean-deviation",
+            "Line whose upright strokes lean furthest from the other lines'.",
+        ),
+        (
+            "17",
+            apart,
+            "line-lean-deviation",
+            "Line whose upright strokes lean furthest from the other lines'.",
+        ),
+    ):
         out[n] = (
             evidence(
-                [max(angled, key=lambda p: p[1])[0]],
-                "absolute-line-angle",
-                "Line angle furthest from the page's own tilt.",
+                [max(found, key=lambda p: p[1])[0]],
+                method,
+                caption,
                 "measurement",
             )
-            if angled
+            if found
             else evidence(
                 accepted,
                 "line-context",
-                "No line angle available; fault not localized.",
+                "No line could be measured; fault not localized.",
                 page=True,
             )
         )
-    for n in ("12", "17"):
-        if angled:
-            median = float(np.median([angle for _, angle in angled]))
-            item = max(angled, key=lambda p: abs(p[1] - median))[0]
-            out[n] = evidence(
-                [item],
-                "line-angle-spread-context",
-                "Line-angle spread proxy; individual stroke slant not localized.",
-            )
-        else:
-            out[n] = evidence(
-                accepted,
-                "line-context",
-                "No line angle available; fault not localized.",
-                page=True,
-            )
 
     # The rows' starts the score counts: a piece left over to the right of
     # a line, a title or a paragraph's first line is not a margin.
@@ -586,7 +611,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
         "measurement",
     )
 
-    places = marked_places.free_skill_places(page, accepted)
+    places = marked_places.free_skill_places(page, accepted, geo)
     # The gaps the scorer counts are inside lines (scoring.py), so the
     # crop is the line holding the gap that stands out most.
     ink_gaps = [p for p in places.get("8", []) if p["role"] == "look"]

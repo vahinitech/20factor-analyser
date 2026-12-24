@@ -256,7 +256,7 @@ overall score are in [03-scoring-criteria.md](03-scoring-criteria.md).
 
 | Skill | Measured from | Score | Needs reading? |
 |---|---|---|---|
-| **1 Letter Formation** | `reading`: how surely each word was read, half of it from the least sure quarter (each word takes its line's OCR confidence, less its share of tangle; with a copied passage, a word not read as written counts 0); `height_cv`: how much line heights vary; `tangle_points`: up to 2.5 for the most tangled word (since #193, [03-scoring-criteria.md](03-scoring-criteria.md#reading-word-by-word-factors-1-18-19)) | `reading x 7.2 + (1 - height_cv) x 2.8 - tangle_points` | Yes |
+| **1 Letter Formation** | `reading`: how surely each word was read, half of it from the least sure quarter (each word takes its line's OCR confidence, less its share of tangle; with a copied passage, a word not read as written counts 0); `tangle_points`: up to 2.5 for the most tangled word (since #193, [03-scoring-criteria.md](03-scoring-criteria.md#reading-word-by-word-factors-1-18-19)) | `reading x 10 - tangle_points` (until vahini-web#492 the evenness of the lines' heights made up 2.8 of it, which a page number or a long tail changed) | Yes |
 | **5 Size Consistency** | `size_cv`: standard deviation / mean of each **word's small-letter height**, measured along its line's own baseline (`letter_geometry.py`; since 2026-10-13, #135), as the median height of the word's columns (section 9). Fewer than three words measured: line box heights, as before | `(1 - size_cv / 0.60) x 10` (line boxes: `/ 0.65`) | No |
 | **7 Baseline Alignment** | `line_slope_abs`: mean of each line's angle, from the first two corners of its polygon (the top edge). A polygon under three times as long as it is thick (a date, a heading, a short last line) is left out, since it leans with its letters; a page with nothing longer keeps them all (`geometry.line_angles`) | `(1 - angle / 8 degrees) x 10` | Yes |
 | **8 Word Spacing** | `word_gap_spread`: every word gap, each divided by the height of its line's small letters (`letter_geometry.gap_units`), and their mean distance from the median gap, as a share of it; `word_gaps_odd`: the share of gaps under half or over twice the median (#197). Gaps come from the ink inside each line (section 3). The space between two boxes left on one row is not a gap: after step 6 of section 2 those are further apart than any word gap (a column, or words never read), and one such space scored Word Spacing 0 on four UJI pages. Fewer than three gaps: "Not measured" | `(1 - word_gap_spread / 1.0) x 10 - 2 x min(1, word_gaps_odd / 0.10)` | Yes |
@@ -923,10 +923,10 @@ to the measuring and weekly (`.github/workflows/factor-tests.yml`).
 | One line starts 2.5 small letters in | 10 Margin Discipline | 100% | 100% |
 | One word gap three times wider | 8 Word Spacing | 100% | 100% |
 | One word gap a quarter as wide | 8 Word Spacing | 100% | 100% |
-| Last line sinking 4 degrees | 7 Baseline, 11 Straightness, 12 Vertical Alignment | 100% | 100% |
+| Last line sinking 4 degrees | 7 Baseline Alignment | 100% | 100% |
 | One word sunk 0.6 of a small letter | 7 Baseline Alignment | 5% | **100%** |
 | One line's letters riding a wave | 11 Line Straightness | 20% | **100%** |
-| One line's letters leaning 25 degrees | 17 Slant Consistency | 0% | **100%** |
+| One line's letters leaning 25 degrees | 12 Vertical Alignment, 17 Slant Consistency | 0% | **100%** |
 | One word's letters three times as far apart | 9 Letter Spacing | 25% | **100%** |
 | Every a, d, g, o, p, q left open | 3 Loop Closure | 0% | **100%** |
 | One word 1.5 times the size | 5 Size Consistency | 75% | 75% (falls 0.61, was 0.25) |
@@ -963,8 +963,17 @@ What changed (`letter_geometry.py`, `_stroke_features` in `scoring_parts/feature
   gaps are pen lifts, not letter gaps, so it is "Not measured" there
   (#277; `scoring_inputs.method` is `letters_joined`).
 - **Line Straightness (11)** was the line angle again, the same as
-  Baseline. It now also loses up to 5 points as a line's letters wander
-  off its fitted baseline (median distance, tails left out), worst line.
+  Baseline, so a sloping page lost marks twice. It is now only how far a
+  line's letters wander off its fitted baseline (median distance, tails
+  left out), worst line: a quarter of a small letter costs 5 points. It
+  is not measured when no line has six letters or joined pieces to follow
+  (vahini-web#492).
+- **Vertical Alignment (12)** was the spread of the lines' slopes, while
+  its advice was about upright strokes. It is now the spread of the
+  lines' lean, a line's lean being the middle one of its words'. It needs
+  three lines with at least two words each to go by, so a shorter page
+  says "Not measured" (vahini-web#492). A line that sinks now counts in
+  Baseline Alignment alone.
 - **Slant Consistency (17)** was the spread of line angles. Each word's
   lean is now the shear that makes its strokes most upright, and the
   score falls with the spread of the leans.

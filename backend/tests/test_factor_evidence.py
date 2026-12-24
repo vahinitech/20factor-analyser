@@ -32,13 +32,17 @@ class TestFactorEvidence(unittest.TestCase):
         regions = vision._build_region_previews(arr, lines)
         self.assertEqual(len(regions), 8)
         result = vision._factor_region_map(arr, regions, lines)
-        for n in ("7", "11"):
-            self.assertEqual(result[n]["bbox"], [30, 410, 80, 25])
-            self.assertEqual(result[n]["region_ids"], ["line_10"])
-            self.assertEqual(result[n]["status"], "measurement")
-            self.assertEqual(result[n]["coordinate_space"], "processed-image")
-            self.assertEqual(result[n]["source_size"], [700, 500])
-            self.assertTrue(result[n]["location_url"])
+        slope = result["7"]
+        self.assertEqual(slope["bbox"], [30, 410, 80, 25])
+        self.assertEqual(slope["region_ids"], ["line_10"])
+        self.assertEqual(slope["status"], "measurement")
+        self.assertEqual(slope["coordinate_space"], "processed-image")
+        self.assertEqual(slope["source_size"], [700, 500])
+        self.assertTrue(slope["location_url"])
+        # No ink on the page: nothing waves or leans, and no line is
+        # blamed for it.
+        for n in ("11", "12", "17"):
+            self.assertEqual(result[n]["status"], "context", n)
 
     def test_small_height_outlier_selected_instead_of_tallest(self):
         arr = np.full((300, 500, 3), 255, np.uint8)

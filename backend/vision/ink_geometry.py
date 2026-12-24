@@ -43,6 +43,7 @@ except ImportError:  # pragma: no cover - cv2 ships in core
     cv2 = None
 
 from vision import computer_vision
+from vision import letter_geometry
 from vision import page_rules
 from reading import detector
 from vision.letter_geometry import _theil_sen
@@ -296,6 +297,9 @@ def measure_row(page, row):
         "angle": abs(math.degrees(math.atan(slope))),
         "signed_angle": math.degrees(math.atan(slope)),
         "letter_height": letter_h,
+        "wave": letter_geometry.wander(
+            [(y - (slope * x + icpt)) / letter_h for x, y in zip(xs, ys)]
+        ),
         "letters": [
             {
                 "x": float(stats[i, 0] + stats[i, 2] / 2.0),
@@ -438,6 +442,7 @@ def page_features(arr, rows):
     bodies = [h for g in geo if g for h in letter_groups(g)]
     angles = [g["angle"] for g in geo if g]
     signed = [g["signed_angle"] for g in geo if g]
+    waves = [g["wave"] for g in geo if g and g["wave"] is not None]
     gaps = [gp["gap"] for g in geo if g for gp in g["gaps"]]
     words = sum(len(g["words"]) for g in geo if g) if all(known) else 0
     return {
@@ -446,6 +451,7 @@ def page_features(arr, rows):
         "bodies": bodies,
         "angles": angles,
         "signed": signed,
+        "wave": max(waves) if waves else None,
         "gaps": gaps if all(known) else [],
     }
 

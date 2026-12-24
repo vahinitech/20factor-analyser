@@ -53,7 +53,8 @@ NEEDS = {
     9: (("graphemes", "apart"),),
     10: ((),),
     11: (("rows",),),
-    12: (("rows",),),
+    # Each line's lean, from its words'.
+    12: (("words",),),
     13: (("sensor",),),
     14: (("sensor",),),
     15: (("sensor",),),
