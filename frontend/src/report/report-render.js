@@ -729,11 +729,14 @@ function render(host, data){
   const howTable=`<details class="sn-m-how screen-only" data-html2canvas-ignore="true"><summary>${esc(t('m.table.title'))}</summary><table><thead><tr><th>${esc(t('m.table.what'))}</th><th>${esc(t('m.table.scores'))}</th><th>${esc(t('m.table.shown'))}</th></tr></thead><tbody>${TABLE.map(([k,ns,shown])=>`<tr data-measure="${k}"><td>${esc(t('m.t.'+k))}</td><td>${ns.map(n=>esc(t('chip.'+n))).join(', ')}</td><td>${esc(t('m.shown.'+shown))}</td></tr>`).join('')}</tbody></table></details>`;
   // A score whose measurement row could not be drawn (no photo, or too
   // little to measure) is still shown, never dropped.
-  const shownN=new Set([...mRows.flatMap(r=>r.scores),18,20,2,9,4,3,13,14,15,16]);
-  const leftover=measured.filter(f=>!shownN.has(f.n)).map(f=>f.n).sort((a,b)=>a-b);
+  // The waves and the lean of the lines have no row of their own, so
+  // their three scores are always named here (Free: as the full review's).
+  const NO_ROW=[11,12,17];
+  const shownN=new Set([...mRows.flatMap(r=>r.scores),...NO_ROW,18,20,2,9,4,3,13,14,15,16]);
+  const leftover=[...NO_ROW,...measured.filter(f=>!shownN.has(f.n)).map(f=>f.n)].sort((a,b)=>a-b);
   const measuredHTML=`<div class="sn-h3row"><h3 class="sn-h3">${esc(t('m.title'))}</h3><small>${esc(t('sn.chips.note'))}</small></div>
       <div class="sn-subrow"><p class="sn-m-sub">${esc(mSub)}</p>${langLine}</div>${mRows.slice().sort((a,b)=>rowScore(b)-rowScore(a)).map(mRow).join('')}
-      ${leftover.length?group(t('m.other'),leftover):''}${group(t('m.built'),[18,20])}${group(t('m.est'),[9,3])}${pen}${howTable}`;
+      ${group(t('m.other'),leftover)}${group(t('m.built'),[18,20])}${group(t('m.est'),[9,3])}${pen}${howTable}`;
   // The first practice: its steps, its example to trace between two guide
   // lines, its self-check and a QR code for the full practice sheet.
   const firstSheet=worksheetFor(first)||rowFactors.map(worksheetFor).find(Boolean)||null;

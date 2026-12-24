@@ -8,6 +8,8 @@
   The report shows the line each one was found on.
 - The report calls Line Straightness "Straight lines" (it was "Level
   lines"), and "How each score is built" lists the wave and the lean of the
-  strokes on their own rows.
+  strokes on their own rows. Straight lines, Upright strokes and Slant
+  are listed under "Also measured", not beside the slope they no longer
+  come from.
 - The tip focus is empty unless two pillars were measured: a photo cannot
   show practice, so it always answered "technique".
