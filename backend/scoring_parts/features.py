@@ -309,6 +309,9 @@ def _ink_features(arr, lines):
         ),
         "baseline_rows_tracked": 0,
         "baseline_wave_med": None,
+        "line_wave": ink["wave"],
+        # Ink rows have no word boxes whose lean could be measured.
+        "line_lean_std": None,
         "word_gap_cv": _cv(ink["gaps"]),
         "word_gap_spread": spread,
         "word_gaps_odd": odd,
@@ -330,6 +333,8 @@ def _ink_features(arr, lines):
 # (marked_places.py marks the same words).
 SIZE_OFF = 0.30
 BOWL_LETTERS = _PACK.letter_set("bowl")
+# Vertical Alignment compares at least this many lines.
+MIN_LEANS = 3
 
 
 def _stroke_features(geo, texts):
@@ -338,8 +343,9 @@ def _stroke_features(geo, texts):
     have a bowl (a, b, d, e, g, o, p, q) whose bowl is closed in the ink,
     counted word by word (3), how even the gaps between letters are (9),
     how far words wander off their line's baseline (11), how much the
-    words' lean varies (17) and their mean lean (the letter-style guess). None where the page gives too little to
-    measure."""
+    words' lean varies (17), how much the lines' does (12), and the words'
+    mean lean (the letter-style guess). None where the page gives too
+    little to measure."""
     lines = [g for g in geo if g]
     loops = [
         letter_geometry.count_loops(g, t, BOWL_LETTERS)
@@ -360,6 +366,7 @@ def _stroke_features(geo, texts):
         for wd in g["words"]
         if wd.get("slant") is not None
     ]
+    leans = [x for x in letter_geometry.line_leans(geo) if x is not None]
     return {
         "bowl_share": (closed / expected if expected >= MIN_BOWLS else None),
         "bowl_letters": expected,
@@ -378,6 +385,7 @@ def _stroke_features(geo, texts):
             else None
         ),
         "slant_std": _std(slants) if len(slants) >= 3 else None,
+        "line_lean_std": _std(leans) if len(leans) >= MIN_LEANS else None,
         # Which way the words lean on average: the letter-style guess
         # reads it (styles/letter_styles.py); no factor does.
         "slant_mean": letter_styles.mean_lean(slants),

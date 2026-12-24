@@ -236,9 +236,9 @@ class RegressionFunctionalTests(unittest.TestCase):
         self.assertIsNone(a["overall"])
         self.assertEqual(a.get("source"), "python")
         # 2, 4 and 13 to 16 need the sensor pen, and the fixture holds
-        # fewer than three lines, so Margin Discipline is not measured
-        # (#201).
-        self.assertEqual(int(a.get("measuredCount", 0)), 13)
+        # fewer than three lines, so neither Margin Discipline (#201) nor
+        # Vertical Alignment (vahini-web#492) is measured.
+        self.assertEqual(int(a.get("measuredCount", 0)), 12)
 
         # Renderer-completeness: the browser is render-only now, so every factor
         # must arrive with the rendering extras (drill group, target band, tip)

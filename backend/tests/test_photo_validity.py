@@ -140,12 +140,12 @@ class TestPhotoValidity(unittest.TestCase):
         # Spacing is unmeasured rather than a perfect score, there is no
         # ink to find a closed bowl in, and one line has no margin to
         # measure (#200, #201). Nor is there ink to measure tall letters,
-        # letter gaps or a lean in (vahini-web#484).
-        for n in (3, 6, 8, 9, 10, 17):
+        # letter gaps, a wave or a lean in (vahini-web#484, #492).
+        for n in (3, 6, 8, 9, 10, 11, 12, 17):
             factor = result["results"][n - 1]
             self.assertTrue(factor["unmeasured"], n)
             self.assertEqual(factor["unmeasuredKind"], "insufficient")
-        self.assertEqual(result["measuredCount"], 8)
+        self.assertEqual(result["measuredCount"], 6)
         pen_only = [result["results"][i] for i in (1, 3, 12, 13, 14, 15)]
         for factor in pen_only:
             self.assertTrue(factor["unmeasured"])

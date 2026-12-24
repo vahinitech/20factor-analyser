@@ -336,13 +336,15 @@ def _legibility_places(places):
     return out
 
 
-def free_skill_places(arr, accepted):
+def free_skill_places(arr, accepted, geo=None):
     """{"1": [...], "5": [...], "7": [...], "8": [...], "18": [...]} for
     accepted handwriting lines (computer_vision._factor_region_map's
     list, already numbered). Skills that need reading get no places when
-    nothing was read (the cv-fallback path)."""
+    nothing was read (the cv-fallback path). geo: the lines' measurements
+    (letter_geometry.measure_page), when the caller has them."""
     read = any(str(l.get("text") or "").strip() for l in accepted)
-    geo = letter_geometry.measure_page(arr, accepted)
+    if geo is None:
+        geo = letter_geometry.measure_page(arr, accepted)
     by_word = _word_size_places(accepted, geo, arr.shape[0])
     places = {"5": by_word if by_word is not None else _size_places(accepted)}
     if read:

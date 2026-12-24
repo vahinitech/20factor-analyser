@@ -22,13 +22,11 @@ def _reading(fx):
 def add_scores(fx, s):
     """Adds factors 1 to 6 to s, the page's scores by factor number."""
     # Letter Formation: how surely the words were read (reading.py, the
-    # least sure quarter being half of it), how even the line heights are,
-    # less up to TANGLE_POINTS for the most tangled word (#193).
-    s[1] = _clamp10(
-        (_reading(fx) * 7.2)
-        + ((1.0 - min(1.0, fx["height_cv"])) * 2.8)
-        - fx.get("tangle_points", 0.0)
-    )
+    # least sure quarter being half of it), less up to TANGLE_POINTS for
+    # the most tangled word (#193). How even the lines' heights are was
+    # part of it until vahini-web#492: a page number or a long tail
+    # changes those, and Size Consistency (5) measures the letters' size.
+    s[1] = _clamp10(_reading(fx) * 10.0 - fx.get("tangle_points", 0.0))
     s[2] = _clamp10(
         5.4 + (1.0 - min(1.0, fx["char_w_cv"])) * 2.6 + (fx["avg_score"] * 2.0)
     )

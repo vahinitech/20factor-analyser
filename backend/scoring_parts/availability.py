@@ -16,7 +16,12 @@ _MIN_WORD_GAPS = 3
 # None then. A stand-in measures something else, so the factor is not
 # measured instead. Ascender/Descender Control has the same rule, by its
 # zone check (missing_kind).
-_OWN_MEASURE = {9: "letter_gap_spread", 17: "slant_std"}
+_OWN_MEASURE = {
+    9: "letter_gap_spread",
+    11: "line_wave",
+    12: "line_lean_std",
+    17: "slant_std",
+}
 # Loop Closure needs this many letters with a bowl on lines measured in
 # the ink (features._stroke_features); with fewer, one open bowl moves
 # the score by a fifth or more.
@@ -40,6 +45,8 @@ _FACTOR_REASONS = {
     10: "Needs at least three lines starting at the margin.",
     6: "Needs more tall and tail letters on measured lines.",
     9: "Needs at least five gaps between letters.",
+    11: "Needs a line with enough letters to follow.",
+    12: "Needs at least three lines with upright strokes.",
     17: "Needs at least three words with upright strokes.",
 }
 _FACTOR_EVIDENCE = {
@@ -50,6 +57,8 @@ _FACTOR_EVIDENCE = {
     10: "Fewer than three lines start at the left margin on this page.",
     6: "Too few tall and tail letters could be measured on this page.",
     9: "Fewer than five gaps between letters could be measured.",
+    11: "No line held enough letters to see whether it waves.",
+    12: "The lean of fewer than three lines could be measured.",
     17: "The lean of fewer than three words could be measured.",
 }
 # The evidence line an unmeasured factor shows, by kind.
@@ -156,7 +165,7 @@ def unmeasured_inputs(kind, fx, n=None):
             "method": "insufficient_data",
             "features": {"margin_rows": fx.get("margin_rows", 0)},
         }
-    if n in (6, 9, 17):
+    if n in (6, 9, 11, 12, 17):
         return {"method": "insufficient_data", "features": {}}
     return {
         "method": "insufficient_data",

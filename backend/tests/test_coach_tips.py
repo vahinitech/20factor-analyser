@@ -374,6 +374,13 @@ def test_pillar_summary_points_at_the_short_leg():
     assert weak_practice["focus"] == "practice"
 
 
+def test_pillar_summary_needs_two_pillars_to_name_one():
+    # a photo never measures practice, so there is nothing to compare
+    photo = pillar_summary(_ctx(scores={1: 2.0, 3: 6.0}))
+    assert photo["focus"] is None
+    assert photo["pillars"]["technique"]["score"] == 2.0
+
+
 def test_pillar_summary_never_pretends_to_measure_interest():
     s = pillar_summary(_ctx(scores={1: 2.0, 13: 2.0}))
     interest = s["pillars"]["interest"]

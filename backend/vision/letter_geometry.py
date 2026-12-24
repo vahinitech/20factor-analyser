@@ -402,9 +402,15 @@ def _wave(spans, slope, icpt, xh):
     baseline, in small-letter heights: the median distance, leaving out
     the bottoms more than half a small letter below it (tails of g, j,
     p, q, y). None with fewer than WAVE_MIN letters."""
-    offs = [
-        (sp[3] - (slope * (sp[0] + sp[2]) / 2.0 + icpt)) / xh for sp in spans
-    ]
+    return wander(
+        [(sp[3] - (slope * (sp[0] + sp[2]) / 2.0 + icpt)) / xh for sp in spans]
+    )
+
+
+def wander(offs):
+    """_wave from the bottoms' distances below the fitted baseline, in
+    letter heights; ink rows (ink_geometry.py) measure theirs the same
+    way."""
     offs = [o for o in offs if o < 0.5]
     if len(offs) < WAVE_MIN:
         return None
@@ -838,6 +844,28 @@ def measure_page(arr, lines):
     return [
         measure_line(gray, l, [o for o in lines if o is not l]) for l in lines
     ]
+
+
+# A line's lean is the middle one of its words'; from one word it is that
+# word's own shape.
+LEAN_WORDS = 2
+
+
+def line_leans(geo):
+    """How far each line's upright strokes lean, in degrees: the median of
+    its words' (_slant). None for a line not measured or with fewer than
+    LEAN_WORDS words to go by. geo: measure_page's."""
+    out = []
+    for g in geo:
+        leans = [
+            wd["slant"]
+            for wd in (g or {}).get("words", ())
+            if wd.get("slant") is not None
+        ]
+        out.append(
+            float(np.median(leans)) if len(leans) >= LEAN_WORDS else None
+        )
+    return out
 
 
 # Size Consistency (factor 5) and its marks compare each word's small

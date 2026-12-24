@@ -148,15 +148,13 @@ class MarksLeaveThemOut(unittest.TestCase):
         # slope; the steepest one is as straight as the rest (#492).
         lines = _page([(5, 600), (5, 600), (0, 600), (5.5, 600), (5, 600)])
         evidence = computer_vision._factor_region_map(ARR, [], lines)
-        for n in ("7", "11"):
-            self.assertEqual(evidence[n]["region_ids"], ["line_3"], n)
+        self.assertEqual(evidence["7"]["region_ids"], ["line_3"])
 
-    def test_the_evidence_for_the_angle_factors_is_a_full_line(self):
+    def test_the_evidence_for_baseline_alignment_is_a_full_line(self):
         page = [(15, 70), (0, 600), (0, 600), (0, 600), (4, 600), (-12, 60)]
         lines = _page(page)
         evidence = computer_vision._factor_region_map(ARR, [], lines)
-        for n in ("7", "11", "12"):
-            self.assertEqual(evidence[n]["region_ids"], ["line_5"], n)
+        self.assertEqual(evidence["7"]["region_ids"], ["line_5"])
 
 
 if __name__ == "__main__":

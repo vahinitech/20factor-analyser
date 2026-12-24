@@ -82,7 +82,7 @@ score falls linearly and hits zero at the stated limit.
 
 | # | Factor | What is measured | Score (0-10) | Report target |
 |---|---|---|---|---|
-| 1 | Letter Formation Accuracy | how surely each word was read (see "Reading word by word" below), line-height consistency, and the most tangled word | `7.2·reading + 2.8·(1 − height CV) − 2.5·tangle` | shape dist ≤0.10 |
+| 1 | Letter Formation Accuracy | how surely each word was read (see "Reading word by word" below), less the most tangled word | `10·reading − 2.5·tangle` | shape dist ≤0.10 |
 | 2 | Stroke Order Consistency | sensor pen only: not measured from a photo | — | edit dist ≤2 |
 | 3 | Loop Closure | share of the letters read that have a bowl (a b d e g o p q) whose bowl is closed in the ink: a hole of bowl size in the small-letter band, counted word by word and never more than the word's bowl letters. Not measured below five bowl letters on measured lines | `10 · min(1, closed share / 0.9)` | ≥95% closed |
 | 4 | Line Quality (Smoothness) | sensor pen only: not measured from a photo | — | jitter ≤0.5 px |
@@ -92,8 +92,8 @@ score falls linearly and hits zero at the stated limit.
 | 8 | Word Spacing | word gaps inside each line, in the line's small-letter heights (where every letter stands apart, placed from the text; otherwise the widest words − 1 ink gaps): their mean distance from the median gap, as a share of it, and the share of gaps under half or over twice the median (#197). Not measured below three gaps | `10 · (1 − min(1, spread / 1.0)) − 2 · min(1, odd share / 0.10)` | ≈1.0 x-h, CV ≤0.25 |
 | 9 | Letter Spacing | gaps between the letters inside each word, in small letters: their median distance from their own word's median gap, as a share of it (at least 0.1 of a small letter); the share of gaps over twice their word's; and the share of words whose median gap is over twice the page's (#197). Below five gaps: not measured (vahini-web#484) | `10 · (1 − min(1, spread / 0.5)) − 1 · min(1, odd share / 0.20) − 3 · min(1, words apart / 0.10)` | gap CV ≤0.30 |
 | 10 | Margin Discipline | how far the rows' starts stray from their median start, in shares of the writing's width, from the median start to the right end of the longest row and never under half the photo (web#485); the starts are turned back by the lines' angle, or not, whichever leaves them closer to one edge; a start more than 0.18 right of the median (a title, a date) is left out, and so is a paragraph's first line set in 0.024 to 0.18 (the first row, or a row after one that ends a quarter of the block's width short). Not measured below three counted rows, and Overall Neatness then leaves it out (#201) | `10 · (1 − min(1, left spread / 0.06))` | left CV ≤0.05 (the catalogue's wording; see #201) |
-| 11 | Line Straightness | mean absolute line angle (looser limit than #7) | `10 · (1 − min(1, mean °/ 10))` | drift ≤1° |
-| 12 | Vertical Alignment | line-to-line tilt spread | `10 · (1 − min(1, angle std / 10))` | tilt CV ≤0.20 |
+| 11 | Line Straightness | how far the most wandering line's letters drift off its own fitted baseline, in small letters (median, tails left out), whichever way the line slopes; no line with six letters or joined pieces: not measured (vahini-web#492) | `10 · (1 − min(1, wave / 0.5))` | drift ≤1° |
+| 12 | Vertical Alignment | the spread of the lines' lean in degrees, a line's lean being the median of its words' (at least two); below three such lines: not measured (vahini-web#492) | `10 · (1 − min(1, lean std / 20))` | tilt CV ≤0.20 |
 | 13 | Speed Consistency | speed proxy from stroke/line-width regularity | `10 · (1 − min(1, width CV / 0.85))` | velocity CV ≤0.20 |
 | 14 | Pressure Consistency | pressure proxy from ink-density variance across lines | `10 · (1 − min(1, ink CV / 0.95))` | CV ≤0.20 |
 | 15 | Stroke Continuity | continuity proxy from word morphology (letters per word vs 5) | `10 · (1 − min(1, |chars/word − 5| / 5))` | 0 unintended breaks |

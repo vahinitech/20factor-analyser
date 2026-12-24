@@ -13,12 +13,19 @@ from scoring_parts.stats import _clamp10
 # writing scores is set later from neat pages (scripts/calibrate.py).
 WORD_GAP_SCALE = 1.0
 LETTER_GAP_SCALE = 0.5
-# Line Straightness: the wander off the baseline, in small letters,
-# that loses its 5 points.
-WAVE_SCALE = 0.25
+# Line Straightness: the most wandering line's drift off its baseline,
+# in small letters, that loses every mark. A quarter of a small letter
+# costs 5 points, as it did beside the slope (vahini-web#492). Half that
+# scale gave neat joined writing 0 to 2: its line has a few whole-word
+# shapes to follow, not letters, and those measure up to 0.3.
+WAVE_SCALE = 0.5
 # Margin Discipline: how far, as a share of the writing's width, the
 # rows' starts stray from the margin on average before every mark is lost.
 MARGIN_SCALE = 0.06
+# Vertical Alignment: the spread of the lines' lean, in degrees, that
+# loses every mark. On the real benchmark pages it is 0 to 6 degrees; one
+# line of four leaning 25 degrees gives 12.
+LINE_LEAN_SCALE = 20.0
 
 
 def add_scores(fx, s):
@@ -55,11 +62,21 @@ def add_scores(fx, s):
         if fx.get("left_spread") is not None
         else 0.0
     )
-    # A straight line is level and does not wave: the slope, less up to 5
-    # points as the most wandering line's letters drift a quarter of a
-    # small letter off their baseline.
-    s[11] = _clamp10(
-        (1.0 - min(1.0, fx["line_slope_abs"] / 10.0)) * 10.0
-        - 5.0 * min(1.0, (fx.get("line_wave") or 0.0) / WAVE_SCALE)
+    # A straight line does not wave, whichever way it slopes: the slope is
+    # Baseline Alignment's (7), and counting it here too took marks off a
+    # sloping page twice (vahini-web#492). 0.0 stands in where nothing
+    # was measured; the factor is then not measured (availability.py).
+    wave = fx.get("line_wave")
+    s[11] = (
+        _clamp10((1.0 - wave / WAVE_SCALE) * 10.0) if wave is not None else 0.0
     )
-    s[12] = _clamp10((1.0 - min(1.0, fx["line_slope_std"] / 10.0)) * 10.0)
+    # Whether the upright strokes lean the same way from one line to the
+    # next. It was the spread of the lines' slopes, so its advice about
+    # upright strokes had nothing behind it (vahini-web#492). Slant
+    # Consistency (17) compares single words.
+    lean = fx.get("line_lean_std")
+    s[12] = (
+        _clamp10((1.0 - lean / LINE_LEAN_SCALE) * 10.0)
+        if lean is not None
+        else 0.0
+    )
