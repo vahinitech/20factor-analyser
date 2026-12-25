@@ -18,6 +18,7 @@
     "test:unreadable": "node tests/unreadable-image.mjs",
     "test:keep": "node tests/keep-my-pages.mjs",
     "test:daily-limit": "node tests/daily-limit.mjs",
+    "test:leaving": "node tests/large-photo-and-leaving.mjs",
     "test:ocr-unavailable": "node tests/ocr-unavailable.mjs",
     "test:check-dropped": "node tests/check-dropped.mjs",
     "test:handwriting-not-read": "node tests/handwriting-not-read.mjs",

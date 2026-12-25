@@ -244,10 +244,16 @@ function heicToJpeg(file){
   return heicJpegs.get(file);
 }
 
-/* A page photo never needs more: what reaches the server is at most 2600 px
-   as JPEG (imageToBlob), and the largest of 127 real uploads was 5.8 MB
-   (2026-10-09). A bigger file is refused here, before it is decoded. */
-const MAX_PICK_BYTES = 10 * 1024 * 1024;
+/* The largest file that may be picked; a bigger one is refused here, before
+   it is decoded. A photo may be 40 MB (owner, 2026-12-25): newer phone
+   cameras save one page at 10 MB or more, and what reaches the server is
+   always redrawn as a JPEG of at most 2600 px (imageToBlob). A PDF stays at
+   10 MB. The page's own record of a picked file asks tooBigToPick too. */
+const MAX_PHOTO_BYTES = 40 * 1024 * 1024, MAX_PDF_BYTES = 10 * 1024 * 1024;
+function isPdfFile(file){ return file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''); }
+function pickLimit(file){ return isPdfFile(file) ? MAX_PDF_BYTES : MAX_PHOTO_BYTES; }
+function tooBigToPick(file){ return file.size > pickLimit(file); }
+window.VahiniPick = { tooBig: tooBigToPick };
 
 /* A host page may give each notice a picture: window.VAHINI_NOTICE_ART maps
    an outcome code (busy, ocr_unavailable, daily_limit, no_handwriting,
@@ -282,14 +288,20 @@ function showDzNotice(file, tooBig){
   }
   const add = (tag, text, parent)=>{ const el = document.createElement(tag); el.textContent = text; (parent || box).appendChild(el); return el; };
   if (tooBig){
-    add('strong', 'This file is ' + (file.size / 1048576).toFixed(1) + ' MB, over the 10 MB limit.');
-    add('p', 'One page needs much less. A photo straight from the phone camera is usually 1 to 5 MB; for a PDF, save just the page with the writing.');
+    add('strong', 'This file is ' + (file.size / 1048576).toFixed(1) + ' MB, over the ' + pickLimit(file) / 1048576 + ' MB limit for a ' + (isPdfFile(file) ? 'PDF' : 'photo') + '.');
+    add('p', isPdfFile(file)
+      ? 'One page needs much less. Save just the page with the writing, or take a photo of it.'
+      : 'One page needs much less. Take the photo again with the phone camera\u2019s normal size setting.');
   } else if (isHeic(file)){
     add('strong', 'This is an iPhone photo (HEIC), and it could not be opened here.');
     add('p', 'Send a JPEG copy instead:');
     const ul = add('ul', '');
     add('li', 'On a Mac: open it in Preview, then File, Export, Format: JPEG.', ul);
     add('li', 'On an iPhone: Settings, Camera, Formats, Most Compatible. New photos are then JPEG.', ul);
+  } else if (/^image\//.test(file.type || '') && file.size > MAX_PDF_BYTES){
+    // A photo this large can be more than a phone's browser has memory for.
+    add('strong', 'This photo is ' + (file.size / 1048576).toFixed(1) + ' MB, and this browser could not open it.');
+    add('p', 'Take the photo again with the phone camera\u2019s normal size setting, or try it on a computer.');
   } else {
     add('strong', 'This file could not be opened as a photo.');
     add('p', 'Please choose a JPEG or PNG picture of the page.');
@@ -398,14 +410,14 @@ function handleSample(file){
   window.VAHINI_SAMPLE_RUN = false;
   keepForSample(false);
   setDzStatus(''); clearDzNotice();
-  if (file.size > MAX_PICK_BYTES){
+  if (tooBigToPick(file)){
     clearSample();
     showDzNotice(file, true);
     reportOutcome('too_big');
     return;
   }
-  const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
-  if (isPdf){
+  checkStep = 'picked';
+  if (isPdfFile(file)){
     setDzStatus('Reading PDF…');
     pdfFirstPageToImage(file).then(({ img, url, pages })=>{
       showSample(img, url);
@@ -430,6 +442,7 @@ function handleSample(file){
   });
 }
 function clearSample(){
+  checkStep = '';
   state.imageEl=null; $('#dz-preview').style.display='none'; $('#dz-clear').style.display='none';
   $('#dz-prompt').style.display='block'; $('#file-input').value='';
   window.VAHINI_SAMPLE_RUN = false; keepForSample(false); setDzStatus(''); clearDzNotice();
@@ -443,7 +456,20 @@ function clearSample(){
    (self-hosted) this does nothing. */
 function reportOutcome(outcome){
   if (!outcome || window.VAHINI_SAMPLE_RUN) return;
+  // Waiting for the server to come back is not an end: the visitor may still leave.
+  if (outcome !== 'server_restarting' && outcome !== 'server_back') checkStep = '';
   try{ if (window.VahiniInsights && typeof VahiniInsights.check === 'function') VahiniInsights.check(outcome); }catch(_e){}
+}
+
+/* How far a visitor had got when they left before any result
+   (vahini-web#521; owner, 2026-12-25), so the Friday report can tell "never
+   pressed Analyse" from "gave up waiting": left_picked, left_pressed (pressed
+   Analyse, but a question above it was still open) or left_waiting. One of
+   those three words as the page closes, and nothing else: no photo, no time
+   spent, nothing about who. Never for the sample page. */
+let checkStep = '';
+function reportLeft(){
+  if (checkStep) reportOutcome('left_' + checkStep);
 }
 
 /* "How was the report?" (owner, 2026-10-23): the popup in analyser.html asks
@@ -850,6 +876,7 @@ async function runPipeline(){
   const ph=$('#screen-process .screen-head'); if(ph) ph.style.display='';
   renderLog();
   let img = state.imageEl;
+  if (!window.VAHINI_SAMPLE_RUN) checkStep = 'waiting';
   collectIntake();
 
   // Defensive re-check: the "Run analysis" button is normally disabled while
@@ -892,7 +919,7 @@ async function runPipeline(){
     // The sample page is not the sentence the visitor typed.
     pyReport = await VahiniOCR.serverPythonReport(blob, window.VAHINI_SAMPLE_RUN ? '' : (state.expected || ''));
   }
-  if (pyReport && pyReport.error_code === 'who_required'){ whoAsked(true); return; }
+  if (pyReport && pyReport.error_code === 'who_required'){ if (checkStep) checkStep = 'pressed'; whoAsked(true); return; }
   if (pyReport && pyReport.error_code === 'busy'){
     showReject({
       outcome: 'busy',
@@ -1613,7 +1640,8 @@ function init(){
   if (document.body.hasAttribute('data-case-studies')){ renderCaseStudies(); return; }
   setupUploadDrop(); setupKeepPages(); setupWriteLang(); setupPageOpts(); setupLetterStyle(); setupRunBar(); setupSkillTiles(); setupPassages(); setupLogo();
   // upload is step 1: straight to analysis
-  const goProcess = $('#go-process'); if(goProcess) goProcess.addEventListener('click', ()=>{ if (whoAsked()) return; if (!keepEmailMissing()) runPipeline(); });
+  const goProcess = $('#go-process'); if(goProcess) goProcess.addEventListener('click', ()=>{ if (checkStep) checkStep = 'pressed'; if (whoAsked()) return; if (!keepEmailMissing()) runPipeline(); });
+  window.addEventListener('pagehide', reportLeft);
   // optional: capture live with the sensor pen instead
   const usePen = $('#use-pen'); if(usePen) usePen.addEventListener('click', e=>{ e.preventDefault(); if (serviceUp === false) return; if (whoAsked()) return; collectIntake(); startIMU(); });
   const serviceRetry = $('#service-retry'); if(serviceRetry) serviceRetry.addEventListener('click', checkService);
