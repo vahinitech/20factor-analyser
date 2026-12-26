@@ -571,6 +571,8 @@ jobs:
         run: npm run test:print-popup
       - name: '"How was the report?" asks once, after ten seconds, and sends one fixed answer'
         run: npm run test:report-feedback
+      - name: The same photo checked again is not a new check
+        run: npm run test:same-photo
       - name: The shared PDF carries the receipt and the page photo, still two pages
         run: npm run test:share-embed
       # The three page tests the status page lists (scripts/privacy_results.py).

@@ -585,9 +585,9 @@ function setupPassages(){
    VahiniProgress (src/report/progress.js). A visitor who gives no name has
    one anonymous history. "Try a sample" runs are neither compared nor
    saved: they are not the visitor's handwriting. */
-function loadHistory(name){
+function loadHistory(name, overall, results){
   if (window.VAHINI_SAMPLE_RUN || !window.VahiniProgress) return null;
-  return VahiniProgress.last(name);
+  return VahiniProgress.previous(name, overall, results);
 }
 /* Saves the check with the exercise and tip ids its report printed (so the
    next report moves on), then shows "Your progress" under the report. */
@@ -1109,9 +1109,10 @@ async function runPipeline(){
     || (Array.isArray(pyReport.hand_lines) ? pyReport.hand_lines.map(l=>l.text).filter(Boolean).join('\n') : '');
   const pipeline = { nLines:counts.nLines, nWords:counts.nWords, nChars:counts.nChars, ocrEngine:'server', vl:vlResult, timing: pyTiming };
   const crops = serverFactorCrops(vlResult);
-  const history = loadHistory(state.intake.writerName);
+  const overall = analysis.overallMeasured!=null?analysis.overallMeasured:analysis.overall;
+  const history = loadHistory(state.intake.writerName, overall, analysis.results);
   const rendered = VahiniReport.render($('#report-host'), { intake:state.intake, analysis, expectedText:state.expected, recognizedText, ocrEngine:'server', detURL, pipeline, crops, measurements:(vlResult&&vlResult.measurements)||{}, language:pyReport.language||null, letterFindings:null, history });
-  saveHistory(state.intake.writerName, analysis.overallMeasured!=null?analysis.overallMeasured:analysis.overall, analysis.sections, analysis.results, rendered);
+  saveHistory(state.intake.writerName, overall, analysis.sections, analysis.results, rendered);
   // The shared PDF carries this check's receipt and the page photo for the
   // Pro comparison (report-share.js); a sample run is not the visitor's page.
   if (window.VahiniReportShare) VahiniReportShare.setCheck(window.VAHINI_SAMPLE_RUN ? null : { receipt: pyReport.receipt, image: img });
@@ -1475,7 +1476,7 @@ async function finishIMU(){
     crops: serverFactorCrops(vlResult),
     measurements: vlResult.measurements || {},
     letterFindings: null,
-    history: loadHistory(state.intake.writerName),
+    history: loadHistory(state.intake.writerName, analysis.overall, analysis.results),
     pipeline: { nLines:counts.nLines, nWords:counts.nWords, nChars:counts.nChars, ocrEngine:'imu', mode:'imu', vl:vlResult, timing: pyReport._timing||null },
     imu: summary,
   });
