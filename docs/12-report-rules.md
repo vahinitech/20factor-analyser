@@ -119,6 +119,17 @@ strength. A photo skill the page could not show is labelled "not measured"
 (`m.unmeasured`), in the Free report too; "not from a photo" is for the pen
 skills only.
 
+### Word gaps that could not be measured (owner, 2026-12-25)
+
+Approved with before and after pictures (#388). When a page was read but
+holds fewer than three clear gaps between words, the "Spaces between your
+words" row stays, with an empty strip, "not measured" and one thing to do
+(`m.gaps.none`, `m.gaps.none.how`); the student view says the same under its
+list. Before, the row was left out with no reason. A page of one or two lines
+keeps the row without the tip, since it is already asked for more lines, and
+a page the reader could not read gets no such row. The Telugu lines wait for
+a native speaker's check.
+
 ## Checks are modules on the analyser page (owner, 2026-11-03)
 
 The owner set this direction while designing the cursive work (vahini-web#343, vahini-web#344, recorded in vahini-web#346). It applies to every new kind of check, not only cursive. The analyser page and the report live in this repository, so this is where the modules are built.

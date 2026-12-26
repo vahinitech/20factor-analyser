@@ -680,6 +680,12 @@ function render(host, data){
       return line([x,my],[x+w,my],'sn-m-gap',sw)+line([x,y+h*0.3],[x,y+h*0.7],'sn-m-gap',sw)+line([x+w,y+h*0.3],[x+w,y+h*0.7],'sn-m-gap',sw);}).join('');
     mRows.push({key:'gaps',strip:strip(region,draw),text:t(gaps[0].direction==='narrower'?'m.gaps.narrower':'m.gaps.wider'),scores:[8]});
   }
+  // A page can have too few clear gaps to measure, as when words run
+  // together. The row then says so (owner, 2026-12-25). Letter formation
+  // is measured only on a page the reader could read, so when it is live,
+  // too few gaps is the one reason left; the compact report carries none.
+  const noGaps=!!live(1)&&analysis.results.some(r=>r.n===8&&r.unmeasured);
+  if(noGaps) mRows.push({key:'gaps',strip:'',text:t('m.gaps.none'),how:shortPage?'':t('m.gaps.none.how'),scores:[8]});
   // 2. How each line sits: the steepest line's fitted baseline in red,
   //    against a dashed level line from the same start.
   if(ms.slope&&ms.slope.line){
@@ -976,7 +982,7 @@ function render(host, data){
     const rowsOf=live5.slice().sort((a,b)=>order[state(a)]-order[state(b)]||(state(a)==='keep'?b.score-a.score:a.score-b.score)||a.n-b.n);
     const fiveRows=rowsOf.map(f=>{const st=state(f), pr=proofOf(f,st==='keep'?'keep':'look');
       return `<li class="stu-row stu-row-${st}" data-factor="${f.n}" data-state="${st}">${mark(st,false)}<div class="stu-row-body"><p>${esc(t(pr?pr.say:'stu.noproof'))} ${mark(st,true)}</p>${proofBox(pr)}</div></li>`;}).join('');
-    const fiveCard=`<div class="stu-card stu-five"><h2>${esc(t.n('stu.five',live5.length))}</h2><ul>${fiveRows}</ul></div>`;
+    const fiveCard=`<div class="stu-card stu-five"><h2>${esc(t.n('stu.five',live5.length))}</h2><ul>${fiveRows}</ul>${noGaps&&!shortPage?`<p class="stu-short" data-unmeasured="8">${esc(t('m.gaps.none'))} ${esc(t('m.gaps.none.how'))}</p>`:''}</div>`;
     // Words and sentences to check (#317), first on the screen (owner,
     // 2026-10-24): only what the server's
     // language check found, each shown as the child's own ink at its

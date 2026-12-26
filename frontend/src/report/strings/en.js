@@ -202,6 +202,8 @@ S.en = {
   'm.gaps.wider': 'Look at the marked spaces. They are wider than the other spaces between your words. Keep every space about one finger wide.',
   'm.gaps.narrower': 'Look at the marked spaces. They are narrower than the other spaces between your words. Leave about one finger of space after each word.',
   'm.gaps.how': 'Checked space by space.',
+  'm.gaps.none': 'We could not find three clear gaps between words on this page. This skill has no score yet.',
+  'm.gaps.none.how': 'Leave a little space after each word, then check again.',
   'm.slope.h': 'Writing along the line',
   'm.slope.how': 'Checked on every line.',
   'm.size.h': 'The size of your small letters',
