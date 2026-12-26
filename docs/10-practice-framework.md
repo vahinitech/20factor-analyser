@@ -332,7 +332,11 @@ Next to Print / Save as PDF (screen only, never printed):
   with an earlier one (up arrows only; a fall says it needs a few more
   tries), a progress file to download and load, and forget with a confirm
   step. It sends nothing. Exercise and tip ids are saved with each check so
-  the next report moves on, wrapping to level 1.
+  the next report moves on, wrapping to level 1. The same photo checked
+  again (known by its scores, which never change for one photo) is not a
+  new check: the report repeats its first comparison and exercises, and the
+  panel says so (#389). It stays in the store so forget still deletes its
+  stored report.
 
 ## 15. As built (Telugu and WhatsApp, 2026-10-11)
 

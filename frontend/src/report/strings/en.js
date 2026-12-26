@@ -348,6 +348,7 @@ S.en = {
   /* "Your progress", beside the report on screen only. */
   'pp.title': 'Your progress',
   'pp.saved.now': 'This check is saved on this device so you can compare next time.',
+  'pp.saved.again': 'You checked this photo before, so it does not count as a new check.',
   'pp.saved.none': 'Checks are saved on this device so you can compare them.',
   'pp.private': 'The name stays here. Vahini keeps only the scores, for 12 months after your last check. Never the photo or the words.',
   'pp.list.this': '(this check)',
