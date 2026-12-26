@@ -1,0 +1,2 @@
+- Fixed: pencil and faint pen are read and scored like ordinary writing. Writing at a tenth of ordinary ink's darkness scored 32 points lower overall, and some faint pages were refused as turned sideways. Very faint writing is now made darker before the page is read or measured, so the cut-outs of such a page are darker too. Other photos are not changed (vahini-web#487).
+- Fixed: a photo of an empty ruled page no longer gets a report. Its printed lines were measured as lines of writing and could score 100. It now says no handwriting was found.

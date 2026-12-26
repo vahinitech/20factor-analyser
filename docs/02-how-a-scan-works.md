@@ -21,6 +21,7 @@ Consistency (5), Baseline Alignment (7), Word Spacing (8) and Legibility (18)
 | Turn upright | The phone's EXIF orientation is applied, then RGB | `computer_vision.decode_image` |
 | Which way up | A photo taken sideways or upside down with no EXIF turn is found from its writing and turned upright before anything is read; when the lines run up and down and the way up is unclear, the page is refused (below) | `vision/page_turn.py`, `_upright` in `server/app.py` |
 | Shrink | Longest side at most `VAHINI_OCR_MAX_SIDE` (2200 by default, never under 960), LANCZOS. The website's stage compose file sets 2600; production uses the default | `config.py:96-98` |
+| Darken faint writing | Pencil and faint pen less than 15 grey levels darker than the paper are made as dark as ordinary writing, and printed lines on such a page are taken out. Real benchmark pages measure 69 or more and are not touched; a blank page is left as it is | `faint_ink.deepened`, called by `to_numpy` |
 | Repeat answers | The same bytes within 180 s get the stored answer | `cache.py`, key built at `server/app.py:835-840` |
 
 **Which way up (#297).** On 23 October 2026 a school photographed a notebook
@@ -63,7 +64,7 @@ The shrunk, upright picture is the **processed image**. Every box in a report
 pixels, not the original photo's.
 
 There is no deskew. The page's tilt is estimated only to correct left edges
-for Margins, factor 10 (`_page_tilt_degrees`, `scoring_parts/page.py:15-32`).
+for Margins, factor 10 (`scoring_parts/margin.py`).
 
 ## 2. Reading the page: lines, then handwriting only
 
@@ -204,6 +205,17 @@ why.
   where the reader found as many printed lines as handwriting lines or
   more: a form written on, whose unread ink is mostly print.
 
+Both kinds first have printed notebook rules painted out of the picture the
+ink is measured on (`page_rules.without`). A rule joined every letter
+standing on it into one blob as wide as the page, which was dropped as a
+border. A rule is followed across a tilted or slightly bowed page, and a
+letter crossing it keeps its ink. A dashed rule is
+told from writing by its dashes, which repeat at one even step. Rules under
+16 grey levels darker than the paper are not found; that faint, they do not
+move the scores. Pages without rules are not changed. The same picture is what every letter measurement of a page scored from the reader's lines
+uses (`scoring.build_analysis`), and what the report's marks are placed on
+(`computer_vision.vl_analyze`); the cut-outs still show the photo as it is.
+
 The thresholds are the `FRAGMENT_*` constants in `ink_geometry.py`.
 `scripts/benchmark.py fragments` prints each benchmark page's numbers
 against them, and CI fails if a page of a real-handwriting set would be
@@ -227,7 +239,10 @@ blur together and the answer would be wrong rather than missing.
 Joined-up writing gives about one blob per word; print gives about one per
 letter. **Word gaps** come from this (`line_word_gaps`): only blobs whose
 middle lies between 20% and 85% of the box's height count, since a line box
-reaches into its neighbours and a tail from the line above is not a word;
+reaches into its neighbours and a tail from the line above is not a word. On a
+line that climbs or sinks so much that its box is 1.6 times its outline's
+height, they are placed in the outline where they stand instead, so the words
+at its ends count too (vahini-web#486);
 blobs that overlap left to right are merged (the dot of an i, the bar of a
 t), and the widest `words - 1` spaces between them are the word breaks.
 
@@ -241,10 +256,10 @@ overall score are in [03-scoring-criteria.md](03-scoring-criteria.md).
 
 | Skill | Measured from | Score | Needs reading? |
 |---|---|---|---|
-| **1 Letter Formation** | `reading`: how surely each word was read, the least sure quarter counted twice (each word takes its line's OCR confidence, less its share of tangle; with a copied passage, a word not read as written counts 0); `height_cv`: how much line heights vary; `tangle_points`: up to 2.5 for the most tangled word (since #193, [03-scoring-criteria.md](03-scoring-criteria.md#reading-word-by-word-factors-1-18-19)) | `reading x 7.2 + (1 - height_cv) x 2.8 - tangle_points` | Yes |
+| **1 Letter Formation** | `reading`: how surely each word was read, half of it from the least sure quarter (each word takes its line's OCR confidence, less its share of tangle; with a copied passage, a word not read as written counts 0); `tangle_points`: up to 2.5 for the most tangled word (since #193, [03-scoring-criteria.md](03-scoring-criteria.md#reading-word-by-word-factors-1-18-19)) | `reading x 10 - tangle_points` (until vahini-web#492 the evenness of the lines' heights made up 2.8 of it, which a page number or a long tail changed) | Yes |
 | **5 Size Consistency** | `size_cv`: standard deviation / mean of each **word's small-letter height**, measured along its line's own baseline (`letter_geometry.py`; since 2026-10-13, #135), as the median height of the word's columns (section 9). Fewer than three words measured: line box heights, as before | `(1 - size_cv / 0.60) x 10` (line boxes: `/ 0.65`) | No |
-| **7 Baseline Alignment** | `line_slope_abs`: mean of each line's angle, from the first two corners of its polygon (the top edge) | `(1 - angle / 8 degrees) x 10` | Yes |
-| **8 Word Spacing** | `word_gap_spread`: every word gap, each divided by its line's height, and their mean distance from the median gap, as a share of it; `word_gaps_odd`: the share of gaps under half or over twice the median (#197). Gaps come from the ink inside each line (section 3). The space between two boxes left on one row is not a gap: after step 6 of section 2 those are further apart than any word gap (a column, or words never read), and one such space scored Word Spacing 0 on four UJI pages. Fewer than three gaps: "Not measured" | `(1 - word_gap_spread / 1.0) x 10 - 2 x min(1, word_gaps_odd / 0.10)` | Yes |
+| **7 Baseline Alignment** | `line_slope_abs`: mean of each line's angle, from the first two corners of its polygon (the top edge). A polygon under three times as long as it is thick (a date, a heading, a short last line) is left out, since it leans with its letters; a page with nothing longer keeps them all (`geometry.line_angles`) | `(1 - angle / 8 degrees) x 10` | Yes |
+| **8 Word Spacing** | `word_gap_spread`: every word gap, each divided by the height of its line's small letters (`letter_geometry.gap_units`), and their mean distance from the median gap, as a share of it; `word_gaps_odd`: the share of gaps under half or over twice the median (#197). Gaps come from the ink inside each line (section 3). The space between two boxes left on one row is not a gap: after step 6 of section 2 those are further apart than any word gap (a column, or words never read), and one such space scored Word Spacing 0 on four UJI pages. Fewer than three gaps: "Not measured" | `(1 - word_gap_spread / 1.0) x 10 - 2 x min(1, word_gaps_odd / 0.10)` | Yes |
 | **18 Legibility** | How surely the words were read, blended with the four above | `0.30 x (10 x reading) + 0.30 x F1 + 0.15 x F5 + 0.15 x F8 + 0.10 x F7` | Yes |
 
 Code: features at `scoring_parts/features.py:41-203`, formulas in
@@ -335,7 +350,7 @@ Each `factor_regions` entry keeps `url` and `caption` and adds:
 - `selection_method`: the rule used to select the crop.
 - `location_url`: a small page map with selected boxes highlighted.
 
-Size evidence selects the largest height deviation from the median. Baseline and straightness evidence select the largest absolute polygon angle. Margin evidence selects the largest corrected-left-edge deviation, using the scorer's camera-tilt correction. Word-spacing evidence uses the scorer's row grouping and selects the largest normalized-gap deviation, showing both adjacent regions.
+Size evidence selects the largest height deviation from the median. Baseline and straightness evidence select the largest line angle once the camera's share of the page's tilt is taken out, as the scores do. Margin evidence, and the margin line and arrow drawn on the report, use the starts the scorer counts (`scoring_parts/margin.py`), so a title or an indented first line is never pointed at. Word-spacing evidence uses the scorer's row grouping and selects the largest normalized-gap deviation, showing both adjacent regions.
 
 A selected measurement is a contributing region, not a claim that it is the only problem. Factors based on OCR confidence, character-width proxies, loop closure (measured per word, not per letter) or composite scores are explicitly labeled as context. They cannot identify an exact faulty character from their current scoring inputs. Factors 13-16 require sensor data and return an empty URL with unavailable status.
 
@@ -499,11 +514,13 @@ cannot see. Per line:
 4. Split into words at the widest gaps; when the number of blobs equals the
    number of letters in the text, split where the text says each word ends
    instead, which also finds words written too close.
-5. Each word's distance from the baseline is the median over its blobs.
+5. Each word's distance from the line is where most of its ink columns rest,
+   less the same for the line's middle word. Its lowest ink is not used: in
+   joined writing that is the tail of a g or y (vahini-web#476).
    When blobs and letters match, each small letter's height is compared with
    the line's small-letter height.
 
-Marks: a small letter 55% or more off the small-letter height, a word 0.35
+Marks: a small letter 55% or more off the small-letter height, a word 0.28
 of a small letter or more off the baseline, a line at 2 degrees or more, a
 text-placed word gap 50% or more off the page's median. These were set on
 seed 1 and are reported on seed 0, photo-style pages, 120 pages:
@@ -906,10 +923,10 @@ to the measuring and weekly (`.github/workflows/factor-tests.yml`).
 | One line starts 2.5 small letters in | 10 Margin Discipline | 100% | 100% |
 | One word gap three times wider | 8 Word Spacing | 100% | 100% |
 | One word gap a quarter as wide | 8 Word Spacing | 100% | 100% |
-| Last line sinking 4 degrees | 7 Baseline, 11 Straightness, 12 Vertical Alignment | 100% | 100% |
+| Last line sinking 4 degrees | 7 Baseline Alignment | 100% | 100% |
 | One word sunk 0.6 of a small letter | 7 Baseline Alignment | 5% | **100%** |
 | One line's letters riding a wave | 11 Line Straightness | 20% | **100%** |
-| One line's letters leaning 25 degrees | 17 Slant Consistency | 0% | **100%** |
+| One line's letters leaning 25 degrees | 12 Vertical Alignment, 17 Slant Consistency | 0% | **100%** |
 | One word's letters three times as far apart | 9 Letter Spacing | 25% | **100%** |
 | Every a, d, g, o, p, q left open | 3 Loop Closure | 0% | **100%** |
 | One word 1.5 times the size | 5 Size Consistency | 75% | 75% (falls 0.61, was 0.25) |
@@ -940,12 +957,23 @@ What changed (`letter_geometry.py`, `_stroke_features` in `scoring_parts/feature
   median gap (median distance, as a share of it), and up to 3 points go
   as the share of words whose median gap is over twice the page's
   reaches 10%: a word spaced apart as a whole is even inside itself. On a
-  page the style check calls joined cursive (`style_analysis.py`) those
+  page the style check calls joined cursive (`style_analysis.py`: the
+  share of joins where the pen lifted, word by word, or most of the ink
+  in pieces too wide to be one letter) those
   gaps are pen lifts, not letter gaps, so it is "Not measured" there
   (#277; `scoring_inputs.method` is `letters_joined`).
 - **Line Straightness (11)** was the line angle again, the same as
-  Baseline. It now also loses up to 5 points as a line's letters wander
-  off its fitted baseline (median distance, tails left out), worst line.
+  Baseline, so a sloping page lost marks twice. It is now only how far a
+  line's letters wander off its fitted baseline (median distance, tails
+  left out), worst line: a quarter of a small letter costs 5 points. It
+  is not measured when no line has six letters or joined pieces to follow
+  (vahini-web#492).
+- **Vertical Alignment (12)** was the spread of the lines' slopes, while
+  its advice was about upright strokes. It is now the spread of the
+  lines' lean, a line's lean being the middle one of its words'. It needs
+  three lines with at least two words each to go by, so a shorter page
+  says "Not measured" (vahini-web#492). A line that sinks now counts in
+  Baseline Alignment alone.
 - **Slant Consistency (17)** was the spread of line angles. Each word's
   lean is now the shear that makes its strokes most upright, and the
   score falls with the spread of the leans.
@@ -959,7 +987,8 @@ What changed (`letter_geometry.py`, `_stroke_features` in `scoring_parts/feature
   measured from where it sits, so a sunken word is no longer a size
   change.
 
-The older stand-ins remain only for a page too small to measure. On the
+A page too small for these measurements says "not measured" (since
+vahini-web#484; the older stand-ins were scored until then). On the
 20 real UJI pages (section 12) overall falls 2 to 7 points, mostly
 because Letter Spacing and Slant Consistency, which scored about 9.7 on
 any page, now measure clean writing near 7.7.

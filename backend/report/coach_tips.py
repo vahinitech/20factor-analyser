@@ -109,7 +109,7 @@ def _avg_present(ctx):
 PILLARS = ("technique", "interest", "practice")
 
 # Which measured factors evidence each pillar. Technique = the craft
-# of the forms (Letter Formation F1, Consistency F3, Stroke Continuity
+# of the forms (Letter Formation F1, Loop Closure F3, Stroke Continuity
 # F15, t-bar craft F16); Practice = automaticity under time (Speed
 # Consistency F13).
 _PILLAR_FACTORS = {"technique": (1, 3, 15, 16), "practice": (13,)}
@@ -122,7 +122,10 @@ def pillar_summary(ctx):
     Each pillar carries measured (bool) and score (worst measured
     factor of that pillar, or None). focus is the weaker measured
     pillar - technique wins ties, because a technique fault is usually
-    the cheapest to fix. Interest is never scored from a photo."""
+    the cheapest to fix. It is None unless two pillars were measured:
+    with one there is nothing to compare, and a photo, which cannot show
+    practice, always answered "technique" (vahini-web#492). Interest is
+    never scored from a photo."""
     scores = ctx.get("scores", {}) or {}
     pillars = {}
     for pillar, ns in _PILLAR_FACTORS.items():
@@ -141,7 +144,7 @@ def pillar_summary(ctx):
     }
     focus = (
         min(measured, key=lambda p: (measured[p], p != "technique"))
-        if measured
+        if len(measured) >= 2
         else None
     )
     return {

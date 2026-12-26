@@ -67,7 +67,7 @@ try {
     });
     const p = await context.newPage();
     await p.goto('https://unreadable-test.local/');
-    await p.addScriptTag({ content: `const $ = (s) => document.querySelector(s);\n${reader}\nwindow.t = { isHeic, readImageFile, heicToJpeg, showDzNotice, MAX_PICK_BYTES };` });
+    await p.addScriptTag({ content: `const $ = (s) => document.querySelector(s);\n${reader}\nwindow.t = { isHeic, readImageFile, heicToJpeg, showDzNotice, tooBigToPick };` });
     await p.addScriptTag({ content: `window.posted = []; const state = {}; const postJSON = (path, body) => { window.posted.push([path, body]); return Promise.resolve({ ok: true, id: 'upload_x' }); };\n${store}\n${facts}\nwindow.s = { photoRecord, checkFacts, persistUpload };` });
     await p.addScriptTag({ content: sample });
     return p;
@@ -95,12 +95,14 @@ try {
       converted: [jpeg.name, jpeg.type, ...await size(jpeg)], same: jpeg === again,
       convertedNoType: [jpegNoType.name, ...await size(jpegNoType)], brokenErr,
       heicMsg: notice(heic), textMsg: notice(text),
-      maxPick: window.t.MAX_PICK_BYTES,
+      limits: ['jpg', 'heic', 'pdf'].map((ext) => [10, 11, 40, 41].filter((mb) => window.t.tooBigToPick({ name: `page.${ext}`, type: '', size: mb * 1024 * 1024 }))),
       bigMsg: (() => { window.t.showDzNotice(new File([new Uint8Array(12 * 1024 * 1024)], 'scan.pdf', { type: 'application/pdf' }), true); return document.querySelector('#dz-notice').textContent; })(),
+      bigPhotoMsg: (() => { window.t.showDzNotice(new File([new Uint8Array(41 * 1024 * 1024)], 'page.jpg', { type: 'image/jpeg' }), true); return document.querySelector('#dz-notice').textContent; })(),
+      noMemoryMsg: notice(new File([new Uint8Array(12 * 1024 * 1024)], 'page.jpg', { type: 'image/jpeg' })),
       recHeic: record(heic), recNamed: record(named), recNoType: record(heicNoType),
       posted: (() => {
         localStorage.setItem('vahini_consent', JSON.stringify({ v: 1, decision: 'accept_all', analytics: true, ts: 1791202392134 }));
-        window.s.persistUpload(new File([new Uint8Array(11 * 1024 * 1024)], 'big.jpg', { type: 'image/jpeg' }), 'file-input');
+        window.s.persistUpload(new File([new Uint8Array(41 * 1024 * 1024)], 'big.jpg', { type: 'image/jpeg' }), 'file-input');
         window.s.persistUpload(heic, 'file-input');
         return JSON.stringify(window.posted);
       })(),
@@ -125,8 +127,10 @@ try {
   assert.match(r.heicMsg, /iPhone photo \(HEIC\)/); assert.match(r.heicMsg, /Preview/); assert.match(r.heicMsg, /Most Compatible/);
   assert.doesNotMatch(r.heicMsg, /^hidden/, 'the notice is shown');
   assert.match(r.textMsg, /JPEG or PNG/);
-  assert.equal(r.maxPick, 10 * 1024 * 1024, 'a picked file is limited to 10 MB');
-  assert.match(r.bigMsg, /12\.0 MB, over the 10 MB limit/); assert.match(r.bigMsg, /1 to 5 MB/);
+  assert.deepEqual(r.limits, [[41], [41], [11, 40, 41]], 'a photo may be 40 MB, a PDF 10 MB');
+  assert.match(r.bigMsg, /12\.0 MB, over the 10 MB limit for a PDF/); assert.match(r.bigMsg, /just the page with the writing/);
+  assert.match(r.bigPhotoMsg, /41\.0 MB, over the 40 MB limit for a photo/); assert.match(r.bigPhotoMsg, /normal size/);
+  assert.match(r.noMemoryMsg, /12\.0 MB, and this browser could not open it/);
   assert.match(tampered, /integrity/, 'a wasm file that fails its hash is refused');
   // Upload events carry a record, never the photo or its name.
   const recHeic = JSON.parse(r.recHeic);
@@ -137,7 +141,7 @@ try {
   assert.ok(!/Ravi|homework/i.test(r.recNamed) && JSON.parse(r.recNamed).fileName === 'photo.png', 'the record keeps the extension, not the file name');
   assert.equal(JSON.parse(r.recNoType).mimeType, '', 'a file with no type is sent with no type');
   const posted = JSON.parse(r.posted);
-  assert.equal(posted.length, 1, 'a file over the 10 MB limit gets no record; only the HEIC does');
+  assert.equal(posted.length, 1, 'a file over the limit gets no record; only the HEIC does');
   assert.equal(posted[0][1].fileName, 'photo.heic');
   assert.deepEqual(posted[0][1].meta.consent, { decision: 'accept_all', analytics: true }, 'the consent goes without the time it was given');
   // A printed report is stored as numbers and short codes: no factor names,

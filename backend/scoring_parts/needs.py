@@ -40,8 +40,8 @@ NEEDS = {
     3: (("graphemes", "classes"),),
     4: (("sensor",),),
     5: ((),),
-    # Zone bands when zone_analysis.py fitted them, else the share of the
-    # pack's tall letters among the letters read.
+    # Zone bands when zone_analysis.py fitted them. Letters without them
+    # are too little to measure, not another script: availability.py.
     6: (("zones",), ("graphemes", "classes")),
     7: (("rows",),),
     # Gaps between the reader's word boxes, or between the words of an ink
@@ -53,7 +53,8 @@ NEEDS = {
     9: (("graphemes", "apart"),),
     10: ((),),
     11: (("rows",),),
-    12: (("rows",),),
+    # Each line's lean, from its words'.
+    12: (("words",),),
     13: (("sensor",),),
     14: (("sensor",),),
     15: (("sensor",),),

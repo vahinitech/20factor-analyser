@@ -50,6 +50,7 @@ from scoring_parts.page import (
     _detilted_left_x,
     _group_lines_by_rows,
     _page_tilt_degrees,
+    written_lines,
 )
 from scoring_parts.results import AnalysisResult, FactorScore, SectionScore
 from scoring_parts.spatial import (
@@ -61,6 +62,7 @@ from scoring_parts.stats import _band, _clamp10, _cv, _std, mean
 from scoring_parts.structure import BOWL_FULL
 from scoring_parts.style import SLANT_SCALE
 from styles import letter_styles
+from vision import page_rules
 
 __all__ = [
     "AnalysisResult",
@@ -136,6 +138,11 @@ _OVERALL_POINTS = {1: 40, 7: 20, 5: 20, 11: 10, 17: 10}
 # more points off the page's own in 20% of draws, from 10 in 8% (owner,
 # 23 October 2026, #305). It is still scored and shown below that.
 _OVERALL_MIN_SIZE_WORDS = 10
+# No overall under this many lines of writing (owner, 23 December 2026,
+# vahini-web#480): one line of a real page scored 5 points over the whole
+# page on average and 90 or more on 64 of 77 lines; three lines came
+# within 2 points of it.
+_OVERALL_MIN_LINES = 3
 
 _FACTOR_META = {
     1: (
@@ -160,8 +167,8 @@ _FACTOR_META = {
     8: ("spatial", "Word Spacing", "inter-word spacing regularity"),
     9: ("spatial", "Letter Spacing", "intra-word spacing proxy"),
     10: ("spatial", "Margin Discipline", "left margin consistency"),
-    11: ("spatial", "Line Straightness", "line slope stability"),
-    12: ("spatial", "Vertical Alignment", "stroke tilt stability"),
+    11: ("spatial", "Line Straightness", "how little each line waves"),
+    12: ("spatial", "Vertical Alignment", "stroke lean from line to line"),
     13: (
         "dynamics",
         "Speed Consistency",
@@ -321,7 +328,6 @@ _INPUT_FEATURES = {
         "conf_low",
         "words_read",
         "avg_score",
-        "height_cv",
         "tangle_worst",
         "tangle_points",
     ),
@@ -339,8 +345,8 @@ _INPUT_FEATURES = {
         "char_w_cv",
     ),
     10: ("left_spread", "margin_rows"),
-    11: ("line_slope_abs", "line_wave"),
-    12: ("line_slope_std",),
+    11: ("line_wave",),
+    12: ("line_lean_std",),
     13: ("width_cv",),
     14: ("ink_cv",),
     15: ("n_chars", "n_words"),
@@ -356,16 +362,20 @@ def build_analysis(arr: np.ndarray, lines, layout) -> AnalysisResult:
     if not lines:
         raise ValueError("No handwriting regions available to score")
     with perf.stage("features", lines=len(lines)) as step:
-        fx = _extract_features(arr, lines, layout)
+        # A notebook's printed lines are not the writer's ink: every
+        # letter measurement reads the page without them (web#483).
+        page = page_rules.without(arr)
+        fx = _extract_features(page, lines, layout)
         step.size(words=fx.get("n_words"), letters=fx.get("n_chars"))
     with perf.stage("scoring", lines=len(lines)):
-        return _analysis(arr, lines, fx)
+        return _analysis(arr, page, lines, fx)
 
 
-def _analysis(arr, lines, fx) -> AnalysisResult:
-    """The 20 factors, sections and advice from the page's features."""
+def _analysis(arr, page, lines, fx) -> AnalysisResult:
+    """The 20 factors, sections and advice from the page's features. page:
+    the photo (arr) without its printed lines."""
     scores = _score_factor_map(fx)
-    checks = advisory.run_checks(arr, lines)
+    checks = advisory.run_checks(arr, page, lines, fx["line_geo"])
     zone_based = advisory.apply_zone_score(checks["zones"], scores)
     supplied = availability.page_supplies(
         lines, fx, zone_based, checks["style"]
@@ -376,6 +386,8 @@ def _analysis(arr, lines, fx) -> AnalysisResult:
         for n in range(1, 21)
     ]
     sections, overall = _section_scores(results, _left_out(fx))
+    if written_lines(lines) < _OVERALL_MIN_LINES:
+        overall = None
     measured_results = [r for r in results if not r.unmeasured]
     ranked = sorted(measured_results, key=lambda r: float(r.score))
     top_weak = ranked[:3]

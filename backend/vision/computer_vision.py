@@ -19,8 +19,14 @@ from PIL import Image, ImageOps, ImageDraw
 
 from reading import detector
 import languages
+from vision import faint_ink, page_rules
 from server import perf
-from vision.geometry import clamp_box, resize
+from vision.geometry import (
+    clamp_box,
+    line_angles,
+    line_band,
+    resize,
+)
 
 try:
     import cv2
@@ -151,7 +157,8 @@ def to_numpy(raw: bytes, max_side: int = 2200, turn: int = 0) -> np.ndarray:
     """Decode an upload and downscale it so its longest side is at most
     `max_side` (the caller passes the server's configured limit). The
     turn comes before the downscale, so a turned photo gives exactly the
-    pixels its upright copy would."""
+    pixels its upright copy would. Pencil and faint pen are made darker
+    here (faint_ink.py), so every step reads and measures the same page."""
     with perf.stage("decode", bytes=len(raw)) as step:
         img = decode_image(raw, turn)
         w, h = img.size
@@ -164,7 +171,7 @@ def to_numpy(raw: bytes, max_side: int = 2200, turn: int = 0) -> np.ndarray:
                 (max(1, int(w * scale)), max(1, int(h * scale))),
                 Image.Resampling.LANCZOS,
             )
-        arr = np.array(img)
+        arr = faint_ink.deepened(np.array(img))
         step.size(working_pixels=arr.shape[0] * arr.shape[1])
     return arr
 
@@ -246,7 +253,9 @@ def fallback_line_regions(arr: np.ndarray, max_lines: int = 40):
 
     boxes = []
     if cv2 is not None:
-        gray = cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY)
+        # An empty ruled page has no lines of writing.
+        plain = page_rules.without(arr)
+        gray = cv2.cvtColor(plain, cv2.COLOR_RGB2GRAY)
         blur = cv2.GaussianBlur(gray, (5, 5), 0)
         ink = cv2.adaptiveThreshold(
             blur,
@@ -359,21 +368,20 @@ def _accepted_lines(arr, regions, lines):
     return accepted
 
 
-def _factor_region_map(arr: np.ndarray, regions, lines=None):
+def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
     """Locate score inputs in the full handwriting set, never the preview cap.
 
     Boxes use processed-image pixels, the same space as hand_lines/proc_w/h.
     A context crop is not proof of a local defect. In particular, OCR proxies
     and composite scores cannot identify an exact faulty character.
+    page is the photo without its printed lines, where the ink is
+    measured; the crops are cut from arr, the photo itself.
     """
-    # Reuse the scorer's row grouping and camera-tilt correction so evidence
-    # selection follows the measurements that produced the report.
-    from vision import marked_places
-    from scoring import (
-        _group_lines_by_rows,
-        _page_tilt_degrees,
-        _detilted_left_x,
-    )
+    page = arr if page is None else page
+    # Reuse the scorer's camera-tilt correction so evidence selection
+    # follows the measurements that produced the report.
+    from vision import letter_geometry, marked_places
+    from scoring_parts import margin
 
     height, width = arr.shape[:2]
     accepted = _accepted_lines(arr, regions, lines)
@@ -520,68 +528,90 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None):
             page=True,
         ),
     }
-    # Factors 7/11 score absolute polygon angles. A long level line must
-    # never displace a shorter tilted line merely because its crop is wider.
-    angled = []
-    for item in accepted:
-        poly = item.get("poly") or []
-        if len(poly) >= 2:
-            dx = max(1e-6, float(poly[1][0]) - float(poly[0][0]))
-            angle = float(
-                np.degrees(
-                    np.arctan2(float(poly[1][1]) - float(poly[0][1]), dx)
-                )
-            )
-            if np.isfinite(angle):
-                angled.append((item, abs(angle)))
-    for n in ("7", "11"):
+    # Baseline Alignment (7) scores line angles against the camera's tilt,
+    # so on a turned photo the line that stands out is not the steepest
+    # one. A long level line must never displace a shorter tilted line
+    # merely because its crop is wider. Only the lines the score counts: a
+    # short outline is left out.
+    camera = marked_places.camera_deg(accepted)
+    angled = [
+        (item, abs(angle - camera)) for item, angle in line_angles(accepted)
+    ]
+    geo = letter_geometry.measure_page(page, accepted)
+    # The line that waves most (11), and the one whose upright strokes
+    # lean furthest from the other lines' (12, 17).
+    waves = [
+        (item, g["wave"])
+        for item, g in zip(accepted, geo)
+        if g and g.get("wave") is not None
+    ]
+    leans = [
+        (item, lean)
+        for item, lean in zip(accepted, letter_geometry.line_leans(geo))
+        if lean is not None
+    ]
+    usual = float(np.median([lean for _, lean in leans])) if leans else 0.0
+    apart = [(item, abs(lean - usual)) for item, lean in leans]
+    for n, found, method, caption in (
+        (
+            "7",
+            angled,
+            "absolute-line-angle",
+            "Line angle furthest from the page's own tilt.",
+        ),
+        (
+            "11",
+            waves,
+            "line-wave",
+            "Line that wanders furthest off its own baseline.",
+        ),
+        (
+            "12",
+            apart,
+            "line-lean-deviation",
+            "Line whose upright strokes lean furthest from the other lines'.",
+        ),
+        (
+            "17",
+            apart,
+            "line-lean-deviation",
+            "Line whose upright strokes lean furthest from the other lines'.",
+        ),
+    ):
         out[n] = (
             evidence(
-                [max(angled, key=lambda p: p[1])[0]],
-                "absolute-line-angle",
-                "Largest absolute detected line angle.",
+                [max(found, key=lambda p: p[1])[0]],
+                method,
+                caption,
                 "measurement",
             )
-            if angled
+            if found
             else evidence(
                 accepted,
                 "line-context",
-                "No line angle available; fault not localized.",
+                "No line could be measured; fault not localized.",
                 page=True,
             )
         )
-    for n in ("12", "17"):
-        if angled:
-            median = float(np.median([angle for _, angle in angled]))
-            item = max(angled, key=lambda p: abs(p[1] - median))[0]
-            out[n] = evidence(
-                [item],
-                "line-angle-spread-context",
-                "Line-angle spread proxy; individual stroke slant not localized.",
-            )
-        else:
-            out[n] = evidence(
-                accepted,
-                "line-context",
-                "No line angle available; fault not localized.",
-                page=True,
-            )
 
-    tilt = _page_tilt_degrees(accepted)
-    # A line's start is the first piece of its row: a piece left over to
-    # the right of a line is not a margin.
-    starts = line_starts(arr, accepted)
-    lefts = [_detilted_left_x(l["box"], tilt, width, height) for l in starts]
+    # The rows' starts the score counts: a piece left over to the right of
+    # a line, a title or a paragraph's first line is not a margin.
+    begins = margin.measure(page, accepted)
+    rows = [
+        (x, l)
+        for x, l, counted in zip(
+            begins["lefts"], begins["starts"], begins["counted"]
+        )
+        if counted
+    ]
     out["10"] = evidence(
-        [outlier(lefts, starts)],
+        [outlier([x for x, _ in rows], [l for _, l in rows])],
         "detilted-left-deviation",
         "Left edge differs most from the corrected page median.",
         "measurement",
     )
 
-    places = marked_places.free_skill_places(
-        arr, accepted, _group_lines_by_rows(accepted)
-    )
+    places = marked_places.free_skill_places(page, accepted, geo)
     # The gaps the scorer counts are inside lines (scoring.py), so the
     # crop is the line holding the gap that stands out most.
     ink_gaps = [p for p in places.get("8", []) if p["role"] == "look"]
@@ -764,19 +794,44 @@ def _line_ink_components(arr, box):
 # the gaps of one line in a closely written page look uneven.
 OWN_TOP = 0.20
 OWN_BOTTOM = 0.85
+# On a climbing or sinking line the box grows past the writing: at 4
+# degrees the words at its ends stand outside those shares and the next
+# line's words inside them. From SLOPED_BOX times the outline's height the
+# blobs are placed in the outline where they stand (vahini-web#486).
+# Below it the box stays: a level line's outline may tip by a degree or
+# two of its own. The outline sits closer to the letters than the box, so
+# a hanging j or x, a blob at least LETTER_TALL of its height, may reach
+# further out than a speck, which is the top of a letter below.
+SLOPED_BOX = 1.6
+LETTER_TALL = 0.4
+OUTLINE_LETTER = (0.10, 0.95)
+OUTLINE_SPECK = (0.15, 0.85)
 
 
 def _own_ink_components(arr, line):
+    """The ink blobs of the line itself, without the tails and loops of
+    its neighbours: those whose middle lies inside the line's band."""
     box = line.get("box") or [0, 0, 0, 0]
     comps = _line_ink_components(arr, box)
     if not comps:
         return comps
-    y, h = float(box[1]), float(box[3])
-    return [
-        c
-        for c in comps
-        if y + OWN_TOP * h <= c[1] + c[3] / 2.0 <= y + OWN_BOTTOM * h
-    ]
+    x, y, w, h = [float(v) for v in box[:4]]
+    top, bottom = line_band(line, x + w / 2.0)
+    if h < SLOPED_BOX * (bottom - top):
+        return [
+            c
+            for c in comps
+            if y + OWN_TOP * h <= c[1] + c[3] / 2.0 <= y + OWN_BOTTOM * h
+        ]
+    own = []
+    for c in comps:
+        top, bottom = line_band(line, c[0] + c[2] / 2.0)
+        height = max(1.0, bottom - top)
+        tall = c[3] >= LETTER_TALL * height
+        low, high = OUTLINE_LETTER if tall else OUTLINE_SPECK
+        if low <= (c[1] + c[3] / 2.0 - top) / height <= high:
+            own.append(c)
+    return own
 
 
 def line_starts(arr, lines):
@@ -939,18 +994,20 @@ def infer_writing_style(arr, lines):
 _AMBIGUOUS_GAP_FRACTION = 0.55
 
 
-def find_ambiguous_word_gaps(arr, lines, max_findings=3):
+def find_ambiguous_word_gaps(arr, lines, max_findings=3, page=None):
     """Flags specific words whose internal spacing looks like it could be
     misread as two words. Needs at least 3 genuine word-to-word gaps
     somewhere on the page to know what a real word gap looks like here;
-    returns no findings rather than guessing when there isn't enough."""
+    returns no findings rather than guessing when there isn't enough.
+    page: the photo (arr) without its printed lines, to measure on."""
+    page = arr if page is None else page
     per_line = []
     all_word_gap_sizes = []
     for l in lines:
         text = str(l.get("text", "") or "")
         words = [w for w in re.split(r"\s+", text.strip()) if w]
         box = l.get("box") or [0, 0, 0, 0]
-        comps = _line_ink_components(arr, box)
+        comps = _line_ink_components(page, box)
         if not comps or len(comps) < 2:
             continue
         gaps = [
@@ -1130,14 +1187,17 @@ def vl_analyze(
             "measurements": {},
             "ambiguous_word_gaps": [],
         }
+    # The marks point at what the scores measured: the page without its
+    # printed lines (scoring.build_analysis). The crops show the photo.
+    page = page_rules.without(arr)
     context = _infer_doc_context(lines, layout)
-    context["writing_style"] = infer_writing_style(arr, lines)
+    context["writing_style"] = infer_writing_style(page, lines)
     regions = _build_region_previews(arr, lines)
-    factor_regions = _factor_region_map(arr, regions, lines)
+    factor_regions = _factor_region_map(arr, regions, lines, page)
     from vision import marked_places  # pylint: disable=import-outside-toplevel
 
     measurements = marked_places.page_measurements(
-        arr, _accepted_lines(arr, regions, lines), read_letters=read_letters
+        page, _accepted_lines(arr, regions, lines), read_letters=read_letters
     )
     return {
         "measurements": measurements,
@@ -1145,5 +1205,5 @@ def vl_analyze(
         "layout": layout,
         "regions": regions,
         "factor_regions": factor_regions,
-        "ambiguous_word_gaps": find_ambiguous_word_gaps(arr, lines),
+        "ambiguous_word_gaps": find_ambiguous_word_gaps(arr, lines, page=page),
     }

@@ -19,179 +19,238 @@ adjacent tall-stem pair to examine, e.g. two t's separated by short
 letters) - those are simply out of scope, not asserted as "crossed on
 its own".
 
-Pure numpy, same conventions as zone_analysis.py: gated on the OCR
-text actually containing the letter patterns, honest availability
+Each pair in the text is looked up in the ink: a word's stems, left to
+right, are its tall letters, left to right, and only the two stems of
+the pair are judged. A word whose stems and tall letters differ in
+number is left out, and a capital is never one of a pair: the top of a T
+is meant to be long. Until vahini-web#491 the text only chose the lines,
+and every two neighbouring stems on them were judged: "the" and "with"
+are on nearly every line, so an l beside an l was reported as a t.
+
+Same conventions as zone_analysis.py: honest availability
 reporting, and advisory flags - the observations feed factor evidence
 (pen lifts, letter formation) rather than silently changing scores.
 """
 
-import re
+import math
 
 import numpy as np
 
 import languages
-from vision.zone_analysis import INK_FRAC, MIN_XHEIGHT_PX, binarise, dense_band
+from vision import letter_geometry
 
-# Words where the rule applies, from the OCR text (lowercased): a double
-# t, or a t beside a tall stem (the language pack's letter pairs).
+# Letter pairs where the rule applies (the language pack): a double t,
+# or a t beside a tall stem. The letter of the double pair is the one
+# that carries the bar.
 _PACK = languages.language()
-_TT_RE = re.compile(_PACK.any_of("tbar_pairs.double"))
-_TL_RE = re.compile(_PACK.any_of("tbar_pairs.beside_stem"))
+_DOUBLE = frozenset(_PACK.get("tbar_pairs.double"))
+_BESIDE = frozenset(_PACK.get("tbar_pairs.beside_stem"))
+_BARRED = frozenset(pair[0] for pair in _DOUBLE)
+# Letters written with one tall stem.
+_TALL = _PACK.letter_set("ascender")
 
-# A stem must rise at least this fraction of the ascender band to
-# count as a tall stroke (a t or l trunk, not a rounded letter top).
-STEM_RISE_FRAC = 0.55
+# Stems and bars are looked for on the line's own ink, levelled and with
+# the words' median slant taken out (_upright), in rows counted in
+# x-heights above the midline. A stem fills STEM_FILL of the rows from
+# the midline up to STEM_RISE: a t is the shortest tall letter, and a
+# taller band would miss it beside an l.
+STEM_RISE = 0.35
+STEM_FILL = 0.7
 # Maximum stem thickness relative to x-height (thicker = a blob).
 STEM_MAX_W_FRAC = 0.6
+# The two sides of a loop (l, h, b) are this close together, in x-heights:
+# one stem. The t's of a double t stand about one x-height apart.
+LOOP_GAP_XH = 0.45
+# A t's bar crosses its stem from this far above the midline down to
+# this far below it: many writers cross a t level with the small letters.
+BAR_RISE = 0.9
+BAR_DROP = 0.35
 # Two tall stems this close (centre distance in x-heights) are treated
 # as a side-by-side pair (tt, tl); farther apart is separate letters.
 PAIR_GAP_XH = 3.0
 # A bar run must be at least this fraction of the x-height wide.
 BAR_MIN_W_FRAC = 0.5
-# Bar reaching beyond this fraction of the way toward the neighbouring
-# stem counts as riding over it (the "limit it to your t stem" rule).
-OVERSHOOT_FRAC = 0.6
+# A cross-bar sticks out past its stem on both sides by at least this
+# share of the x-height; the top of a loop (l, h, k, b) leaves one side.
+BAR_PAST_FRAC = 0.12
 
 
-def _stems(ink, asc_top, midline, h_m):
-    """Tall vertical strokes in the ascender band.
+def _runs(on):
+    """(first, last) of every run of True."""
+    out, start = [], None
+    for c, v in enumerate(np.append(on, False)):
+        if v and start is None:
+            start = c
+        elif not v and start is not None:
+            out.append((start, c - 1))
+            start = None
+    return out
 
-    Returns a list of (centre_col, left, right). A stem is a run of
-    columns whose ink occupies most of the rows between the ascender
-    top and the midline."""
-    band = ink[asc_top:midline, :]
+
+def _upright(ink, measured):
+    """The line's ink with its baseline level and its slant taken out:
+    (mask, x of its first column, baseline row). ink: _line_ink's result;
+    measured: measure_line's. A point on the baseline keeps its x."""
+    x0, y0, mask, _comps = ink
+    (ax, ay), (bx, by) = measured["baseline"]
+    slope = (by - ay) / max(1.0, bx - ax)
+    slants = [w["slant"] for w in measured["words"] if w["slant"] is not None]
+    lean = math.tan(math.radians(float(np.median(slants)))) if slants else 0.0
+    ys, xs = np.nonzero(mask)
+    up = ay + slope * (xs + x0 - ax) - (ys + y0)  # rows above the baseline
+    cols = np.round(xs - up * lean).astype(int)
+    rows = np.round(up.max() - up).astype(int)
+    out = np.zeros((int(rows.max()) + 1, int(np.ptp(cols)) + 1), dtype=bool)
+    out[rows, cols - cols.min()] = True
+    return out, x0 + int(cols.min()), int(round(float(up.max())))
+
+
+def _stems(mask, midline, xh):
+    """Tall strokes just above the midline: (centre, left, right) for
+    each run of columns filled by STEM_FILL of the band's rows."""
+    band = mask[max(0, int(round(midline - STEM_RISE * xh))) : midline]
     if band.shape[0] < 2:
         return []
-    rise = band.sum(axis=0).astype(np.float64)
-    tall = rise >= max(2.0, band.shape[0] * STEM_RISE_FRAC)
     stems = []
-    in_run, start = False, 0
-    cols = np.append(tall, False)
-    for c, on in enumerate(cols):
-        if on and not in_run:
-            in_run, start = True, c
-        elif not on and in_run:
-            in_run = False
-            if (c - start) <= max(2, int(h_m * STEM_MAX_W_FRAC)):
-                stems.append(((start + c - 1) / 2.0, start, c - 1))
-    return stems
+    for a, b in _runs(band.sum(axis=0) >= STEM_FILL * band.shape[0]):
+        if b - a + 1 > max(2, STEM_MAX_W_FRAC * xh):
+            continue
+        if stems and a - stems[-1][1] <= LOOP_GAP_XH * xh:
+            stems[-1][1] = b
+        else:
+            stems.append([a, b])
+    return [((a + b) / 2.0, a, b) for a, b in stems]
 
 
-def _bar_runs(ink, asc_top, midline, h_m):
-    """Horizontal bar runs in the cross-bar band.
-
-    The t-bar lives in the upper part of the ascender band. Collapse
-    those rows to a column-occupancy vector and return ink runs at
-    least half an x-height wide as (left, right) spans."""
-    lo = asc_top
-    hi = asc_top + max(2, int((midline - asc_top) * 0.7))
-    band = ink[lo:hi, :]
-    if band.shape[0] < 1:
-        return []
-    occ = band.any(axis=0)
-    runs = []
-    in_run, start = False, 0
-    cols = np.append(occ, False)
-    for c, on in enumerate(cols):
-        if on and not in_run:
-            in_run, start = True, c
-        elif not on and in_run:
-            in_run = False
-            if (c - start) >= max(3, int(h_m * BAR_MIN_W_FRAC)):
-                runs.append((start, c - 1))
-    return runs
+def _bar_runs(mask, midline, xh):
+    """Runs of ink along single rows, at least BAR_MIN_W_FRAC x-heights
+    wide, in the rows a t is crossed in: (left, right) spans. Row by row,
+    so two loops leaning over each other are not one bar."""
+    runs = set()
+    top = max(0, int(round(midline - BAR_RISE * xh)))
+    for y in range(top, int(round(midline + BAR_DROP * xh))):
+        for a, b in _runs(mask[y]):
+            if b - a + 1 >= max(3, BAR_MIN_W_FRAC * xh):
+                runs.add((a, b))
+    return sorted(runs, key=lambda r: (r[0] - r[1], r[0]))
 
 
-def _crosses(run, stem):
-    return run[0] <= stem[0] <= run[1]
+def _crosses(run, stem, past):
+    """Whether a bar run crosses the stem: it reaches past both sides."""
+    return run[0] <= stem[1] - past and run[1] >= stem[2] + past
 
 
-def line_tbar_events(gray, box):
+def _is_tall(ch):
+    """Whether a letter is written with a stem above the small letters."""
+    return ch in _TALL or ch.isupper()
+
+
+def _pairs(words):
+    """The letter pairs to judge: (kind, first, second), each letter as
+    (word index, which of the word's tall letters it is). A pair can sit
+    across two words ("at least"). words: one line's, as read, capitals
+    kept: they have a stem but are in no pair."""
+    letters = []
+    for w, word in enumerate(words):
+        nth = 0
+        for ch in word:
+            if _is_tall(ch):
+                letters.append((ch, (w, nth)))
+                nth += 1
+            else:
+                letters.append((ch, None))
+    out = []
+    for (a, at_a), (b, at_b) in zip(letters, letters[1:]):
+        if at_a is None or at_b is None:
+            continue
+        if a + b in _DOUBLE:
+            out.append(("double", at_a, at_b))
+        elif a + b in _BESIDE:
+            kind = "first" if a in _BARRED else "second"
+            out.append((kind, at_a, at_b))
+    return out
+
+
+def _judge(kind, s_a, s_b, bars, xh):
+    """The event for one pair of stems, or None when no bar says
+    anything. kind: "double" (two t's), or which stem is the t's."""
+    past = BAR_PAST_FRAC * xh
+    gap = s_b[0] - s_a[0]
+    if gap > PAIR_GAP_XH * xh:
+        return None
+    on_a = [r for r in bars if _crosses(r, s_a, past)]
+    on_b = [r for r in bars if _crosses(r, s_b, past)]
+    if kind == "double":
+        # One bar over both stems reaches past the outer side of each.
+        if any(r[0] <= s_a[1] - past and r[1] >= s_b[2] + past for r in bars):
+            return "shared"
+        return "separate" if on_a and on_b else None
+    run = (on_a if kind == "first" else on_b)[:1]
+    if not run:
+        return None
+    # Riding over the letter beside it means reaching that letter's stem;
+    # a long bar that stops short of it stays on its own.
+    if kind == "first":
+        over = run[0][1] >= s_b[1]
+    else:
+        over = run[0][0] <= s_a[2]
+    return "overshoot" if over else "contained"
+
+
+def line_tbar_events(gray, line, others=(), measured=None):
     """Cross-bar events for one detected line.
 
-    gray: full-page uint8 grayscale. box: [x, y, w, h]. Returns a list
-    of event strings: "shared" (one bar across a stem pair),
-    "separate" (a pair crossed by two distinct bars), "overshoot"
-    (a bar from one stem riding over an uncrossed neighbour) and
-    "contained" (a bar staying on its own stem beside a tall letter).
-    Empty list when the geometry is not measurable."""
-    h_img, w_img = gray.shape[:2]
-    x, y, w, h = [int(round(float(v))) for v in box[:4]]
-    pad = max(4, h // 2)
-    y0, y1 = max(0, y - pad), min(h_img, y + h + pad)
-    x0, x1 = max(0, x), min(w_img, x + max(1, w))
-    if y1 - y0 < MIN_XHEIGHT_PX or x1 <= x0:
+    gray: full-page uint8 grayscale. line: its dict, with "box" and
+    "text"; others: the page's other lines; measured: measure_line's for
+    this line when it is already known. Returns a list of event
+    strings: "shared" (one bar across a double t), "separate" (its two
+    t's crossed by two bars), "overshoot" (a t's bar riding over the tall
+    letter beside it) and "contained" (a bar staying on its own stem
+    there). Empty when no pair of the text can be found in the ink."""
+    words = str(line.get("text") or "").split()
+    pairs = _pairs(words)
+    box = line.get("box")
+    if not pairs or not box:
         return []
-
-    ink = binarise(gray[y0:y1, x0:x1])
-    profile = ink.sum(axis=1).astype(np.float64)
-    if float(profile.max()) < 3.0:
+    if measured is None:
+        measured = letter_geometry.measure_line(gray, line, others)
+    if not measured or len(measured["words"]) != len(words):
         return []
-    band = dense_band(profile)
-    if band is None:
-        return []
-    midline, baseline = band
-    h_m = baseline - midline + 1
-    if h_m < MIN_XHEIGHT_PX:
-        return []
-    meaningful = profile >= max(2.0, float(profile.max()) * INK_FRAC)
-    rows = np.nonzero(meaningful)[0]
-    asc_top = int(rows[0])
-    if (midline - asc_top) < int(h_m * 0.5):
-        return []  # no real ascender band on this line
-
-    stems = _stems(ink, asc_top, midline, h_m)
-    bars = _bar_runs(ink, asc_top, midline, h_m)
+    xh = measured["xheight"]
+    mask, first_x, base = _upright(measured["ink"], measured)
+    midline = int(round(base - xh))
+    stems = _stems(mask, midline, xh)
+    bars = _bar_runs(mask, midline, xh)
     if len(stems) < 2 or not bars:
         return []
-
+    placed = []
+    for word, wd in zip(words, measured["words"]):
+        left = wd["bbox"][0] - first_x
+        inside = [s for s in stems if left <= s[0] <= left + wd["bbox"][2]]
+        tall = sum(1 for ch in word if _is_tall(ch))
+        placed.append(inside if len(inside) == tall else None)
     events = []
-    for s_a, s_b in zip(stems, stems[1:]):
-        gap = s_b[0] - s_a[0]
-        if gap > PAIR_GAP_XH * h_m:
+    for kind, (w_a, n_a), (w_b, n_b) in pairs:
+        if placed[w_a] is None or placed[w_b] is None:
             continue
-        both = [r for r in bars if _crosses(r, s_a) and _crosses(r, s_b)]
-        only_a = [r for r in bars if _crosses(r, s_a) and not _crosses(r, s_b)]
-        only_b = [r for r in bars if _crosses(r, s_b) and not _crosses(r, s_a)]
-        if both:
-            events.append("shared")
-        elif only_a and only_b:
-            events.append("separate")
-        elif only_a or only_b:
-            # One stem carries a bar, the neighbour does not: the
-            # tl-shape. Does the bar stay on its stem or ride over?
-            run = (only_a or only_b)[0]
-            if only_a:
-                reach = (run[1] - s_a[0]) / max(1.0, gap)
-            else:
-                reach = (s_b[0] - run[0]) / max(1.0, gap)
-            events.append(
-                "overshoot" if reach >= OVERSHOOT_FRAC else "contained"
-            )
+        event = _judge(kind, placed[w_a][n_a], placed[w_b][n_b], bars, xh)
+        if event:
+            events.append(event)
     return events
 
 
-def analyze_tbars(gray, lines):
+def analyze_tbars(gray, lines, line_geo=None):
     """Aggregate the cross-bar craft rule over a page.
 
     gray: uint8 grayscale page. lines: OCR line dicts with 'box' and
-    'text'. Only lines whose OCR text contains a double-t or a
-    t-beside-tall-letter pattern are examined, so an 'll' can never
-    masquerade as a tt. Returns availability honestly."""
-    tt_lines, tl_lines = [], []
-    for l in lines:
-        # Spaces are stripped before matching: the coach's own example
-        # is "at least", where the t and the l sit in adjacent words
-        # (and are commonly written joined). The pattern only decides
-        # whether a line is WORTH examining - the ink geometry decides
-        # the verdict - so an over-eager gate costs a look, never a
-        # wrong flag.
-        text = str(l.get("text", "") or "").lower().replace(" ", "")
-        if _TT_RE.search(text):
-            tt_lines.append(l)
-        elif _TL_RE.search(text):
-            tl_lines.append(l)
-    if not tt_lines and not tl_lines:
+    'text'. line_geo: letter_geometry.measure_page's for the same lines,
+    so they are not measured twice. Returns availability honestly."""
+    with_pairs = [
+        (l, g)
+        for l, g in zip(lines, line_geo or [None] * len(lines))
+        if _pairs(str(l.get("text") or "").split())
+    ]
+    if not with_pairs:
         return {
             "available": False,
             "reason": "no double-t or t-beside-tall-letter words on page",
@@ -199,24 +258,13 @@ def analyze_tbars(gray, lines):
 
     counts = {"shared": 0, "separate": 0, "overshoot": 0, "contained": 0}
     lines_used = 0
-    for group, is_tl_gated in ((tt_lines, False), (tl_lines, True)):
-        for l in group:
-            b = l.get("box")
-            if not b:
-                continue
-            events = line_tbar_events(gray, b)
-            if events:
-                lines_used += 1
-            for e in events:
-                if is_tl_gated and e == "shared":
-                    # "shared" is only meaningful for a genuine adjacent
-                    # double-t pair. A tl-gated line (t beside a tall,
-                    # non-t letter) has no second t to legitimately
-                    # share a bar with, so a bar that fully crosses
-                    # both stems is really riding over the neighbour:
-                    # an overshoot, not the double-t craft.
-                    e = "overshoot"
-                counts[e] += 1
+    for l, g in with_pairs:
+        events = line_tbar_events(
+            gray, l, [o for o in lines if o is not l and o.get("box")], g
+        )
+        lines_used += bool(events)
+        for e in events:
+            counts[e] += 1
 
     if sum(counts.values()) == 0:
         return {
