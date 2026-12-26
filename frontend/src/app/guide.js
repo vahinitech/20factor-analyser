@@ -9,9 +9,17 @@
    Print and the other view's link. At each stop the rest of the page dims
    and a short note says what the button does, with Next and Skip. Once per
    browser for each set; "Show me around" brings it back. Escape, Skip, a
-   chosen photo or a new screen ends it. With motion turned off Pihu
-   appears beside each button without flying. It waits for the cookie card
-   and never interrupts a visitor who is already busy.
+   chosen photo or a new screen ends it, and so does a visitor who moves
+   on: a click somewhere else on the page, or the lit button scrolled off
+   the screen. With motion turned off Pihu appears beside each button
+   without flying. It waits for the cookie card and never interrupts a
+   visitor who is already busy.
+
+   On the report it never takes the page away from the visitor. On a phone
+   Print sits under the report, about five screens down; the tour used to
+   scroll there 1.2 seconds after the report appeared and then stayed open
+   for good, which also held back "How was the report?" (vahini-web#472).
+   Now it waits until the visitor has scrolled to Print themselves.
 
    Pihu is the drawings library's original bird, from the host's map: the
    cut layers (window.VAHINI_GUIDE_ART: body, wingBack, wingFront) so the
@@ -77,6 +85,7 @@ function close(done){
   global.removeEventListener('resize', g.place);
   global.removeEventListener('scroll', g.place, true);
   doc.removeEventListener('keydown', g.key, true);
+  doc.removeEventListener('click', g.away, true);
   doc.removeEventListener('change', g.picked, true);
   if (done) remember(g.kind);
   g.root.remove();
@@ -97,7 +106,7 @@ function start(kind){
   if (pihu) root.appendChild(pihu);
   doc.body.appendChild(root);
 
-  const g = { kind, root, frame: 0, at: null, i: -1 };
+  const g = { kind, root, frame: 0, at: null, i: -1, shown: false, since: Date.now() };
   open = g;
   const size = () => (global.innerWidth < 560 ? 64 : 84);
   function perch(r){
@@ -129,6 +138,10 @@ function start(kind){
     const s = list[g.i], el = doc.querySelector(s.sel);
     if (!el){ close(false); return; }
     const r = el.getBoundingClientRect();
+    // Once the lit button has been on screen, a visitor who scrolls it off
+    // (or a button that goes away) has moved on: the guide ends, as seen.
+    if (r.width > 0 && r.bottom > 0 && r.top < global.innerHeight) g.shown = true;
+    else if (g.shown){ close(true); return; }
     Object.assign(ring.style, { left: r.left + global.scrollX - 8 + 'px', top: r.top + global.scrollY - 8 + 'px', width: r.width + 16 + 'px', height: r.height + 16 + 'px' });
     const w = Math.min(300, global.innerWidth - 32), h = say.offsetHeight || 160;
     const below = r.bottom + 18 + h < global.innerHeight || r.top - 18 - h < 0;
@@ -139,7 +152,7 @@ function start(kind){
   };
   function go(i){
     if (i >= list.length){ close(true); return; }
-    g.i = i;
+    g.i = i; g.shown = false; g.since = Date.now();
     const s = list[i], el = doc.querySelector(s.sel);
     if (!el){ go(i + 1); return; }
     el.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' });
@@ -156,12 +169,21 @@ function start(kind){
   }
   g.key = (e) => { if (e.key === 'Escape'){ e.stopPropagation(); close(true); } };
   g.picked = (e) => { if (e.target && /^(file|camera)-input$/.test(e.target.id)) close(true); };
+  // A click anywhere but the note, the lit button or the cookie card: the
+  // visitor is doing something else. The click itself goes through.
+  g.away = (e) => {
+    const t = e.target, lit = doc.querySelector(list[g.i].sel);
+    if (!t || !t.closest || say.contains(t) || (lit && lit.contains(t)) || t.closest(COOKIE_CARD)) return;
+    close(true);
+  };
   say.querySelector('.pg-next').addEventListener('click', () => go(g.i + 1));
   say.querySelector('.pg-skip').addEventListener('click', () => close(true));
   global.addEventListener('resize', g.place);
   global.addEventListener('scroll', g.place, true);
   doc.addEventListener('keydown', g.key, true);
   doc.addEventListener('change', g.picked, true);
+  // Not the click that opened the guide ("Show me around").
+  global.setTimeout(() => { if (open === g) doc.addEventListener('click', g.away, true); }, 0);
   // Pihu flies in from the left edge to the first stop.
   if (pihu) put({ x: global.scrollX - size(), y: global.scrollY + global.innerHeight * 0.25 });
   go(0);
@@ -182,22 +204,59 @@ let touchedAt = 0;
 const idleSince = (t0) => touchedAt < t0;
 const cookieCard = () => doc.body.classList.contains('cc-open');
 const otherPopup = () => onScreen('vgate') || onScreen('vfb-ov') || (doc.getElementById('report-feedback') && !doc.getElementById('report-feedback').hidden);
-/* Starts `kind` after `ms` on an idle page, once the cookie card is answered. */
-function whenFree(kind, screen, ms){
+/* The first stop is whole on the screen, so the guide can start without
+   moving the page more than a nudge. */
+function firstStopOnScreen(kind){
+  const s = stops(kind)[0], el = s && doc.querySelector(s.sel);
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.top >= 0 && r.bottom <= global.innerHeight;
+}
+/* Starts `kind` once the visitor has scrolled to its first stop and
+   stopped there. One wait at a time: a new report replaces the last one's. */
+const REST_MS = 250;
+let waiting = null;
+function stopWaiting(){
+  if (!waiting) return;
+  global.clearTimeout(waiting.timer);
+  global.removeEventListener('scroll', waiting.onScroll, true);
+  waiting = null;
+}
+function whenReached(kind, screen){
+  stopWaiting();
+  const w = { timer: 0 };
+  const rest = () => {
+    if (waiting !== w) return;
+    if (!onScreen(screen) || seen(kind)){ stopWaiting(); return; }
+    if (open || otherPopup() || cookieCard() || !firstStopOnScreen(kind)) return;
+    stopWaiting();
+    start(kind);
+  };
+  w.onScroll = () => { global.clearTimeout(w.timer); w.timer = global.setTimeout(rest, REST_MS); };
+  waiting = w;
+  global.addEventListener('scroll', w.onScroll, true);
+}
+/* Starts `kind` after `ms` on an idle page, once the cookie card is answered.
+   With `stay`, only where the visitor already is: a first stop further down
+   the page waits until they scroll to it. */
+function whenFree(kind, screen, ms, stay){
   const t0 = Date.now();
   const tryStart = () => {
     if (open || !onScreen(screen) || !idleSince(t0) || otherPopup()) return;
     if (cookieCard()){ global.setTimeout(tryStart, 500); return; }
+    if (stay && !firstStopOnScreen(kind)){ whenReached(kind, screen); return; }
     start(kind);
   };
   const afterCard = () => (cookieCard() ? global.setTimeout(afterCard, 500) : global.setTimeout(tryStart, ms));
   afterCard();
 }
 
-/* After a report is on screen (app.js): the two stops, once per browser. */
+/* After a report is on screen (app.js): the two stops, once per browser,
+   without scrolling the visitor away from the report they came for. */
 function report(){
+  stopWaiting();
   if (seen('report')) return;
-  whenFree('report', 'screen-report', 1200);
+  whenFree('report', 'screen-report', 1200, true);
 }
 
 function init(){
@@ -216,5 +275,7 @@ if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init)
 else init();
 
 /* A new screen ends the guide; the visitor has moved on, so it counts as seen. */
-global.VahiniGuide = { start, close: () => close(true), report, isOpen: () => !!open, stops };
+global.VahiniGuide = { start, close: () => close(true), report, isOpen: () => !!open, stops,
+  // How long the stop on screen has gone unanswered, in ms (0 with no guide).
+  waited: () => (open ? Date.now() - open.since : 0) };
 })(window);
