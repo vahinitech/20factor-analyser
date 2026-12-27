@@ -197,6 +197,16 @@
   .cg-faq details p{ margin:8px 0 0; }
   @media (max-width:900px){ .cl-info{ grid-template-columns:minmax(0,1fr); } }
   /* questions people search for, under the three columns (SEO step 1, 2026-10-14) */
+  .check-copy{ padding:var(--v-space-4) var(--v-space-5); scroll-margin-top:90px; }
+  .check-copy .cc-intro{ margin:0 0 12px; max-width:70ch; }
+  .check-copy > p{ margin:10px 0 0; }
+  .cc-grid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; margin:0 0 16px; }
+  .cc-grid figure{ margin:0; }
+  .cc-grid figcaption{ font-weight:var(--v-weight-semibold); font-size:var(--v-text-sm); color:var(--v-text); margin-bottom:6px; }
+  /* Set on a writing line, so the lines are easy to follow while copying. */
+  .cc-grid blockquote{ margin:0; padding:0 14px; font-size:18px; line-height:36px; color:var(--v-text); border-left:3px solid var(--v-accent);
+    background:repeating-linear-gradient(to bottom, transparent 0 34px, var(--v-accent-soft) 34px 36px); }
+  @media (max-width:700px){ .cc-grid{ grid-template-columns:minmax(0,1fr); } }
   .check-questions{ padding:var(--v-space-4) var(--v-space-5); }
   .check-questions .cq-intro{ margin:0 0 12px; }
   .cq-cols{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 28px; align-items:start; }
@@ -422,9 +432,10 @@
             <p>Write <b>4–6 full lines</b> of normal joined or print handwriting on plain or ruled paper. A short paragraph beats a single word: the more real letters, words and lines, the more the 20 factors have to measure.</p>
             <p class="uh-try">No idea what to write? Copy any of these:</p>
             <ul class="uh-samples">
-              <li>“The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs.” <span>(every letter of the alphabet)</span></li>
+              <li>“The quick brown fox jumps over the lazy dog.” <span>(every letter of the alphabet)</span></li>
               <li>“The sun is bright today. We play in the green garden. Birds sing in the tall trees.” <span>(easy primary practice)</span></li>
               <li>A few lines from a book, a diary entry, or a letter to a friend, anything in your natural hand.</li>
+              <li><a href="#test-paragraph">Two longer paragraphs to copy</a>, one for children and one for adults.</li>
             </ul>
           </div>
           <div class="uh-card">
@@ -579,6 +590,19 @@
       </div>
     </section>
   </div>
+  <section class="v-card check-guide check-copy" id="test-paragraph" aria-labelledby="cg-copy">
+    <div class="v-eyebrow">Something to write</div>
+    <h2 id="cg-copy">Handwriting test paragraph to copy</h2>
+    <p class="cc-intro">Copy one of these in your everyday handwriting, then take the photo. Each one has every letter of the alphabet. Copy the same one next time, so the two reports are easier to compare.</p>
+    <div class="cc-grid">
+      <figure><figcaption>For children</figcaption>
+        <blockquote>My dog Max jumps over six big boxes in the park. A quick little fox runs past him, and a lazy zebra watches from the shade. Then we all walk home for tea and draw a picture of what we saw.</blockquote></figure>
+      <figure><figcaption>For adults</figcaption>
+        <blockquote>On a quiet Friday evening, Zoya walked home along the river with a box of ripe mangoes. She stopped just once, to give the largest one to her neighbour, and kept the rest for the weekend. By Sunday only two were left.</blockquote></figure>
+    </div>
+    <p><b>Only want one handwriting test sentence?</b> Write “The quick brown fox jumps over the lazy dog.” on four lines, one below the other.</p>
+    <p><b>Testing your writing speed?</b> Set a timer for one minute, start copying and count the words you wrote. The report does not score speed: a photo cannot show it.</p>
+  </section>
   <section class="check-about" aria-labelledby="about-vahini-check">
     <div><div class="eyebrow">Meet Vahini Technologies</div><h2 id="about-vahini-check">Helping people write on ordinary paper.</h2></div>
     <div><p>This photo check is part of our work on handwriting. We are also developing a sensor pen to understand how writing happens, including movement and pressure.</p><a href="/product.html?from=free-check">Discover the Vahini pen →</a><a href="https://github.com/vahinitech/20factor-analyser/tree/main/changelog.d">Follow the research updates ↗</a></div>
