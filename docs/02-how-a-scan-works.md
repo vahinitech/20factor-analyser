@@ -210,7 +210,11 @@ ink is measured on (`page_rules.without`). A rule joined every letter
 standing on it into one blob as wide as the page, which was dropped as a
 border. A rule is followed across a tilted or slightly bowed page, and a
 letter crossing it keeps its ink. A dashed rule is
-told from writing by its dashes, which repeat at one even step. Rules under
+told from writing by its dashes, which repeat at one even step. In a phone photo a
+notebook's rules can be twice as thick, bowed towards the spine and darker
+than a ballpoint. Those are followed along the page, and count only when at
+least five run at even distances; a column is cleared where the dark band is
+no taller than the rule, and kept where a letter makes it taller (#416). Rules under
 16 grey levels darker than the paper are not found; that faint, they do not
 move the scores. Pages without rules are not changed. The same picture is what every letter measurement of a page scored from the reader's lines
 uses (`scoring.build_analysis`), and what the report's marks are placed on
