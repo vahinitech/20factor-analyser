@@ -23,7 +23,11 @@ photo is seldom level, so here each rule is followed across the page:
 4. A dashed rule covers less, but its dashes come at one even step. The
    page is searched again for lines whose pixels repeat that way (_dashed).
    Writing does not: neat joined letters come nearest.
-5. The rule's band is painted with the paper's colour, except on pixels
+5. A phone photo of a notebook can show rules twice as thick, bowed where
+   the page rises to the spine, and darker than the pen. Those are followed
+   along the page (_follow) and count only on a page that has several, at
+   even distances (_notebook).
+6. The rule's band is painted with the paper's colour, except on pixels
    darker than the rule (the pen's) and where a stroke as pale as the rule
    comes into it (pencil): a letter keeps its ink.
 """
@@ -66,6 +70,25 @@ REMEMBERED = 4  # pictures and levels, a thread
 PEN_DARKER = 0.25  # than the rule, as a share of the rule's own contrast
 ON_CURVE = 2.5  # pixels from the curve, still the rule
 NEAR = 6.0  # pixels from the straight line: the rule's curve and width
+# A notebook's thick rules (_notebook). Measured on phone photos of single-
+# ruled pages: rules 4 to 9 pixels thick, 0.76 or more of what could show.
+THICK = 8  # pixels
+THICK_FROM = 4  # pixels tall: thinner rules are found and painted above
+THICK_SPAN = 0.45  # of the page width
+THICK_LEAST = 5  # rules, at even distances
+# Of the columns that could show them, the middle one of the page's rules:
+# 0.91 or more on ruled pages; rows of neat joined writing reach 0.84.
+THICK_COVER = 0.88
+THICK_PART = 90  # columns: thickness and darkness change towards the spine
+THICK_MORE = 2  # pixels taller than the rule nearby: still the rule
+# A round letter's foot on the rule, as shares of the rules' distance.
+FOOT_WIDE = 0.5
+FOOT_TALL = 0.8
+FOOT_UNDER = 0.9  # of the foot's columns have the letter's top above
+THICK_EVEN = 0.25  # how far a distance may be from the ones beside it
+FOLLOW_BACK = 60  # columns the next step is told from
+FOLLOW_STEP = 3  # columns
+FOLLOW_LOST = 90  # columns that should show the rule and do not
 
 _LAST = threading.local()
 
@@ -242,11 +265,10 @@ def _lines(thin, most=MAX_LINES, run=RUN, cover=RULE_COVER):
     return out
 
 
-def _paper(gray, least):
+def _paper(gray, least, k=RULE_THICK):
     """(paper, clear, dark): the paper's level around each pixel, where
-    the paper shows above and below it, and where it is
+    the paper shows k rows above and below it, and where it is
     at least so many levels darker."""
-    k = RULE_THICK
     paper = cv2.dilate(gray, np.ones((2 * k + 1, 15), np.uint8))
     paper = paper.astype(np.int16)
     light = paper - PAPER_NEAR
@@ -326,12 +348,196 @@ def _once(gray, least):
     return known[key]
 
 
+def _follow(thin, clear, xs, fit):
+    """The rule's row at each column (cols, rows), followed both ways from
+    where the seed's curve holds best. The page may bow: each step is told
+    from the last columns that showed the rule. Where writing hides it the
+    line is carried on; it ends where the paper shows and the rule does
+    not."""
+    h, w = thin.shape
+    count = np.bincount(xs, minlength=w) > 0
+    held = np.convolve(count, np.ones(FOLLOW_BACK), mode="same")
+    start = int(np.argmax(held))
+    near = [x for x in range(max(0, start - 30), min(w, start + 31), 3)]
+    # fit: a curve's numbers, or a path's columns and rows (_between).
+    first = (
+        np.interp(near, *fit)
+        if isinstance(fit, tuple)
+        else np.polyval(fit, near)
+    )
+    seed = list(zip(near, first.tolist()))
+    sides = []
+    for way in (-FOLLOW_STEP, FOLLOW_STEP):
+        seen, path, lost, x = list(seed), [], 0, start
+        while 0 <= x < w and lost < FOLLOW_LOST:
+            last = seen[-FOLLOW_BACK // FOLLOW_STEP :]
+            px = np.array([p[0] for p in last], float)
+            py = np.array([p[1] for p in last], float)
+            slope, base = _fit(px, py, 1)
+            row = slope * x + base
+            top = int(round(row)) - 3
+            if top < 0 or top + 7 > h:
+                break
+            rows = np.nonzero(thin[top : top + 7, x])[0]
+            if rows.size:
+                row = 0.5 * row + 0.5 * (top + float(rows.mean()))
+                seen.append((x, row))
+                lost = 0
+            elif clear[min(h - 1, max(0, int(round(row)))), x]:
+                lost += FOLLOW_STEP
+            path.append((x, row))
+            x += way
+        # The columns after the last one that showed the rule are not its.
+        end = seen[-1][0]
+        sides.append([p for p in path if (p[0] - end) * way <= 0])
+    points = sides[0][::-1] + sides[1][1:]
+    if len(points) < 2:
+        return np.arange(0), np.zeros(0)
+    px, py = zip(*points)
+    cols = np.arange(px[0], px[-1] + 1)
+    return cols, np.interp(cols, px, py)
+
+
+def _even(rules):
+    """The longest run of rules, top to bottom, whose distances change
+    little from one to the next: a photo taken at an angle narrows them
+    slowly."""
+    middle = [float(np.median(rows)) for _c, rows, _s, _t in rules]
+    order = np.argsort(middle)
+    best, run = [], [order[0]] if len(order) else []
+    gap = None
+    for one, two in zip(order, order[1:]):
+        now = middle[two] - middle[one]
+        # A rule that was not found leaves a double distance.
+        whole = max(1, int(round(now / gap))) if gap else 1
+        if gap is None or (
+            whole <= 3 and abs(now / whole - gap) <= THICK_EVEN * gap
+        ):
+            run.append(two)
+        else:
+            best = max(best, run, key=len)
+            run = [one, two]
+            whole = 1
+        gap = now / whole
+    return [rules[i] for i in max(best, run, key=len)]
+
+
+def _judged(path, thin, clear, span):
+    """(cols, rows, shown, there) for a followed rule (_follow) that spans
+    enough of the page and shows where it could, or None."""
+    h, w = thin.shape
+    cols, rows = path
+    if cols.size < span * w:
+        return None
+    near = [
+        np.clip(np.rint(rows + d), 0, h - 1).astype(int) for d in (0, -1, 1)
+    ]
+    shown = clear[near[0], cols]
+    there = shown & np.any([thin[r, cols] for r in near], axis=0)
+    if shown.sum() < RULE_SPAN * cols.size or (
+        there.sum() < RULE_COVER * shown.sum()
+    ):
+        return None
+    return cols, rows, shown, there
+
+
+def _add(found, rule):
+    """Adds a rule, or keeps the longer of the two when the same one was
+    followed from another of its pieces."""
+    cols, rows = rule[:2]
+    for i, (other, others, _s, _t) in enumerate(found):
+        both, mine, its = np.intersect1d(
+            cols, other, assume_unique=True, return_indices=True
+        )
+        if both.size and (
+            np.median(np.abs(rows[mine] - others[its])) <= THICK
+        ):
+            if cols.size > other.size:
+                found[i] = rule
+            return
+    found.append(rule)
+
+
+def _notebook(gray, least):
+    """The thick rules of a single-ruled notebook page, as _seen gives
+    them, or none: writing alone does not make THICK_LEAST long lines at
+    even distances."""
+    _level, clear, dark = _paper(gray, least, THICK)
+    thin = dark & clear
+    lines = _lines(thin.astype(np.uint8))
+    # Following is slow: only on a page where several lines are plain
+    # before it.
+    plain = [_seen(l, thin, clear, THICK_COVER) for l in lines]
+    if sum(rule is not None for rule in plain) < THICK_LEAST:
+        return []
+    found = []
+    for fit, xs in lines:
+        if xs.size == 0:
+            continue
+        path = _follow(thin, clear, xs, fit)
+        rule = _judged(path, thin, clear, THICK_SPAN)
+        if rule:
+            _add(found, rule)
+    if len(found) < THICK_LEAST:
+        return []
+    kept = _even(found)
+    if len(kept) < THICK_LEAST:
+        return []
+    plain = np.median([t.sum() / s.sum() for _c, _r, s, t in kept])
+    if plain < THICK_COVER or _height(dark, kept) < THICK_FROM:
+        return []
+    return _between(kept, thin, clear)
+
+
+def _height(dark, rules):
+    """How many dark pixels tall the page's rules are, the middle one."""
+    h = dark.shape[0]
+    tall = []
+    for cols, rows, _shown, there in rules:
+        band = [
+            dark[_rows(rows, d, h), cols] for d in range(-THICK, THICK + 1)
+        ]
+        tall.append(float(np.median(np.sum(band, axis=0)[there])))
+    return float(np.median(tall))
+
+
+def _between(rules, thin, clear):
+    """The rules, and those the even distances say are still missing
+    between, above and below them: under a full row of writing a rule shows
+    too little to be found on its own."""
+    h = thin.shape[0]
+    middles = [float(np.median(rows)) for _c, rows, _s, _t in rules]
+    usual = float(np.median(np.diff(middles)))
+    out = list(rules)
+    for i, (cols, rows, _s, _t) in enumerate(rules):
+        ways = [-1, 1] if i in (0, len(rules) - 1) else [1]
+        for way in ways:
+            beside = i + way
+            step = usual
+            if 0 <= beside < len(rules):
+                far = abs(middles[beside] - middles[i])
+                if far < 1.5 * usual:
+                    continue
+                step = far / round(far / usual)
+            for guess in range(-THICK, THICK + 1, 2):
+                line = rows + way * step + guess
+                if line.min() < 0 or line.max() > h - 1:
+                    continue
+                on = thin[np.rint(line).astype(int), cols]
+                if on.sum() < 0.15 * cols.size:
+                    continue
+                path = _follow(thin, clear, cols[on], (cols, line))
+                rule = _judged(path, thin, clear, THICK_SPAN)
+                if rule:
+                    _add(out, rule)
+                    break
+    return out
+
+
 def _find(gray, least):
     """find, for rules at least so many grey levels darker than the
     paper."""
-    k = RULE_THICK
-    h = gray.shape[0]
-    paper, clear, dark = _paper(gray, least)
+    _level, clear, dark = _paper(gray, least)
     thin = dark & clear
     dots = thin.astype(np.uint8)
     solid = [_seen(l, thin, clear, RULE_COVER) for l in _lines(dots)]
@@ -341,27 +547,96 @@ def _find(gray, least):
     ]
     rules = [r for r in solid if r] + _dashed([r for r in broken if r])
     mask = np.zeros(gray.shape[:2], bool)
+    _paint(mask, gray, least, rules)
+    _paint_thick(mask, gray, least, _notebook(gray, least))
+    return mask if mask.any() else None
+
+
+def _rows(curve, offset, h):
+    return np.clip(np.rint(curve + offset), 0, h - 1).astype(int)
+
+
+def _paint(mask, gray, least, rules):
+    """Marks in mask the pixels of these rules, without the pen's."""
+    k = RULE_THICK
+    h = gray.shape[0]
+    paper, clear, dark = _paper(gray, least)
+    thin = dark & clear
     for cols, curve, _shown, there in rules:
-
-        def at(offset, curve=curve):
-            return np.clip(np.rint(curve + offset), 0, h - 1).astype(int)
-
-        deep = np.sum([thin[at(d), cols] for d in range(-k, k + 1)], axis=0)
+        deep = np.sum(
+            [thin[_rows(curve, d, h), cols] for d in range(-k, k + 1)], axis=0
+        )
         half = float(np.median(deep[there])) / 2.0
         # The pen is darker than the print, so its ink is kept by colour,
         # along a letter's foot too. Pencil can be as pale as the rule:
         # where such a stroke comes in, the whole column is kept.
-        level = float(np.median(gray[at(0), cols][there]))
-        around = float(np.median(paper[at(0), cols][there]))
+        middle = _rows(curve, 0, h)
+        level = float(np.median(gray[middle, cols][there]))
+        around = float(np.median(paper[middle, cols][there]))
         pen = level - PEN_DARKER * (around - level)
         pencil = np.zeros(cols.size, bool)
         for d in (half + 2.0, half + 3.0):
-            for rows in (at(-d), at(d)):
+            for rows in (_rows(curve, -d, h), _rows(curve, d, h)):
                 pencil |= dark[rows, cols] & (gray[rows, cols] >= pen)
         for d in np.arange(-half - 1.0, half + 1.5, 0.5):
-            paint = ~pencil & (gray[at(d), cols] >= pen)
-            mask[at(d)[paint], cols[paint]] = True
-    return mask if mask.any() else None
+            rows = _rows(curve, d, h)
+            paint = ~pencil & (gray[rows, cols] >= pen)
+            mask[rows[paint], cols[paint]] = True
+
+
+def _feet(dark, cols, curve, bare, thick, far):
+    """The bare columns that are the foot of a round letter standing on the
+    rule: a short stretch with the letter's sides left and right of it and
+    its top above. far: the distance between two rules."""
+    h = dark.shape[0]
+    out = np.zeros(cols.size, bool)
+    low, high = int(thick / 2 + 4), int(FOOT_TALL * far)
+    if high <= low:
+        return out
+    above = np.any(
+        [dark[_rows(curve, -d, h), cols] for d in range(low, high)], axis=0
+    )
+    edges = np.flatnonzero(np.diff(np.r_[0, bare.astype(np.int8), 0]))
+    for start, end in zip(edges[::2], edges[1::2]):
+        inside = 0 < start and end < cols.size
+        if inside and end - start <= FOOT_WIDE * far:
+            out[start:end] = above[start:end].mean() >= FOOT_UNDER
+    return out
+
+
+def _paint_thick(mask, gray, least, rules):
+    """_paint for a notebook's thick rules, which may be darker than a
+    ballpoint, so colour does not tell the two apart: height does. In a
+    column where the dark band around the rule is no taller than the rule
+    is nearby, the band is the rule. Where a letter stands on it or crosses
+    it, the band is taller and the column is kept."""
+    h = gray.shape[0]
+    _level, _clear, dark = _paper(gray, least, THICK)
+    reach = 2 * THICK
+    middles = sorted(float(np.median(r[1])) for r in rules)
+    far = float(np.median(np.diff(middles))) if len(rules) > 1 else 0.0
+    for cols, curve, _shown, there in rules:
+        around = np.array(
+            [dark[_rows(curve, d, h), cols] for d in range(-reach, reach + 1)]
+        )
+        # The dark pixels joined to the rule's middle, up and down.
+        middle = around[reach - 1 : reach + 2].any(axis=0)
+        up = np.cumprod(around[: reach - 1][::-1], axis=0).sum(axis=0)
+        down = np.cumprod(around[reach + 2 :], axis=0).sum(axis=0)
+        tall = up + down
+        usual = float(np.median(tall[there]))
+        for start in range(0, cols.size, THICK_PART):
+            part = slice(start, start + THICK_PART)
+            shows = there[part]
+            here = usual
+            if shows.sum() >= THICK_PART // 6:
+                here = float(np.median(tall[part][shows]))
+            bare = middle[part] & (tall[part] <= here + THICK_MORE)
+            bare &= ~_feet(dark, cols[part], curve[part], bare, here, far)
+            for d in range(-reach, reach + 1):
+                inside = bare & (d >= -up[part] - 2) & (d <= down[part] + 2)
+                rows = _rows(curve[part], d, h)
+                mask[rows[inside], cols[part][inside]] = True
 
 
 def without(arr, levels=RULE_DARK):
@@ -372,7 +647,7 @@ def without(arr, levels=RULE_DARK):
     mask = find(cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY), levels)
     if mask is None:
         return arr
-    k = RULE_THICK
+    k = THICK
     paper = cv2.dilate(arr, np.ones((2 * k + 1, 15), np.uint8))
     out = arr.copy()
     out[mask] = paper[mask]
