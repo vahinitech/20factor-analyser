@@ -111,7 +111,9 @@ def whats_new_html():
         f"\n        <li>{_whats_new_item(item)}</li>" for item in items
     )
     return (
-        '\n    <details class="whats-new" id="whats-new">'
+        # A changelog line must not become the page's search snippet. Google
+        # reads data-nosnippet on div, span and section only.
+        '\n    <div data-nosnippet><details class="whats-new" id="whats-new">'
         '\n      <summary><span class="wn-dot" aria-hidden="true"></span>'
         f'<span class="wn-line">{_whats_new_item(items[0])}</span>'
         f'<span class="wn-count">1 of {len(items)}</span>'
@@ -119,7 +121,7 @@ def whats_new_html():
         f'\n      <div class="wn-panel"><p class="wn-head">Updated {day}'
         f" {year}. The latest changes to the free check, newest first.</p>"
         f'\n      <ol class="wn-list">{rows}\n      </ol></div>'
-        "\n    </details>\n    "
+        "\n    </details></div>\n    "
     )
 
 
