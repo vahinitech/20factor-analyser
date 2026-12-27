@@ -464,8 +464,14 @@ def _notebook(gray, least):
     even distances."""
     _level, clear, dark = _paper(gray, least, THICK)
     thin = dark & clear
+    lines = _lines(thin.astype(np.uint8))
+    # Following is slow: only on a page where several lines are plain
+    # before it.
+    plain = [_seen(l, thin, clear, THICK_COVER) for l in lines]
+    if sum(rule is not None for rule in plain) < THICK_LEAST:
+        return []
     found = []
-    for fit, xs in _lines(thin.astype(np.uint8)):
+    for fit, xs in lines:
         if xs.size == 0:
             continue
         path = _follow(thin, clear, xs, fit)
