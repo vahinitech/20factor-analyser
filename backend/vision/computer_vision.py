@@ -612,9 +612,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
         "measurement",
     )
 
-    places = marked_places.free_skill_places(
-        page, accepted, geo, paper_deg
-    )
+    places = marked_places.free_skill_places(page, accepted, geo, paper_deg)
     # The gaps the scorer counts are inside lines (scoring.py), so the
     # crop is the line holding the gap that stands out most.
     ink_gaps = [p for p in places.get("8", []) if p["role"] == "look"]
