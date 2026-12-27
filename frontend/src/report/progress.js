@@ -42,7 +42,29 @@ function store(entries){
   catch(_e){ return false; }
 }
 function forName(name){ const k = keyOf(name); return load().filter(e=>keyOf(e && e.name)===k); }
+
+/* The same photo always gets the same scores, so a check with exactly the
+   scores of an earlier one is that photo again (#389): it is not a new
+   check. It stays in the store, with its receipt, so "forget" still deletes
+   its stored report; the list and the comparison leave it out. A page with
+   under three scores says too little to tell. */
+const scoresOf = e=>JSON.stringify([e.overall, e.factors.map(f=>[f.n, f.score]).sort((a,b)=>a[0]-b[0])]);
+const samePhoto = (a, b)=>a.factors.length >= 3 && scoresOf(a) === scoresOf(b);
+function checks(name){
+  return forName(name).map(clean).filter(Boolean)
+    .reduce((kept, e)=>kept.some(k=>samePhoto(k, e)) ? kept : kept.concat(e), []);
+}
+/* The check to compare a new one with: the last one, or for a photo checked
+   before, the one before its first check. The report then says what it said
+   the first time, exercises included. */
+function previous(name, overall, results){
+  const mine = checks(name);
+  const now = clean({ name:'', date:'2026-01-01', overall:Number.isFinite(overall) ? overall : null, factors:scored(results) });
+  const at = now ? mine.findIndex(e=>samePhoto(e, now)) : -1;
+  return mine[(at < 0 ? mine.length : at) - 1] || null;
+}
 function last(name){ const mine = forName(name); return mine.length ? mine[mine.length-1] : null; }
+const scored = results=>(results||[]).filter(f=>!f.unmeasured && Number.isFinite(f.score)).map(f=>({n:f.n, score:f.score}));
 
 /* One saved check, from the report: scores, and the exercise and tip ids
    the report printed so the next one moves on. No text, no photo. */
@@ -57,7 +79,7 @@ function entryFrom(name, overall, sections, results, practice){
     overall: Number.isFinite(overall) ? overall : null,
     sections: (sections||[]).filter(s=>s && SECTION_IDS.includes(s.id))
       .map(s=>({id:s.id, avg100:Number.isFinite(s.avg100) ? s.avg100 : null})),
-    factors: (results||[]).filter(f=>!f.unmeasured && Number.isFinite(f.score)).map(f=>({n:f.n, score:f.score})),
+    factors: scored(results),
     practice: practice || undefined,
   });
 }
@@ -218,9 +240,11 @@ function mount(after, opts){
   let compareWith = null;
   const day = d=>fmtDay(d, t.locale);
   const draw = (status)=>{
-    const mine = forName(name).map(clean).filter(Boolean);
-    const now = current && mine.find(e=>sameCheck(e, current)) || mine[mine.length-1] || null;
-    const earlier = mine.filter(e=>e!==now).reverse();
+    const mine = checks(name);
+    const now = current && (mine.find(e=>sameCheck(e, current)) || mine.find(e=>samePhoto(e, current))) || mine[mine.length-1] || null;
+    // A photo checked before: only what came before it is earlier.
+    const again = !!now && forName(name).map(clean).filter(e=>e && samePhoto(e, now)).length > 1;
+    const earlier = mine.filter((e,i)=>e!==now && !(again && i > mine.indexOf(now))).reverse();
     if (!compareWith || !earlier.some(e=>sameCheck(e, compareWith))) compareWith = earlier[0] || null;
     const shown = mine.slice().reverse().slice(0, SHOWN);
     const rows = compareWith && now ? compare(now, compareWith) : [];
@@ -229,7 +253,7 @@ function mount(after, opts){
     const word = r=>r.kind==='up' ? `<span class="pp-up">↑ ${esc(t('pp.better'))}</span>`
       : r.kind==='same' ? `<span class="pp-same">${esc(t('pp.same'))}</span>` : `<span class="pp-tries">${esc(t('pp.tries'))}</span>`;
     panel.innerHTML = `<h2 id="pp-title">${esc(t('pp.title'))}</h2>
-      <p>${esc(now ? t('pp.saved.now') : t('pp.saved.none'))} ${esc(t('pp.private'))}</p>
+      <p>${esc(again ? t('pp.saved.again') : now ? t('pp.saved.now') : t('pp.saved.none'))} ${esc(t('pp.private'))}</p>
       ${shown.length ? `<ol class="pp-list">${shown.map(e=>`<li>${esc(day(e.date))}${e===now?` <b>${esc(t('pp.list.this'))}</b>`:''}</li>`).join('')}</ol>`
         : `<p class="pp-empty">${esc(t('pp.empty'))}</p>`}
       ${earlier.length ? `<label class="pp-pick">${esc(t('pp.compare'))} <select id="pp-compare">${earlier.map((e,i)=>`<option value="${i}"${sameCheck(e, compareWith)?' selected':''}>${esc(day(e.date))}</option>`).join('')}</select></label>
@@ -278,5 +302,5 @@ function remount(){
   return mount(lastMount.after, lastMount.opts);
 }
 
-global.VahiniProgress = { load, forName, last, entryFrom, save, clean, readFile, merge, forget, exportFile, compare, mount, remount, receiptFor, renew, MAX_ENTRIES };
+global.VahiniProgress = { load, forName, checks, previous, last, entryFrom, save, clean, readFile, merge, forget, exportFile, compare, mount, remount, receiptFor, renew, MAX_ENTRIES };
 })(window);

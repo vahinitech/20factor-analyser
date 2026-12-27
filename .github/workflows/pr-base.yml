@@ -13,6 +13,10 @@ name: pr-base
 
 on:
   pull_request:
+    # "edited" too: the rules read the title and description from the event,
+    # so fixing either must run the check again. A re-run would reuse the old
+    # event and fail on text that is already gone (owner, 2026-12-07).
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read

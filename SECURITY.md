@@ -119,7 +119,8 @@ test for the new boundary, and the owner's agreement. Owner decisions of
   once (`docker compose down -v`) or `chown -R 10001:10001` its folder.
 
 **In the browser** (`frontend/`)
-- A picked file over 10 MB is refused before decoding.
+- A picked photo over 40 MB or PDF over 10 MB is refused before decoding
+  (owner, 2026-12-25; photos were 10 MB too).
 - Every photo is redrawn and sent as a new JPEG of at most 2600 px, so EXIF
   (location, camera) and anything appended to the file never leave the page.
 - HEIC is converted by libheif-js loaded only when needed: the script with an

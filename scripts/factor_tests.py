@@ -46,12 +46,14 @@ TARGETS = {
     "wide_letters": ("9",),
     "indented_line": ("10",),
     "wavy_line": ("11",),
-    "slanted_line": ("17",),
+    "slanted_line": ("12", "17"),
     # A shaky line (factor 4) and stroke order (2) are for the sensor
     # pen; a photo does not score them (#192).
     "messy_word": ("1", "19", "18"),
     "low_word": ("7",),
-    "tilted_line": ("7", "11", "12"),
+    # Its slope counts once (vahini-web#492): the line still runs
+    # straight and its strokes lean with it.
+    "tilted_line": ("7",),
     "wide_gap": ("8",),
     "narrow_gap": ("8",),
 }

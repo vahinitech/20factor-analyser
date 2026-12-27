@@ -71,6 +71,23 @@ def _page(**line):
     return page, lines
 
 
+def _turned(page, lines, drop):
+    """The page with each column moved down by drop(column) rows, as in a
+    photo that is not level, and its lines' boxes around the result."""
+    down = np.array([int(round(drop(c))) for c in range(page.shape[1])])
+    down -= down.min()
+    out = np.full((page.shape[0] + down.max(), page.shape[1]), PAPER, np.uint8)
+    for col, by in enumerate(down):
+        out[by : by + page.shape[0], col] = page[:, col]
+    moved = []
+    for line in lines:
+        x, y, w, h = line["box"]
+        own = down[x : x + w]
+        box = [x, y + int(own.min()), w, h + int(np.ptp(own))]
+        moved.append({**line, "box": box})
+    return out, moved
+
+
 class FindRulingTests(unittest.TestCase):
     def test_solid_and_dashed_rules_are_found(self):
         page, _lines = _page()
@@ -116,6 +133,26 @@ class RuledBandTests(unittest.TestCase):
         b = za.analyze_zones(shifted, lines)
         self.assertEqual(a["xHeightPx"], b["xHeightPx"])
         self.assertLessEqual(abs(a["ascReach"] - b["ascReach"]), 0.1)
+
+    def test_a_turned_or_bowed_page_is_measured_like_a_level_one(self):
+        # One degree took a rule off its row, and the page was measured
+        # from the ink without saying so (vahini-web#488).
+        page, lines = _page(asc=2.6, desc=1.8)
+        level = za.analyze_zones(page, lines)
+        drops = {
+            "half a degree": lambda c: 0.0087 * c,
+            "one degree up": lambda c: -0.0175 * c,
+            "three degrees": lambda c: 0.0524 * c,
+            "bowed": lambda c: 8 * (1 - (2 * c / 359 - 1) ** 2),
+        }
+        for name, drop in drops.items():
+            with self.subTest(name):
+                z = za.analyze_zones(*_turned(page, lines, drop))
+                self.assertTrue(z.get("ruled"))
+                for key in ("xHeightPx", "ascReach", "descReach"):
+                    self.assertLessEqual(
+                        abs(z[key] - level[key]), 0.1 * level[key], key
+                    )
 
     def test_one_dotted_rule_per_line_is_not_enough(self):
         # A notebook's single baseline: no rule at the small letters'

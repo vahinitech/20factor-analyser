@@ -81,7 +81,9 @@ section 2) adds one more pass of the same detector and recogniser over
 up to 12 crops a round, two rounds, where our ink analysis finds writing
 outside every detected line. On a phone photo of a closely ruled page it
 is most of the scan's time: 44 of 50 seconds on stage on 23 October 2026
-(20factor-analyser#298 and #311 measure it and cut it).
+(20factor-analyser#298 and #311 measure it and cut it). A piece of a
+printed rule is no writing and is not read: 70% of its ink lies on one
+straight line, where a word has a third at most.
 
 ## Why Chandra OCR is not in the deployed set
 

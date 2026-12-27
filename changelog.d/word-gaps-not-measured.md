@@ -1,0 +1,1 @@
+- **Word Spacing says when it could not be measured (#388).** A page with fewer than three clear gaps between words lost its Word Spacing row with no reason. The report now keeps the row, marked "not measured", with one thing to do, and the student view says the same.

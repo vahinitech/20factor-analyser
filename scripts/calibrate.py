@@ -113,14 +113,16 @@ SCALES = {
         "part": "spatial",
         "constant": "MARGIN_SCALE",
     },
-    # The line's wave; its slope term (/ 10) keeps its setting.
     11: {
         "feature": "line_wave",
         "part": "spatial",
         "constant": "WAVE_SCALE",
-        "quiet": {"line_slope_abs": 0.0},
     },
-    12: {"feature": "line_slope_std", "part": "spatial", "value": 10.0},
+    12: {
+        "feature": "line_lean_std",
+        "part": "spatial",
+        "constant": "LINE_LEAN_SCALE",
+    },
     17: {"feature": "slant_std", "part": "style", "constant": "SLANT_SCALE"},
 }
 # Legibility and Overall Neatness blend other factors (style.py): they

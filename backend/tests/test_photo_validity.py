@@ -114,12 +114,12 @@ class TestPhotoValidity(unittest.TestCase):
 
     def test_english_page_still_scores_latin_letter_factors(self):
         by_n, _ = self._one_line("hello world")
-        self.assertFalse(by_n[6]["unmeasured"])
-        self.assertIsNone(by_n[6]["unmeasuredKind"])
-        # Loop Closure reads the script, but this blank page has no ink to
-        # find a bowl in: too little to measure, not the wrong script.
-        self.assertTrue(by_n[3]["unmeasured"])
-        self.assertEqual(by_n[3]["unmeasuredKind"], "insufficient")
+        # Loop Closure and Ascender/Descender Control read the script, but
+        # this blank page has no ink to find a bowl or a tall letter in:
+        # too little to measure, not the wrong script.
+        for n in (3, 6):
+            self.assertTrue(by_n[n]["unmeasured"], n)
+            self.assertEqual(by_n[n]["unmeasuredKind"], "insufficient", n)
 
     def test_photo_excludes_motion_from_scores_and_rankings(self):
         arr = np.full((160, 300, 3), 255, dtype=np.uint8)
@@ -131,17 +131,21 @@ class TestPhotoValidity(unittest.TestCase):
                 "poly": [[20, 30], [220, 30], [220, 60], [20, 60]],
             }
         ]
-        result = scoring.build_analysis(arr, lines, {}).to_dict()
+        # One line has no overall (vahini-web#480); allow it here to check
+        # what the overall counts.
+        with patch.object(scoring, "_OVERALL_MIN_LINES", 1):
+            result = scoring.build_analysis(arr, lines, {}).to_dict()
         self.assertEqual(len(result["results"]), 20)
         # The blank synthetic page has no ink between words, so Word
         # Spacing is unmeasured rather than a perfect score, there is no
         # ink to find a closed bowl in, and one line has no margin to
-        # measure (#200, #201).
-        for n in (3, 8, 10):
+        # measure (#200, #201). Nor is there ink to measure tall letters,
+        # letter gaps, a wave or a lean in (vahini-web#484, #492).
+        for n in (3, 6, 8, 9, 10, 11, 12, 17):
             factor = result["results"][n - 1]
             self.assertTrue(factor["unmeasured"], n)
             self.assertEqual(factor["unmeasuredKind"], "insufficient")
-        self.assertEqual(result["measuredCount"], 11)
+        self.assertEqual(result["measuredCount"], 6)
         pen_only = [result["results"][i] for i in (1, 3, 12, 13, 14, 15)]
         for factor in pen_only:
             self.assertTrue(factor["unmeasured"])

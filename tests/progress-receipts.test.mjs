@@ -100,3 +100,42 @@ const sections = [{ id: 'structure', avg100: 70 }, { id: 'other', avg100: 10 }];
   assert.equal(cmp[0].kind, 'up');
   console.log('PASS a progress file carries receipts and merges without repeats');
 }
+
+// The same photo checked again is not a new check (#389).
+{
+  const { P, calls, items } = page();
+  const pageOf = (...s) => [1, 5, 7, 8, 18].map((n, i) => ({ n, score: s[i] }));
+  const check = (overall, results, day, practice, id) => {
+    const history = P.previous('Asha', overall, results);
+    P.receiptFor({ id: id.repeat(32), token: TOKEN });
+    const entry = P.entryFrom('Asha', overall, [], results, practice);
+    entry.date = day; P.save(entry);
+    return history;
+  };
+  const first = pageOf(5, 4, 7, 5, 6), second = pageOf(7.2, 4.4, 7.1, 5.6, 6.3);
+  const ex = id => ({ exercises: { 5: [id] }, tips: {} });
+  assert.equal(check(60, first, '2026-12-14', ex('size.one'), 'a'), null);
+  assert.equal(check(66, second, '2026-12-16', ex('size.two'), 'b').date, '2026-12-14');
+  // Again as another role, the same day and a day later: the same comparison
+  // and the same last exercises as the first time.
+  for (const [day, id] of [['2026-12-16', 'c'], ['2026-12-17', 'd']]) {
+    const h = check(66, second.slice().reverse(), day, ex('size.two'), id);
+    assert.equal(h.date, '2026-12-14');
+    eq(h.practice.exercises, { 5: ['size.one'] });
+  }
+  eq(P.checks('asha').map(e => e.date), ['2026-12-14', '2026-12-16']);
+  // An old photo again is not compared with a page written after it.
+  assert.equal(P.previous('Asha', 60, first), null);
+  // One score a tenth apart is another page, and so is another writer's.
+  assert.equal(P.previous('Asha', 66, pageOf(7.2, 4.4, 7.1, 5.6, 6.4)).date, '2026-12-16');
+  assert.equal(P.previous('Ravi', 66, second), null);
+  // Every check keeps its receipt, so forgetting deletes every stored report.
+  assert.equal(JSON.parse(items.get('vahini_history')).length, 4);
+  P.forget('Asha');
+  assert.equal(calls.filter(c => c.opts.method === 'DELETE').length, 4);
+  // Two scores are too few to call a photo the same.
+  const { P: Q } = page();
+  for (let i = 0; i < 2; i++) Q.save(Q.entryFrom('', null, [], first.slice(0, 2), null));
+  assert.equal(Q.checks('').length, 2);
+  console.log('PASS the same photo again is not a new check, and is still forgotten');
+}

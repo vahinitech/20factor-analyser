@@ -26,6 +26,7 @@ For report/API changes, read [docs/12-report-rules.md](docs/12-report-rules.md) 
   shows the Free report.
   Details in the report format baseline.
 
+- **Every download is in the shop (owner, 2026-12-05).** The owner's 2026-11-03 rule for the cursive sheets ("I am expecting the user will go to shop and download the books rather downloading the it vahini-web page the reason we want more traffic to shop") now covers every download: "All downloads should be from Shop not from vahini-web." A worksheet, practice sheet, ruled paper or other file the report, the check page or Bheema's plan offers is linked to its product page on shop.vahinitech.com (`https://shop.vahinitech.com/products/<slug>/`), never to the PDF and never to a vahinitech.com page that downloads it. A printed report names the shop's address in words. The worksheet suggestions still link `/assets/worksheets/<id>.pdf` (`frontend/src/report/worksheets.js`, `frontend/src/app/app.js`); moving them to shop products changes what the report shows, so it waits for the owner's yes with before and after screenshots, like any report-format change. A new link to a file waits until its shop product exists. Details: [report rules, "Downloads link the shop"](docs/12-report-rules.md#downloads-link-the-shop-owner-2026-12-05).
 - **Checks are modules on the analyser page (owner, 2026-11-03).** A new check, letter style or place is a registry entry that the analyser page, the report and Bheema's plan read, not a new landing page. The registries (checks, letter styles, places) live here first, with a JSON schema in `backend/schemas/` and a contract test, then the Umbrella contracts tag, then vahini-web. Ask the visitor only who they are and what to check; the check finds the rest from the page and the visitor corrects it in the report. When we say cursive, the letters are in that style's joined cursive font (Playwrite US Trad, GB J, FR Trad, IN, AU, self-hosted), never print or Caveat. Privacy and terms show as symbols by the Analyse button, with a card per symbol and the visitor's country rule (DPDP, COPPA, GDPR, Australian Privacy Act), and a one-time "Before we check your page" sheet. A choice never changes a score. Each module writes its own static text into the page for search. A module's report block is still a report format change and needs the owner's yes. Details: [report rules, "Checks are modules on the analyser page"](docs/12-report-rules.md#checks-are-modules-on-the-analyser-page-owner-2026-11-03).
 - **Scan capacity is planned, not fixed.** Blocking scan work goes through
   `scan_slots.slot()` and `scan_slots.run()`, never `run_in_threadpool`:
@@ -141,6 +142,18 @@ For report/API changes, read [docs/12-report-rules.md](docs/12-report-rules.md) 
   reader in the Americas. Stage labels:
   Learning, Improving, Mastering, Strong. Both report pages print on two
   A4 sheets in every tier and language, proved by printing, not by eye.
+- **The report describes the writing, never the writer (owner, 2026-12-05).**
+  Handwriting shows how letters are made, not who made them. Report,
+  catalogue and check-page text never reads personality, character, mood,
+  honesty or intelligence from handwriting, never claims graphology, and
+  never claims graphotherapy (changing handwriting to change a person),
+  not even in a "just for fun" card. `backend/tests/test_report_claims.py`
+  reads every text source (the factor tables, the practice catalogue,
+  every catalogue version, `frontend/src`, the pages in `frontend/`) and
+  fails on a claim word; the coach tips have their own check in
+  `test_coach_tips.py`. A real use of one of its words
+  that makes no claim gets a narrow, commented entry in its `ALLOWED`
+  list, never a looser pattern.
 - **Who is checking is asked before a page is read (DPDP Rules 2025, rule 10).**
   The check page's "Who is checking?" starts empty; Student needs an
   adult's tick and is never remembered; the answer goes as `who` and the
@@ -184,11 +197,26 @@ For report/API changes, read [docs/12-report-rules.md](docs/12-report-rules.md) 
   check. A module loaded by name (importlib, a file path) is invisible to
   the closure: add its entry or data to `GROUPS`, or `test_score_closure`
   fails. Details: docs/18-benchmark.md, "When the benchmarks run".
-- **Run the whole test list ci.yml runs before calling a change ready.**
-  A partial run missed the closed `/health` schema in `test_schemas`
-  (#113). Browser tests need the Playwright image matching
-  `node_modules/playwright` (1.63 today); ports 4173 and 4190 may be held
-  by other processes on the dev box, so run a copy on a free port.
+- **Open a pull request only when the whole CI list passes locally (owner, 2026-12-05).**
+  Run everything `.github/workflows/ci.yml` runs, on the final commit,
+  before opening a PR or marking one ready:
+  `py_compile` on the ci.yml list, `black --check --line-length 79` and
+  `pylint --fail-under=9.0` on the ci.yml lists, the generated-file checks
+  (`compact_reports.py --check`, `practice_map.py --check`,
+  `generate_schemas.py --check`, `registry.py --check`, `letter_styles.py --check`,
+  `gen_letter_styles.py --check`, `rank_stages.py --check`,
+  `check_tests_run.py --check`, `update_sbom.py --check`),
+  `python -m unittest discover -v -s backend/tests -t .`, the benchmarks
+  `python scripts/score_closure.py changed origin/main` names, the frontend
+  tests (`npm run test:unit` and every `npm run test:*` step in the e2e job,
+  after `python frontend/build_bundle.py`), `python3 scripts/changelog.py --check`
+  and `node scripts/push-rules.mjs --local`. If one fails, fix it or open no
+  PR. If a suite cannot run on your machine (the live-recognition job
+  needs the analyser image; a browser test may need the Playwright image
+  matching `node_modules/playwright`, 1.63 today), say so in the PR body by
+  name and never claim it passed. A partial run missed the closed
+  `/health` schema in `test_schemas` (#113). Ports 4173 and 4190 may be
+  held by other processes on the dev box, so run a copy on a free port.
 
 ## Commands (mirror of `.github/workflows/ci.yml`)
 

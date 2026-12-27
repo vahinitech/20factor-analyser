@@ -3,72 +3,88 @@
   "breaks": {
    "not_measured": {
     "10": 1,
+    "11": 1,
+    "12": 1,
+    "17": 1,
     "3": 1,
-    "8": 1
+    "6": 1,
+    "8": 1,
+    "9": 4
    },
    "pages": 5,
    "pages_in_pieces": 0,
    "rows": 22,
    "rows_in_pieces": 0,
    "verdicts": {
-    "print": 4,
+    "cursive": 3,
+    "mixed": 1,
     "unavailable": 1
    }
   },
   "french": {
    "not_measured": {
     "10": 2,
+    "12": 3,
+    "17": 1,
     "3": 1,
+    "6": 1,
     "8": 2,
-    "9": 1
+    "9": 2
    },
    "pages": 8,
    "pages_in_pieces": 7,
    "rows": 30,
    "rows_in_pieces": 27,
    "verdicts": {
-    "cursive": 1,
-    "print": 7
+    "cursive": 2,
+    "mixed": 1,
+    "unavailable": 5
    }
   },
   "german": {
-   "not_measured": {},
+   "not_measured": {
+    "9": 1
+   },
    "pages": 4,
    "pages_in_pieces": 1,
    "rows": 28,
    "rows_in_pieces": 8,
    "verdicts": {
-    "mixed": 1,
-    "print": 3
+    "cursive": 1,
+    "unavailable": 3
    }
   },
   "looped": {
    "not_measured": {
     "10": 11,
+    "11": 3,
+    "12": 8,
     "3": 1,
     "6": 1,
-    "8": 3
+    "8": 3,
+    "9": 13
    },
    "pages": 14,
    "pages_in_pieces": 3,
    "rows": 46,
    "rows_in_pieces": 14,
    "verdicts": {
-    "mixed": 3,
-    "print": 8,
-    "unavailable": 3
+    "cursive": 13,
+    "unavailable": 1
    }
   },
   "print": {
    "not_measured": {
-    "10": 1
+    "10": 1,
+    "12": 1
    },
    "pages": 21,
    "pages_in_pieces": 0,
    "rows": 81,
    "rows_in_pieces": 0,
    "verdicts": {
-    "print": 21
+    "print": 20,
+    "unavailable": 1
    }
   }
  },
@@ -77,20 +93,20 @@
    "family": "breaks",
    "in_pieces": false,
    "lean": "upright",
-   "letter_style": "print",
+   "letter_style": "vertical",
    "lines": 6,
    "not_measured": [],
    "rows": 5,
    "scheme": "Bridges italic (1899)",
    "set": "cursive-breaks",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.38,
+    "mixed": 0.08,
+    "print": 0.54
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 6
+   "verdict": "mixed",
+   "words": 13
   },
   "cursive-breaks/bridges-007-stone-pine": {
    "family": "breaks",
@@ -100,8 +116,13 @@
    "lines": 1,
    "not_measured": [
     3,
+    6,
     8,
-    10
+    9,
+    10,
+    11,
+    12,
+    17
    ],
    "rows": 1,
    "scheme": "Bridges italic (1899)",
@@ -115,85 +136,88 @@
    "family": "breaks",
    "in_pieces": false,
    "lean": "right",
-   "letter_style": "print",
+   "letter_style": "looped",
    "lines": 5,
-   "not_measured": [],
+   "not_measured": [
+    9
+   ],
    "rows": 5,
    "scheme": "Bridges italic (1899)",
    "set": "cursive-breaks",
    "shares": {
-    "cursive": 0.17,
-    "mixed": 0.17,
-    "print": 0.67
+    "cursive": 0.86,
+    "mixed": 0.07,
+    "print": 0.07
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 6
+   "verdict": "cursive",
+   "words": 14
   },
   "cursive-breaks/bridges-009-bays": {
    "family": "breaks",
    "in_pieces": false,
    "lean": "right",
-   "letter_style": "print",
+   "letter_style": "looped",
    "lines": 9,
-   "not_measured": [],
+   "not_measured": [
+    9
+   ],
    "rows": 6,
    "scheme": "Bridges italic (1899)",
    "set": "cursive-breaks",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.96,
+    "mixed": 0.04,
+    "print": 0.0
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 10
+   "verdict": "cursive",
+   "words": 26
   },
   "cursive-breaks/bridges-009-musk-rose": {
    "family": "breaks",
    "in_pieces": false,
    "lean": "upright",
-   "letter_style": "print",
+   "letter_style": "vertical",
    "lines": 9,
-   "not_measured": [],
+   "not_measured": [
+    9
+   ],
    "rows": 5,
    "scheme": "Bridges italic (1899)",
    "set": "cursive-breaks",
    "shares": {
-    "cursive": 0.0,
+    "cursive": 0.93,
     "mixed": 0.0,
-    "print": 1.0
+    "print": 0.07
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 11
+   "verdict": "cursive",
+   "words": 14
   },
   "cursive-french/davignon-007-salutaire": {
    "family": "french",
    "in_pieces": true,
-   "lean": "right",
-   "letter_style": "print",
+   "lean": null,
+   "letter_style": null,
    "lines": 4,
    "not_measured": [
-    8
+    8,
+    12
    ],
    "rows": 3,
    "scheme": "D'Avignon, \u00e9criture am\u00e9ricaine (early 19th century, engraved)",
    "set": "cursive-french",
-   "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
-   },
+   "shares": null,
    "slant": "slanted",
-   "verdict": "print",
-   "words": 3
+   "verdict": "unavailable",
+   "words": 0
   },
   "cursive-french/davignon-008-flatte": {
    "family": "french",
    "in_pieces": false,
-   "lean": "right",
-   "letter_style": "print",
+   "lean": null,
+   "letter_style": null,
    "lines": 3,
    "not_measured": [
     10
@@ -201,190 +225,170 @@
    "rows": 3,
    "scheme": "D'Avignon, \u00e9criture am\u00e9ricaine (early 19th century, engraved)",
    "set": "cursive-french",
-   "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
-   },
+   "shares": null,
    "slant": "slanted",
-   "verdict": "print",
-   "words": 3
+   "verdict": "unavailable",
+   "words": 0
   },
   "cursive-french/davignon-009-reconnaissance": {
    "family": "french",
    "in_pieces": true,
    "lean": "right",
-   "letter_style": "print",
+   "letter_style": "looped",
    "lines": 7,
-   "not_measured": [],
+   "not_measured": [
+    9
+   ],
    "rows": 5,
    "scheme": "D'Avignon, \u00e9criture am\u00e9ricaine (early 19th century, engraved)",
    "set": "cursive-french",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.67,
+    "mixed": 0.22,
+    "print": 0.11
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 5
+   "verdict": "cursive",
+   "words": 9
   },
   "cursive-french/davignon-010-vertu": {
    "family": "french",
    "in_pieces": true,
-   "lean": "right",
-   "letter_style": "print",
+   "lean": null,
+   "letter_style": null,
    "lines": 5,
-   "not_measured": [],
+   "not_measured": [
+    12
+   ],
    "rows": 5,
    "scheme": "D'Avignon, \u00e9criture am\u00e9ricaine (early 19th century, engraved)",
    "set": "cursive-french",
-   "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
-   },
+   "shares": null,
    "slant": "slanted",
-   "verdict": "print",
-   "words": 7
+   "verdict": "unavailable",
+   "words": 0
   },
   "cursive-french/meyrat-018-engagements": {
    "family": "french",
    "in_pieces": true,
    "lean": null,
-   "letter_style": "looped",
+   "letter_style": null,
    "lines": 2,
    "not_measured": [
     3,
+    6,
     8,
-    9,
-    10
+    10,
+    12,
+    17
    ],
    "rows": 2,
    "scheme": "Meyrat, French school cursive (moyenne cursive, c. 1900)",
    "set": "cursive-french",
-   "shares": {
-    "cursive": 0.97,
-    "mixed": 0.03,
-    "print": 0.0
-   },
+   "shares": null,
    "slant": "slanted",
-   "verdict": "cursive",
-   "words": 32
+   "verdict": "unavailable",
+   "words": 0
   },
   "cursive-french/meyrat-020-esprit": {
    "family": "french",
    "in_pieces": true,
-   "lean": "right",
-   "letter_style": "print",
+   "lean": null,
+   "letter_style": null,
    "lines": 5,
    "not_measured": [],
    "rows": 3,
    "scheme": "Meyrat, French school cursive (fine cursive, c. 1900)",
    "set": "cursive-french",
-   "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
-   },
+   "shares": null,
    "slant": "slanted",
-   "verdict": "print",
-   "words": 9
+   "verdict": "unavailable",
+   "words": 0
   },
   "cursive-french/meyrat-021-mirabeau": {
    "family": "french",
    "in_pieces": true,
    "lean": "right",
-   "letter_style": "print",
+   "letter_style": "looped",
    "lines": 9,
-   "not_measured": [],
+   "not_measured": [
+    9
+   ],
    "rows": 5,
    "scheme": "Meyrat, French school cursive (cursive exp\u00e9di\u00e9e, c. 1900)",
    "set": "cursive-french",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.7,
+    "mixed": 0.22,
+    "print": 0.07
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 7
+   "verdict": "cursive",
+   "words": 27
   },
   "cursive-french/meyrat-023-affaires": {
    "family": "french",
    "in_pieces": true,
    "lean": "upright",
-   "letter_style": "print",
+   "letter_style": "vertical",
    "lines": 12,
    "not_measured": [],
    "rows": 4,
    "scheme": "Meyrat, French school cursive (fine cursive droite, c. 1900)",
    "set": "cursive-french",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.14,
-    "print": 0.86
+    "cursive": 0.44,
+    "mixed": 0.44,
+    "print": 0.11
    },
    "slant": "upright",
-   "verdict": "print",
-   "words": 21
+   "verdict": "mixed",
+   "words": 18
   },
   "cursive-german/berger-001-grund-und-boden": {
    "family": "german",
    "in_pieces": true,
-   "lean": "right",
-   "letter_style": "print",
+   "lean": null,
+   "letter_style": null,
    "lines": 8,
    "not_measured": [],
    "rows": 8,
    "scheme": "precursor: englische Current (Bavaria 1866)",
    "set": "cursive-german",
-   "shares": {
-    "cursive": 0.0,
-    "mixed": 0.07,
-    "print": 0.93
-   },
+   "shares": null,
    "slant": "slanted",
-   "verdict": "print",
-   "words": 15
+   "verdict": "unavailable",
+   "words": 0
   },
   "cursive-german/berger-012-boeschungen": {
    "family": "german",
    "in_pieces": false,
-   "lean": "right",
-   "letter_style": "print",
+   "lean": null,
+   "letter_style": null,
    "lines": 10,
    "not_measured": [],
    "rows": 9,
    "scheme": "precursor: englische Current (Bavaria 1866)",
    "set": "cursive-german",
-   "shares": {
-    "cursive": 0.06,
-    "mixed": 0.0,
-    "print": 0.94
-   },
+   "shares": null,
    "slant": "slanted",
-   "verdict": "print",
-   "words": 18
+   "verdict": "unavailable",
+   "words": 0
   },
   "cursive-german/berger-018-weiher": {
    "family": "german",
    "in_pieces": false,
-   "lean": "right",
-   "letter_style": "print",
+   "lean": null,
+   "letter_style": null,
    "lines": 6,
    "not_measured": [],
    "rows": 6,
    "scheme": "precursor: englische Current (Bavaria 1866)",
    "set": "cursive-german",
-   "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
-   },
+   "shares": null,
    "slant": "slanted",
-   "verdict": "print",
-   "words": 8
+   "verdict": "unavailable",
+   "words": 0
   },
   "cursive-german/wohingenau-2009-schulausgangsschrift": {
    "family": "german",
@@ -392,198 +396,226 @@
    "lean": "right",
    "letter_style": "looped",
    "lines": 5,
-   "not_measured": [],
+   "not_measured": [
+    9
+   ],
    "rows": 5,
    "scheme": "Schulausgangsschrift (GDR 1968), the writer's own hand",
    "set": "cursive-german",
    "shares": {
-    "cursive": 0.27,
-    "mixed": 0.18,
-    "print": 0.55
+    "cursive": 1.0,
+    "mixed": 0.0,
+    "print": 0.0
    },
    "slant": "slanted",
-   "verdict": "mixed",
-   "words": 11
+   "verdict": "cursive",
+   "words": 17
   },
   "cursive-looped-upright/barnes-014-new-orleans": {
    "family": "looped",
    "in_pieces": false,
-   "lean": null,
-   "letter_style": null,
+   "lean": "upright",
+   "letter_style": "vertical",
    "lines": 2,
    "not_measured": [
-    10
+    9,
+    10,
+    12
    ],
    "rows": 2,
    "scheme": "Barnes National Vertical Penmanship",
    "set": "cursive-looped-upright",
-   "shares": null,
+   "shares": {
+    "cursive": 1.0,
+    "mixed": 0.0,
+    "print": 0.0
+   },
    "slant": "upright",
-   "verdict": "unavailable",
-   "words": 0
+   "verdict": "cursive",
+   "words": 12
   },
   "cursive-looped-upright/barnes-018-yokohama": {
    "family": "looped",
    "in_pieces": false,
    "lean": "upright",
-   "letter_style": "print",
+   "letter_style": "vertical",
    "lines": 3,
    "not_measured": [
-    10
+    9,
+    10,
+    12
    ],
    "rows": 1,
    "scheme": "Barnes National Vertical Penmanship",
    "set": "cursive-looped-upright",
    "shares": {
-    "cursive": 0.0,
+    "cursive": 1.0,
     "mixed": 0.0,
-    "print": 1.0
+    "print": 0.0
    },
    "slant": "upright",
-   "verdict": "print",
-   "words": 4
+   "verdict": "cursive",
+   "words": 10
   },
   "cursive-looped-upright/barnes-019-java": {
    "family": "looped",
    "in_pieces": false,
-   "lean": null,
-   "letter_style": null,
+   "lean": "upright",
+   "letter_style": "vertical",
    "lines": 2,
    "not_measured": [
-    10
+    9,
+    10,
+    11,
+    12
    ],
    "rows": 2,
    "scheme": "Barnes National Vertical Penmanship",
    "set": "cursive-looped-upright",
-   "shares": null,
+   "shares": {
+    "cursive": 1.0,
+    "mixed": 0.0,
+    "print": 0.0
+   },
    "slant": "upright",
-   "verdict": "unavailable",
-   "words": 0
+   "verdict": "cursive",
+   "words": 11
   },
   "cursive-looped-upright/barnes-021-milton": {
    "family": "looped",
    "in_pieces": false,
    "lean": "upright",
-   "letter_style": "print",
+   "letter_style": "vertical",
    "lines": 3,
-   "not_measured": [],
+   "not_measured": [
+    9,
+    12
+   ],
    "rows": 3,
    "scheme": "Barnes National Vertical Penmanship",
    "set": "cursive-looped-upright",
    "shares": {
-    "cursive": 0.0,
+    "cursive": 1.0,
     "mixed": 0.0,
-    "print": 1.0
+    "print": 0.0
    },
    "slant": "upright",
-   "verdict": "print",
-   "words": 4
+   "verdict": "cursive",
+   "words": 9
   },
   "cursive-looped-upright/barnes-022-chicago": {
    "family": "looped",
    "in_pieces": false,
    "lean": "upright",
-   "letter_style": "print",
+   "letter_style": "vertical",
    "lines": 3,
    "not_measured": [
+    9,
     10
    ],
    "rows": 3,
    "scheme": "Barnes National Vertical Penmanship",
    "set": "cursive-looped-upright",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.14,
-    "print": 0.86
+    "cursive": 0.93,
+    "mixed": 0.07,
+    "print": 0.0
    },
    "slant": "upright",
-   "verdict": "print",
-   "words": 7
+   "verdict": "cursive",
+   "words": 15
   },
   "cursive-looped-upright/barnes-023-english-settlements": {
    "family": "looped",
    "in_pieces": false,
    "lean": "upright",
-   "letter_style": "print",
+   "letter_style": "vertical",
    "lines": 3,
    "not_measured": [
-    10
+    9,
+    10,
+    11,
+    12
    ],
    "rows": 3,
    "scheme": "Barnes National Vertical Penmanship",
    "set": "cursive-looped-upright",
    "shares": {
-    "cursive": 0.0,
+    "cursive": 1.0,
     "mixed": 0.0,
-    "print": 1.0
+    "print": 0.0
    },
    "slant": "upright",
-   "verdict": "print",
-   "words": 3
+   "verdict": "cursive",
+   "words": 5
   },
   "neat-penmanship/palmer-092-specimen": {
    "family": "looped",
    "in_pieces": true,
    "lean": "right",
-   "letter_style": "print",
+   "letter_style": "looped",
    "lines": 9,
    "not_measured": [
+    9,
     10
    ],
    "rows": 4,
    "scheme": "Palmer Method",
    "set": "neat-penmanship",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.22,
-    "print": 0.78
+    "cursive": 0.62,
+    "mixed": 0.12,
+    "print": 0.25
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 9
+   "verdict": "cursive",
+   "words": 8
   },
   "neat-penmanship/palmer-093-practice": {
    "family": "looped",
    "in_pieces": false,
    "lean": "right",
-   "letter_style": "print",
+   "letter_style": "looped",
    "lines": 4,
    "not_measured": [
-    8
+    8,
+    9
    ],
    "rows": 4,
    "scheme": "Palmer Method",
    "set": "neat-penmanship",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.89,
+    "mixed": 0.11,
+    "print": 0.0
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 4
+   "verdict": "cursive",
+   "words": 19
   },
   "neat-penmanship/zaner-088-spacing": {
    "family": "looped",
    "in_pieces": false,
    "lean": "right",
-   "letter_style": "print",
+   "letter_style": "looped",
    "lines": 3,
    "not_measured": [
     8,
-    10
+    9,
+    10,
+    12
    ],
    "rows": 3,
    "scheme": "Zaner Method",
    "set": "neat-penmanship",
    "shares": {
-    "cursive": 0.0,
+    "cursive": 1.0,
     "mixed": 0.0,
-    "print": 1.0
+    "print": 0.0
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 3
+   "verdict": "cursive",
+   "words": 9
   },
   "neat-penmanship/zaner-090-small-writing": {
    "family": "looped",
@@ -595,7 +627,8 @@
     3,
     6,
     8,
-    10
+    10,
+    12
    ],
    "rows": 3,
    "scheme": "Zaner Method",
@@ -612,18 +645,20 @@
    "letter_style": "looped",
    "lines": 3,
    "not_measured": [
-    10
+    9,
+    10,
+    12
    ],
    "rows": 3,
    "scheme": "Zaner Method",
    "set": "neat-penmanship",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.5,
-    "print": 0.5
+    "cursive": 1.0,
+    "mixed": 0.0,
+    "print": 0.0
    },
    "slant": "slanted",
-   "verdict": "mixed",
+   "verdict": "cursive",
    "words": 6
   },
   "neat-penmanship/zaner-095-good-writing": {
@@ -633,19 +668,20 @@
    "letter_style": "looped",
    "lines": 5,
    "not_measured": [
+    9,
     10
    ],
    "rows": 3,
    "scheme": "Zaner Method",
    "set": "neat-penmanship",
    "shares": {
-    "cursive": 0.2,
-    "mixed": 0.2,
-    "print": 0.6
+    "cursive": 1.0,
+    "mixed": 0.0,
+    "print": 0.0
    },
    "slant": "slanted",
-   "verdict": "mixed",
-   "words": 5
+   "verdict": "cursive",
+   "words": 7
   },
   "neat-penmanship/zaner-096-commercial-asset": {
    "family": "looped",
@@ -653,60 +689,61 @@
    "lean": "right",
    "letter_style": "looped",
    "lines": 9,
-   "not_measured": [],
+   "not_measured": [
+    9
+   ],
    "rows": 7,
    "scheme": "Zaner Method",
    "set": "neat-penmanship",
    "shares": {
-    "cursive": 0.5,
-    "mixed": 0.09,
-    "print": 0.41
+    "cursive": 0.83,
+    "mixed": 0.17,
+    "print": 0.0
    },
    "slant": "slanted",
-   "verdict": "mixed",
-   "words": 22
+   "verdict": "cursive",
+   "words": 18
   },
   "neat-penmanship/zaner-097-good-handwriting": {
    "family": "looped",
    "in_pieces": false,
    "lean": "right",
-   "letter_style": "print",
+   "letter_style": "looped",
    "lines": 6,
    "not_measured": [
-    10
+    9,
+    10,
+    11
    ],
    "rows": 5,
    "scheme": "Zaner Method",
    "set": "neat-penmanship",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.29,
-    "print": 0.71
+    "cursive": 0.92,
+    "mixed": 0.08,
+    "print": 0.0
    },
    "slant": "slanted",
-   "verdict": "print",
-   "words": 7
+   "verdict": "cursive",
+   "words": 13
   },
   "print-control/manuscript-writing-101-poetry": {
    "family": "print",
    "in_pieces": false,
-   "lean": "upright",
-   "letter_style": "print",
+   "lean": null,
+   "letter_style": null,
    "lines": 3,
    "not_measured": [
-    10
+    10,
+    12
    ],
    "rows": 3,
    "scheme": "British manuscript writing (1920)",
    "set": "print-control",
-   "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
-   },
+   "shares": null,
    "slant": "upright",
-   "verdict": "print",
-   "words": 3
+   "verdict": "unavailable",
+   "words": 0
   },
   "uji-clean/UJI_W12": {
    "family": "print",
@@ -719,13 +756,13 @@
    "scheme": "UJI Pen Characters, print letters written one at a time on a tablet",
    "set": "uji-clean",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.1,
+    "mixed": 0.15,
+    "print": 0.75
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 20
   },
   "uji-clean/UJI_W13": {
    "family": "print",
@@ -738,13 +775,13 @@
    "scheme": "UJI Pen Characters, print letters written one at a time on a tablet",
    "set": "uji-clean",
    "shares": {
-    "cursive": 0.0,
+    "cursive": 0.05,
     "mixed": 0.0,
-    "print": 1.0
+    "print": 0.95
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 5
+   "words": 22
   },
   "uji-clean/UJI_W14": {
    "family": "print",
@@ -758,12 +795,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.04,
+    "print": 0.96
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 28
   },
   "uji-clean/UJI_W15": {
    "family": "print",
@@ -782,7 +819,7 @@
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 27
   },
   "uji-clean/UJI_W16": {
    "family": "print",
@@ -796,12 +833,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.14,
+    "print": 0.86
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 5
+   "words": 29
   },
   "uji-clean/UPV_W18": {
    "family": "print",
@@ -815,12 +852,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.21,
+    "print": 0.79
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 28
   },
   "uji-clean/UPV_W21": {
    "family": "print",
@@ -834,12 +871,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.29,
+    "print": 0.71
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 14
   },
   "uji-clean/UPV_W24": {
    "family": "print",
@@ -853,12 +890,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.07,
+    "print": 0.93
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 27
   },
   "uji-clean/UPV_W27": {
    "family": "print",
@@ -872,12 +909,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.25,
+    "print": 0.75
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 16
   },
   "uji-clean/UPV_W30": {
    "family": "print",
@@ -890,13 +927,13 @@
    "scheme": "UJI Pen Characters, print letters written one at a time on a tablet",
    "set": "uji-clean",
    "shares": {
-    "cursive": 0.0,
+    "cursive": 0.17,
     "mixed": 0.0,
-    "print": 1.0
+    "print": 0.83
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 5
+   "words": 18
   },
   "uji-clean/UPV_W33": {
    "family": "print",
@@ -909,13 +946,13 @@
    "scheme": "UJI Pen Characters, print letters written one at a time on a tablet",
    "set": "uji-clean",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.04,
+    "mixed": 0.08,
+    "print": 0.88
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 26
   },
   "uji-clean/UPV_W36": {
    "family": "print",
@@ -929,12 +966,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.2,
+    "print": 0.8
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 25
   },
   "uji-clean/UPV_W39": {
    "family": "print",
@@ -948,12 +985,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.17,
+    "print": 0.83
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 24
   },
   "uji-clean/UPV_W42": {
    "family": "print",
@@ -967,12 +1004,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.2,
+    "print": 0.8
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 20
   },
   "uji-clean/UPV_W45": {
    "family": "print",
@@ -985,13 +1022,13 @@
    "scheme": "UJI Pen Characters, print letters written one at a time on a tablet",
    "set": "uji-clean",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.07,
+    "mixed": 0.07,
+    "print": 0.85
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 27
   },
   "uji-clean/UPV_W48": {
    "family": "print",
@@ -1004,13 +1041,13 @@
    "scheme": "UJI Pen Characters, print letters written one at a time on a tablet",
    "set": "uji-clean",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.04,
+    "mixed": 0.13,
+    "print": 0.83
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 5
+   "words": 23
   },
   "uji-clean/UPV_W51": {
    "family": "print",
@@ -1023,13 +1060,13 @@
    "scheme": "UJI Pen Characters, print letters written one at a time on a tablet",
    "set": "uji-clean",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.04,
+    "mixed": 0.04,
+    "print": 0.91
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 23
   },
   "uji-clean/UPV_W54": {
    "family": "print",
@@ -1048,7 +1085,7 @@
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 3
+   "words": 22
   },
   "uji-clean/UPV_W57": {
    "family": "print",
@@ -1061,13 +1098,13 @@
    "scheme": "UJI Pen Characters, print letters written one at a time on a tablet",
    "set": "uji-clean",
    "shares": {
-    "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "cursive": 0.04,
+    "mixed": 0.07,
+    "print": 0.89
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 28
   },
   "uji-clean/UPV_W60": {
    "family": "print",
@@ -1081,12 +1118,12 @@
    "set": "uji-clean",
    "shares": {
     "cursive": 0.0,
-    "mixed": 0.0,
-    "print": 1.0
+    "mixed": 0.09,
+    "print": 0.91
    },
    "slant": "not recorded",
    "verdict": "print",
-   "words": 4
+   "words": 23
   }
  }
 }

@@ -39,6 +39,7 @@ import numpy as np
 from vision import computer_vision
 from vision import letter_boxes
 from vision import letter_geometry
+from vision.geometry import line_angles
 
 MAX_LOOK = 3
 # A line is "taller" or "shorter" when its height is this share away
@@ -60,6 +61,9 @@ GAP_KEEP_SHARE = 0.15
 # Word Spacing is unmeasured below three gaps (scoring._MIN_WORD_GAPS).
 MIN_GAPS = 3
 MIN_LINES = 3
+# A line that starts this far from the usual edge is marked, as a share
+# of the writing's width (scoring_parts.margin).
+MARGIN_OFF = 0.047
 # Legibility (18) blends 1, 5, 8 and 7 in this order of weight.
 LEGIBILITY_PARTS = ("1", "5", "8", "7")
 
@@ -174,7 +178,7 @@ def _size_places(lines):
     return out
 
 
-def _camera_deg(lines):
+def camera_deg(lines):
     """The camera's share of the page's tilt, which the line-angle scores
     take out before measuring (features._camera_tilt, #306), so a mark
     and its score agree on a turned photo."""
@@ -187,27 +191,16 @@ def _camera_deg(lines):
     return _camera_tilt(_page_tilt_degrees(lines))
 
 
-def _line_angle(item, camera_deg=0.0):
-    """A line's angle in degrees from its outline's top edge, against
-    the page (camera_deg taken out), unsigned."""
-    poly = item.get("poly") or []
-    if len(poly) < 2:
-        return None
-    dx = max(1e-6, float(poly[1][0]) - float(poly[0][0]))
-    angle = abs(
-        float(
-            np.degrees(np.arctan2(float(poly[1][1]) - float(poly[0][1]), dx))
-        )
-        - camera_deg
-    )
-    return angle if np.isfinite(angle) else None
+def _line_angles(lines, camera_deg=0.0):
+    """(line, angle) for the lines the line-angle scores count
+    (geometry.line_angles: a short outline is left out), each angle in
+    degrees against the page (camera_deg taken out), unsigned."""
+    return [(l, abs(a - camera_deg)) for l, a in line_angles(lines)]
 
 
 def _angle_places(lines):
-    camera = _camera_deg(lines)
-    angled = [
-        (l, a) for l in lines if (a := _line_angle(l, camera)) is not None
-    ]
+    camera = camera_deg(lines)
+    angled = _line_angles(lines, camera)
     if len(angled) < 2:
         return []
     rows = _order(
@@ -282,16 +275,17 @@ def _reading_places(lines):
     return out
 
 
-def _gap_places(arr, lines, _rows):
+def _gap_places(arr, lines, geo):
     """Every gap the scorer counts for Word Spacing, with its place: the
-    ink gaps inside each line, each divided by the line's height. The
+    ink gaps inside each line, each divided by its small letters' height
+    (letter_geometry.gap_units), geo: measure_page's for lines. The
     space between two boxes on one row is not a word gap (scoring.py)."""
     gaps = []
-    for l in lines:
+    for l, unit in zip(lines, letter_geometry.gap_units(lines, geo)):
         breaks = computer_vision.line_word_breaks(arr, l)
         for px, x0, x1 in breaks or []:
             _x, y, _w, h = l["box"]
-            gaps.append((px / max(1.0, h), l, [x0, y, x1 - x0, h]))
+            gaps.append((px / unit, l, [x0, y, x1 - x0, h]))
     if len(gaps) < MIN_GAPS:
         return []
     median = float(np.median([g for g, _, _ in gaps]))
@@ -342,25 +336,84 @@ def _legibility_places(places):
     return out
 
 
-def free_skill_places(arr, accepted, rows):
+def free_skill_places(arr, accepted, geo=None):
     """{"1": [...], "5": [...], "7": [...], "8": [...], "18": [...]} for
     accepted handwriting lines (computer_vision._factor_region_map's
     list, already numbered). Skills that need reading get no places when
-    nothing was read (the cv-fallback path)."""
+    nothing was read (the cv-fallback path). geo: the lines' measurements
+    (letter_geometry.measure_page), when the caller has them."""
     read = any(str(l.get("text") or "").strip() for l in accepted)
-    geo = letter_geometry.measure_page(arr, accepted)
+    if geo is None:
+        geo = letter_geometry.measure_page(arr, accepted)
     by_word = _word_size_places(accepted, geo, arr.shape[0])
     places = {"5": by_word if by_word is not None else _size_places(accepted)}
     if read:
         places["1"] = _reading_places(accepted)
         places["7"] = _angle_places(accepted)
-        places["8"] = _gap_places(arr, accepted, rows)
+        places["8"] = _gap_places(arr, accepted, geo)
         places["18"] = _legibility_places(places)
     return places
 
 
 def _point_pairs(pts):
     return [[round(float(x), 1), round(float(y), 1)] for x, y in pts]
+
+
+def _resting_line(poly, line_geo):
+    """The outline's bottom edge, moved up to where the line's letters
+    rest. The edge keeps the angle that was scored but wraps the tails:
+    drawn there, a line ending in "handwriting" showed the red line under
+    the tail of its g, slipping away from level writing
+    (vahini-web#476). line_geo: letter_geometry.measure_line's, or None."""
+    left, right = [list(map(float, p[:2])) for p in (poly[3], poly[2])]
+    if line_geo:
+        (ax, ay), (bx, by) = line_geo["baseline"]
+        middle = (left[0] + right[0]) / 2.0
+        rests = ay + (by - ay) * (middle - ax) / max(1.0, bx - ax)
+        up = min(0.0, rests - (left[1] + right[1]) / 2.0)
+        left[1] += up
+        right[1] += up
+    return [left, right]
+
+
+def _margin(arr, accepted):
+    """The usual starting edge and up to two lines that start off it, from
+    the rows' starts Margin Discipline is scored on (scoring_parts.margin),
+    or None when it has too few to score. On a leaning photo the edge is
+    drawn where it passes the line the report shows."""
+    # pylint: disable-next=import-outside-toplevel
+    from scoring_parts import margin
+
+    begins = margin.measure(arr, accepted)
+    if begins["spread"] is None:
+        return None
+    rows = [
+        (item, x)
+        for item, x, counted in zip(
+            begins["starts"], begins["lefts"], begins["counted"]
+        )
+        if counted
+    ]
+    middle = float(np.median([x for _, x in rows]))
+    off = sorted(
+        [(i, x - middle) for i, x in rows if abs(x - middle) >= MARGIN_OFF],
+        key=lambda p: (-abs(p[1]), p[0]["box"][1]),
+    )[:2]
+    usual = float(np.median([i["box"][0] for i, _ in rows]))
+    if off:
+        usual = float(off[0][0]["box"][0]) - off[0][1] * begins["width"]
+    return {
+        "usual_x": round(usual, 1),
+        "top": int(min(i["box"][1] for i in accepted)),
+        "bottom": int(max(i["box"][1] + i["box"][3] for i in accepted)),
+        "off": [
+            {
+                "region_id": i["evidence_id"],
+                "bbox": [int(v) for v in i["box"]],
+            }
+            for i, _ in off
+        ],
+    }
 
 
 def page_measurements(arr, accepted, read_letters=None):
@@ -380,23 +433,25 @@ def page_measurements(arr, accepted, read_letters=None):
     # scoring.py), against the page as the score measures it (#306),
     # drawn along the outline's bottom edge. A fitted baseline can catch
     # a neighbouring line where outlines overlap.
-    camera = _camera_deg(accepted)
+    camera = camera_deg(accepted)
     angled = [
         (item, a)
-        for item in accepted
-        if (a := _line_angle(item, camera)) is not None
-        and len(item.get("poly") or []) >= 4
+        for item, a in _line_angles(accepted, camera)
+        if len(item.get("poly") or []) >= 4
     ]
     if angled:
         item, angle = sorted(angled, key=lambda p: (-p[1], p[0]["box"][1]))[0]
         poly = item["poly"]
+        geo_of = {id(i): g for i, g in zip(accepted, geo)}
         out["slope"] = {
             "mean_deg": round(float(np.mean([a for _, a in angled])), 2),
             "line": {
                 "region_id": item["evidence_id"],
                 "bbox": [int(v) for v in item["box"]],
                 "angle": round(float(angle), 2),
-                "baseline": _point_pairs([poly[3], poly[2]]),
+                "baseline": _point_pairs(
+                    _resting_line(poly, geo_of.get(id(item)))
+                ),
             },
         }
     banded = [
@@ -422,32 +477,9 @@ def page_measurements(arr, accepted, read_letters=None):
                 "midline": _point_pairs(g["midline"]),
             },
         }
-    lefts = [float(item["box"][0]) for item in accepted]
-    if len(lefts) >= MIN_LINES:
-        usual = float(np.median(lefts))
-        off = sorted(
-            [
-                item
-                for item in accepted
-                if abs(float(item["box"][0]) - usual) >= 0.04 * width
-            ],
-            key=lambda item: (
-                -abs(float(item["box"][0]) - usual),
-                item["box"][1],
-            ),
-        )[:2]
-        out["margin"] = {
-            "usual_x": round(usual, 1),
-            "top": int(min(i["box"][1] for i in accepted)),
-            "bottom": int(max(i["box"][1] + i["box"][3] for i in accepted)),
-            "off": [
-                {
-                    "region_id": i["evidence_id"],
-                    "bbox": [int(v) for v in i["box"]],
-                }
-                for i in off
-            ],
-        }
+    begins = _margin(arr, accepted)
+    if begins:
+        out["margin"] = begins
     read = [item for item in accepted if _wordy(item)]
     if len(read) >= 2:
         item = sorted(

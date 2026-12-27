@@ -5,7 +5,6 @@
 # boxes, word gaps, letter sizes, ink variance and what the ink inside
 # the lines shows (letter_geometry.py, ink_geometry.py).
 
-import bisect
 import math
 import re
 
@@ -15,10 +14,10 @@ from vision.baseline_track import track_rows
 from vision import letter_geometry
 from vision import computer_vision
 from vision import ink_geometry
+from vision.geometry import line_angles
 import languages
-from reading import detector
+from scoring_parts import margin
 from scoring_parts.page import (
-    _detilted_left_x,
     _group_lines_by_rows,
     _page_tilt_degrees,
 )
@@ -42,62 +41,6 @@ _TALL_RE = re.compile(
 )
 
 
-# Margin Discipline (factor 10): a row that starts more than this share
-# of the page width right of the other rows' median start is a centred
-# title, a date or a signature, not a line that missed the margin (#201).
-MARGIN_OUTLIER = 0.15
-# A paragraph's first line set in at least PARA_INDENT of the page width
-# (and no further than MARGIN_OUTLIER) is an indent, not a missed margin:
-# the first row, or a row after one that ends PARA_SHORT of the block's
-# width short of the longest row.
-PARA_INDENT = 0.02
-PARA_SHORT = 0.25
-# Fewer counted rows than this and the margin is not measured: two
-# starts always sit the same distance from their median.
-MIN_MARGIN_ROWS = 3
-
-
-def _margin_rows(lefts, rights=None):
-    """The rows' starts Margin Discipline counts, top to bottom: not one
-    far right of the median start (MARGIN_OUTLIER), and, when the rows'
-    right ends are given, not a paragraph's indented first line
-    (PARA_INDENT, PARA_SHORT)."""
-    if not lefts:
-        return []
-    mid = float(np.median(lefts))
-    rows = [
-        (x, r)
-        for x, r in zip(lefts, rights or [None] * len(lefts))
-        if x - mid <= MARGIN_OUTLIER
-    ]
-    if rights is None:
-        return [x for x, _ in rows]
-    end = max(r for _, r in rows)
-    short = end - PARA_SHORT * max(1e-6, end - mid)
-    return [
-        x
-        for i, (x, _) in enumerate(rows)
-        if not ((i == 0 or rows[i - 1][1] < short) and x - mid >= PARA_INDENT)
-    ]
-
-
-def _margin_spread(lefts, rights=None):
-    """How far the rows' starts stray from the margin: the mean distance
-    from the median start, as a share of the page width, over the rows
-    _margin_rows counts. None below MIN_MARGIN_ROWS counted rows.
-
-    The coefficient of variation it replaces divides by the mean start,
-    so the same spread scored worse the nearer the writing sat to the
-    page's edge, and one date at the right took a page to 0 (#201). The
-    median of the distances would ignore one indented line among four,
-    so their mean is taken around the median instead."""
-    kept = _margin_rows(lefts, rights)
-    if len(kept) < MIN_MARGIN_ROWS:
-        return None
-    mid = float(np.median(kept))
-    return mean([abs(x - mid) for x in kept])
-
-
 # Spacing (factors 8 and 9, #197): a gap more than ODD_GAP times the
 # usual one stands out, and so does a word gap under NARROW_WORD_GAP of
 # the page's median word gap (a planted gap a quarter as wide is still
@@ -119,7 +62,7 @@ def _word_spacing(gaps):
     one odd gap and an evenly uneven page looked alike, and a scale
     loose enough for neat writing lost a planted gap (#197). The mean
     distance from the median keeps every gap counted, as Margin
-    Discipline does (_margin_spread), and an odd gap is scored on its
+    Discipline does (margin_spread), and an odd gap is scored on its
     own. (0.0, 0.0) below three gaps, where the factor is not measured."""
     if len(gaps) < 3:
         return 0.0, 0.0
@@ -165,34 +108,6 @@ def _letter_spacing(words):
     return float(np.median(devs)), odd / len(devs), off
 
 
-def _row_rights(starts, lines, tilt_deg, w, h):
-    """The detilted right end of each start's row, as a share of the
-    page width. Only lines whose tops lie within a line's height of the
-    start's can share its row (detector.on_same_row needs them to
-    overlap), so each start looks at those alone."""
-    ordered = sorted(lines, key=lambda l: float(l["box"][1]))
-    tops = [float(l["box"][1]) for l in ordered]
-    tallest = max((float(l["box"][3]) for l in lines), default=0.0)
-    out = []
-    for s in starts:
-        y, bh = float(s["box"][1]), float(s["box"][3])
-        near = ordered[
-            bisect.bisect_left(tops, y - tallest) : bisect.bisect_right(
-                tops, y + bh
-            )
-        ]
-        right = max(
-            float(l["box"][0]) + float(l["box"][2])
-            for l in near + [s]
-            if l is s or detector.on_same_row(s, l)
-        )
-        out.append(
-            _detilted_left_x([right, y, 0, bh], tilt_deg, w, h)
-            / max(1.0, float(w))
-        )
-    return out
-
-
 # Line angles (factors 7, 11, 12): a page tilted up to this many degrees
 # is taken as photographed straight, and only the tilt beyond it as the
 # camera's. On a page of four lines one line sinking moves their median,
@@ -211,26 +126,12 @@ def _extract_features(arr: np.ndarray, lines, layout):
     boxes = [l.get("box") or [0, 0, 0, 0] for l in lines]
     widths = [float(max(1.0, b[2])) for b in boxes]
     heights = [float(max(1.0, b[3])) for b in boxes]
-    # See _detilted_left_x's docstring: corrects for camera tilt before
-    # margin consistency is measured, so Margin Discipline (factor 10)
-    # scores the handwriting and not the photo angle.
     tilt_deg = _page_tilt_degrees(lines)
     # One left edge per row: a piece of a line left on its own to the
     # right (words the reader never found between) is not a line start,
     # and counting its edge as one scored Margin Discipline 0 on two UJI
     # test pages.
-    starts = sorted(
-        computer_vision.line_starts(arr, lines),
-        key=lambda l: float(l["box"][1]) + float(l["box"][3]) * 0.5,
-    )
-    lefts = [
-        _detilted_left_x(l.get("box") or [0, 0, 0, 0], tilt_deg, w, h)
-        / max(1.0, float(w))
-        for l in starts
-    ]
-    # Where each row ends: the right edge of its last line, for telling
-    # a paragraph's indented first line from a missed margin.
-    rights = _row_rights(starts, lines, tilt_deg, w, h)
+    begins = margin.measure(arr, lines)
     scores = [float(l.get("score", 0.0)) for l in lines]
     texts = [str(l.get("text", "") or "") for l in lines]
     n_lines = len(lines)
@@ -257,20 +158,12 @@ def _extract_features(arr: np.ndarray, lines, layout):
     # 100 (#304). camera_deg is the page's tilt (its lines' median angle,
     # as Margin Discipline uses) beyond TILT_FREE.
     camera_deg = _camera_tilt(tilt_deg)
-    slopes = []
-    signed_slopes = []
-    for l in lines:
-        poly = l.get("poly") or []
-        if len(poly) >= 2:
-            x0, y0 = float(poly[0][0]), float(poly[0][1])
-            x1, y1 = float(poly[1][0]), float(poly[1][1])
-            dx = max(1e-6, x1 - x0)
-            ang = math.degrees(math.atan2(y1 - y0, dx))
-            slopes.append(abs(ang - camera_deg))
-            signed_slopes.append(ang)
-        # Lines without a usable poly are skipped entirely (not given a
-        # fake 0.0) so they don't silently pull line_slope_abs toward
-        # "level" while being excluded from line_slope_signed_med.
+    # Lines whose outline gives no angle (none drawn, or one too short to
+    # say how the line runs: geometry.line_angles) are skipped entirely,
+    # not given a fake 0.0, so they don't silently pull line_slope_abs
+    # toward "level" while being excluded from line_slope_signed_med.
+    signed_slopes = [a for _, a in line_angles(lines)]
+    slopes = [abs(a - camera_deg) for a in signed_slopes]
 
     rows = _group_lines_by_rows(lines)
     # Kalman-smoothed baseline per row (issue #31): every word informs
@@ -285,12 +178,12 @@ def _extract_features(arr: np.ndarray, lines, layout):
     # "gap" of seven line heights scored Word Spacing 0 on four of the
     # UJI test pages. Without ink gaps a page read as one box per line
     # had none at all, and _cv([]) == 0 scored a perfect 10.
+    # Counted in the line's small letters (letter_geometry.gap_units).
+    geo = letter_geometry.measure_page(arr, lines)
     word_gaps = []
-    for l in lines:
+    for l, unit in zip(lines, letter_geometry.gap_units(lines, geo)):
         line_gaps = computer_vision.line_word_gaps(arr, l)
-        if line_gaps:
-            line_h = float(max(1.0, (l.get("box") or [0, 0, 0, 1])[3]))
-            word_gaps.extend(g / line_h for g in line_gaps)
+        word_gaps.extend(g / unit for g in line_gaps or [])
     word_spread, word_odd = _word_spacing(word_gaps)
 
     full = " ".join(texts)
@@ -334,7 +227,6 @@ def _extract_features(arr: np.ndarray, lines, layout):
     # Each word is compared with the size expected where it sits
     # (letter_geometry.size_words): scraps, impossible readings and
     # numbers left out, the page's top-to-bottom trend taken out.
-    geo = letter_geometry.measure_page(arr, lines)
     sized = letter_geometry.size_words(lines, geo, h)
     word_xh = [wd["xheight"] / expected for _, wd, expected in sized]
     size_by_words = len(word_xh) >= 3
@@ -345,6 +237,9 @@ def _extract_features(arr: np.ndarray, lines, layout):
     )
 
     fx = {
+        # Each line's letter geometry, for the checks that read it again
+        # (tbar_analysis).
+        "line_geo": geo,
         **_stroke_features(geo, texts),
         **_reading_features(lines, geo),
         "size_cv": _cv(word_xh) if size_by_words else _cv(heights),
@@ -358,9 +253,9 @@ def _extract_features(arr: np.ndarray, lines, layout):
         "height_cv": _cv(heights),
         "width_cv": _cv(widths),
         "char_w_cv": _cv(char_w),
-        "left_cv": _cv(lefts),
-        "left_spread": _margin_spread(lefts, rights),
-        "margin_rows": len(_margin_rows(lefts, rights)),
+        "left_cv": _cv(begins["lefts"]),
+        "left_spread": begins["spread"],
+        "margin_rows": sum(begins["counted"]),
         "line_slope_abs": mean(slopes),
         "line_slope_std": _std(slopes),
         # median SIGNED line angle: >0 means lines descend left-to-right
@@ -414,6 +309,9 @@ def _ink_features(arr, lines):
         ),
         "baseline_rows_tracked": 0,
         "baseline_wave_med": None,
+        "line_wave": ink["wave"],
+        # Ink rows have no word boxes whose lean could be measured.
+        "line_lean_std": None,
         "word_gap_cv": _cv(ink["gaps"]),
         "word_gap_spread": spread,
         "word_gaps_odd": odd,
@@ -435,6 +333,8 @@ def _ink_features(arr, lines):
 # (marked_places.py marks the same words).
 SIZE_OFF = 0.30
 BOWL_LETTERS = _PACK.letter_set("bowl")
+# Vertical Alignment compares at least this many lines.
+MIN_LEANS = 3
 
 
 def _stroke_features(geo, texts):
@@ -443,8 +343,9 @@ def _stroke_features(geo, texts):
     have a bowl (a, b, d, e, g, o, p, q) whose bowl is closed in the ink,
     counted word by word (3), how even the gaps between letters are (9),
     how far words wander off their line's baseline (11), how much the
-    words' lean varies (17) and their mean lean (the letter-style guess). None where the page gives too little to
-    measure."""
+    words' lean varies (17), how much the lines' does (12), and the words'
+    mean lean (the letter-style guess). None where the page gives too
+    little to measure."""
     lines = [g for g in geo if g]
     loops = [
         letter_geometry.count_loops(g, t, BOWL_LETTERS)
@@ -465,6 +366,7 @@ def _stroke_features(geo, texts):
         for wd in g["words"]
         if wd.get("slant") is not None
     ]
+    leans = [x for x in letter_geometry.line_leans(geo) if x is not None]
     return {
         "bowl_share": (closed / expected if expected >= MIN_BOWLS else None),
         "bowl_letters": expected,
@@ -483,6 +385,7 @@ def _stroke_features(geo, texts):
             else None
         ),
         "slant_std": _std(slants) if len(slants) >= 3 else None,
+        "line_lean_std": _std(leans) if len(leans) >= MIN_LEANS else None,
         # Which way the words lean on average: the letter-style guess
         # reads it (styles/letter_styles.py); no factor does.
         "slant_mean": letter_styles.mean_lean(slants),

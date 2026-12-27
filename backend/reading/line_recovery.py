@@ -58,6 +58,10 @@ ROUNDS = 2
 WORD_OVERLAP = 0.40
 MAX_WORD_HEIGHT = 1.5  # line heights
 RULE_LENGTH = 0.25  # of the page width or height
+# A rule on a photo turned by a degree is no level run, so its pieces
+# reached the reader and used up MAX_READS (vahini-web#488).
+FLAT_REACH = 0.03  # line heights
+FLAT_SHARE = 0.7
 # A second-round candidate this much like a first-round one that kept
 # nothing is that crop again. On the stage photos of 23 October 2026 such
 # repeats were 27 of 41 second-round reads (63 of 93 seconds) and none of
@@ -119,6 +123,23 @@ def _rows(part, line_h):
     return upper + [(a + cut, b + cut) for a, b in lower]
 
 
+def _flat(rows, line_h):
+    """A printed rule's piece, not writing: FLAT_SHARE of its ink lies
+    within FLAT_REACH line heights of one straight line. The second fit
+    leaves out what is far from the first, such as a tail that crosses
+    the rule."""
+    ys, xs = np.nonzero(rows)
+    reach = max(2.0, FLAT_REACH * line_h)
+    off = np.abs(ys - np.median(ys))
+    for _ in range(3):
+        near = off <= max(reach, float(np.median(off)))
+        if np.ptp(xs[near]) < 2:
+            return False
+        fit = np.polyfit(xs[near], ys[near], 1)
+        off = np.abs(ys - np.polyval(fit, xs))
+    return bool((off <= reach).mean() >= FLAT_SHARE)
+
+
 def missed_regions(arr, lines):
     """Candidate places of writing outside every found line, top to
     bottom: [{"box": [x, y, w, h], "points": Nx2 ink pixels}] in page
@@ -162,6 +183,8 @@ def missed_regions(arr, lines):
             rows = part[r0:r1]
             cols = np.nonzero(rows.any(axis=0))[0]
             if cols.size == 0 or cols[-1] - cols[0] + 1 < MIN_WIDTH * line_h:
+                continue
+            if _flat(rows, line_h):
                 continue
             ids = np.unique(strokes[y + r0 : y + r1, x : x + w][rows])
             ids = ids[ids > 0]

@@ -38,6 +38,7 @@ except ImportError:  # pragma: no cover - cv2 ships in core
     cv2 = None
 
 import languages
+from vision import page_rules
 from vision.geometry import clamp_box
 
 # The coach's rule: reach two x-heights up and down.
@@ -49,9 +50,8 @@ ZONE_ZERO_ERR = 1.00
 ZONE_HEAVY_REACH = 3.2
 # A line needs a middle band at least this tall (pixels) to be usable.
 MIN_XHEIGHT_PX = 6
-# Row-density fractions defining the bands.
+# A row this full, against the fullest row, is in the middle band.
 DENSE_FRAC = 0.40
-INK_FRAC = 0.08
 
 # Which letters rise above the small letters, drop below the line, and
 # count as letters: the language pack (backend/languages, #206).
@@ -61,19 +61,63 @@ _DESCENDER_RE = re.compile(_PACK.char_class("descender"))
 _LATIN_RE = re.compile(_PACK.char_class("letter"))
 
 
+# A shadow across a line (#487): one threshold for the whole line takes
+# shaded paper as ink once the paper's own brightness varies enough. The
+# paper is what is left when strokes narrower than PAPER_WINDOW of the
+# crop's height are closed over. Below PAPER_EVEN (its dark end against
+# its light end, 5th and 95th percentiles) the crop is evened out first.
+# The benchmark's photos measure 0.94 or more and are left untouched.
+PAPER_WINDOW = 0.25
+PAPER_EVEN = 0.9
+
+
+def even_paper(crop):
+    """The crop with a shadow's effect on the paper divided out, or the
+    crop itself when its paper is evenly lit (or cv2 is missing)."""
+    if cv2 is None or crop.size == 0:
+        return crop
+    k = max(9, int(crop.shape[0] * PAPER_WINDOW)) | 1
+    paper = cv2.morphologyEx(
+        np.ascontiguousarray(crop),
+        cv2.MORPH_CLOSE,
+        np.ones((k, k), np.uint8),
+        borderType=cv2.BORDER_REPLICATE,
+    )
+    # Every fourth row and column is enough: the paper changes slowly.
+    dark, light = np.percentile(paper[::4, ::4], (5, 95))
+    if dark >= PAPER_EVEN * light:
+        return crop
+    soft = max(3, k // 3) | 1
+    paper = cv2.blur(paper, (soft, soft), borderType=cv2.BORDER_REPLICATE)
+    level = crop.astype(np.float32) * float(light) / np.maximum(paper, 1)
+    return np.clip(np.rint(level), 0, 255).astype(np.uint8)
+
+
 def binarise(crop):
-    """Iterative midpoint threshold (Ridler-Calvard style), numpy only.
-    Returns a boolean ink mask (True = ink)."""
-    lo, hi = float(crop.min()), float(crop.max())
+    """Iterative midpoint threshold (Ridler-Calvard style), numpy only,
+    on evenly lit paper (even_paper). Returns a boolean ink mask (True =
+    ink). crop: uint8.
+
+    The means come from the crop's 256 grey-level counts, not from its
+    pixels again on every pass: the same sums of whole numbers, so the
+    same threshold to the bit."""
+    crop = even_paper(crop)
+    counts = np.bincount(crop.ravel(), minlength=256)
+    levels = np.nonzero(counts)[0]
+    lo, hi = float(levels[0]), float(levels[-1])
     if hi - lo < 8.0:
         return np.zeros(crop.shape, dtype=bool)
+    pixels = np.cumsum(counts)
+    greys = np.cumsum(counts * np.arange(256))
     thr = 0.5 * (lo + hi)
     for _ in range(6):
-        dark = crop[crop <= thr]
-        light = crop[crop > thr]
-        if dark.size == 0 or light.size == 0:
+        at = int(thr)  # grey levels up to thr are dark
+        dark, light = int(pixels[at]), int(pixels[-1] - pixels[at])
+        if dark == 0 or light == 0:
             break
-        new = 0.5 * (float(dark.mean()) + float(light.mean()))
+        new = 0.5 * (
+            float(greys[at]) / dark + float(greys[-1] - greys[at]) / light
+        )
         if abs(new - thr) < 0.5:
             break
         thr = new
@@ -97,25 +141,25 @@ def dense_band(profile):
     return best if best[1] >= best[0] else None
 
 
-def line_zone_bands(gray, box):
+def line_zone_bands(gray, line, others=()):
     """Zone geometry for one detected line.
 
-    gray: full-page uint8 grayscale array. box: [x, y, w, h].
-    Returns dict with pixel heights (middle, upper, lower) and the
-    reach ratios, or None when the crop is unusable."""
-    h_img, w_img = gray.shape[:2]
-    x, y, w, h = [int(round(float(v))) for v in box[:4]]
-    # pad by half the detected box height above and below: ascenders/
-    # descenders often poke past the detector's tight box
-    pad = max(4, h // 2)
-    clamped = clamp_box(x, y - pad, max(1, w), h + 2 * pad, w_img, h_img)
-    if clamped is None:
-        return None
-    x0, y0, x1, y1 = clamped
-    if y1 - y0 < MIN_XHEIGHT_PX:
-        return None
+    gray: full-page uint8 grayscale array. line: a line dict with its
+    "box" [x, y, w, h]; others: the page's other lines, whose ink is left
+    out. Returns dict with pixel heights (middle, upper, lower) and the
+    reach ratios, or None when the line is unusable.
 
-    ink = binarise(gray[y0:y1, x0:x1])
+    The rows are summed on the line's own ink with its baseline levelled.
+    Summed on the straight crop, a line climbing 3 degrees across the
+    page smeared its small letters over the tall ones: the same page
+    scored 7.3 flat and 3 tilted (vahini-web#482)."""
+    # letter_geometry reads binarise and dense_band from this module.
+    # pylint: disable-next=import-outside-toplevel,cyclic-import
+    from vision import letter_geometry
+
+    ink = letter_geometry.levelled_ink(gray, line, others)
+    if ink is None:
+        return None
     profile = ink.sum(axis=1).astype(np.float64)
     if float(profile.max()) < 3.0:
         return None
@@ -127,16 +171,10 @@ def line_zone_bands(gray, box):
     h_m = baseline - midline + 1
     if h_m < MIN_XHEIGHT_PX:
         return None
-
-    meaningful = profile >= max(2.0, float(profile.max()) * INK_FRAC)
-    rows = np.nonzero(meaningful)[0]
-    asc_top, desc_bot = int(rows[0]), int(rows[-1])
     own = _own_ink_extent(ink, midline, baseline)
-    if own is not None:
-        # The padded crop reaches into the lines above and below on
-        # closely ruled paper; their descenders and ascenders read as
-        # this line's reach (4.0x on tests' handwriting-sample.jpg).
-        asc_top, desc_bot = own
+    if own is None:
+        return None
+    asc_top, desc_bot = own
     h_u = max(0, midline - asc_top)
     h_l = max(0, desc_bot - baseline)
 
@@ -189,6 +227,11 @@ RULE_DENSE = 1.5
 # The page is measured against the ruling when at least this share of
 # its measurable lines is on it, and at least two lines are.
 RULED_SHARE = 0.5
+# On four-line ruling the small-letter band is a third of the way from one
+# written line to the next. Where it would be more than this share of it,
+# the paper has one rule per line, an ordinary notebook, and the "band" is
+# the whole line: the page is measured from its ink (web#483).
+RULED_BAND_MAX = 0.6
 
 
 def find_ruling(gray, x0, x1):
@@ -359,6 +402,30 @@ def _ruled_reach(ink, top, bottom):
     return asc, desc
 
 
+def _levelled_page(gray, boxes):
+    """(gray, boxes) with each column moved up by what the printed lines
+    drop there (page_rules.drift), so a rule keeps to its row: turned by
+    one degree, a rule leaves its row after a sixth of the page, and
+    find_ruling saw none (vahini-web#488). The same page back when its
+    rules are level already."""
+    drop = page_rules.drift(gray)
+    if drop is None or np.ptp(drop) < 2:
+        return gray, boxes
+    h, w = gray.shape[:2]
+    drop = drop - int(drop.min())
+    rows = np.minimum(np.arange(h)[:, None] + drop[None, :], h - 1)
+    out = []
+    for box in boxes:
+        x, y, bw, bh = [float(v) for v in box[:4]]
+        a = min(w - 1, max(0, int(x)))
+        own = drop[a : max(a + 1, int(x + bw))]
+        # The box of a turned line is taller by what the line drops.
+        tall = max(bh - float(np.ptp(own)), 0.5 * bh)
+        middle = y + bh / 2.0 - (own.min() + own.max()) / 2.0
+        out.append([x, middle - tall / 2.0, bw, tall])
+    return np.take_along_axis(gray, rows, axis=0), out
+
+
 def _ruled_lines(gray, lines):
     """Each line's zone bands measured against the page's printed
     ruling, or None when the page is not ruled (RULED_SHARE)."""
@@ -367,11 +434,17 @@ def _ruled_lines(gray, lines):
         return None
     x0 = max(0, int(min(float(b[0]) for b in boxes)))
     x1 = min(gray.shape[1], int(max(float(b[0]) + float(b[2]) for b in boxes)))
+    gray, boxes = _levelled_page(gray, boxes)
     rules, mask = find_ruling(gray, x0, x1)
     if len(rules) < 2:
         return None
     per_line = [ruled_zone_bands(gray, b, rules, mask) for b in boxes]
-    per_line = [z for z in per_line if z is not None]
+    middles = sorted(float(b[1]) + float(b[3]) / 2.0 for b in boxes)
+    tall = _median([float(b[3]) for b in boxes])
+    # Boxes side by side are one written line.
+    steps = [s for s in np.diff(middles) if s >= 0.5 * tall]
+    most = RULED_BAND_MAX * _median(steps) if steps else np.inf
+    per_line = [z for z in per_line if z is not None and z["h_m"] <= most]
     if len(per_line) < max(2, RULED_SHARE * len(boxes)):
         return None
     return per_line
@@ -388,11 +461,12 @@ def _cv(vals):
     return float(arr.std() / arr.mean())
 
 
-def analyze_zones(gray, lines):
+def analyze_zones(gray, lines, clean=None):
     """Aggregate the three-zone rule over a page.
 
     gray: uint8 grayscale page. lines: OCR line dicts with 'box' and
-    'text'. Returns a dict; available=False (with a reason) when the
+    'text'. clean: the page without its printed lines (page_rules), for
+    the bands taken from the ink; gray when not given. Returns a dict; available=False (with a reason) when the
     page cannot support the measurement, so callers can fall back to
     the proxy honestly."""
     text = " ".join(str(l.get("text", "") or "") for l in lines)
@@ -415,7 +489,11 @@ def analyze_zones(gray, lines):
             b = l.get("box")
             if not b:
                 continue
-            z = line_zone_bands(gray, b)
+            z = line_zone_bands(
+                gray if clean is None else clean,
+                l,
+                [o for o in lines if o is not l and o.get("box")],
+            )
             if z is not None:
                 per_line.append(z)
     if len(per_line) < 2:

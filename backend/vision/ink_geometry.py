@@ -7,6 +7,8 @@ handwriting PP-OCRv5's detector found 7 of 80 written lines
 (docs/18-benchmark.md), so nothing was measured that a parent could
 trust. The geometry of the writing does not need the words read:
 
+0. Printed rules are painted out first (page_rules.py): one joins every
+   letter standing on it into a blob as wide as the page.
 1. Rows (find_rows). The page's letter-sized ink blobs, counted row by
    row, give the row middles; every blob, small strokes included, goes
    to the nearest middle. A line sinking across the page stays one row,
@@ -41,11 +43,16 @@ except ImportError:  # pragma: no cover - cv2 ships in core
     cv2 = None
 
 from vision import computer_vision
+from vision import letter_geometry
+from vision import page_rules
 from reading import detector
 from vision.letter_geometry import _theil_sen
 
 ROW_MIN_WIDTH = 0.15  # of the page width
 ROW_SPACING = 0.7  # line heights between two row middles, at least
+# Ink above the first row or below the last joins it from no further than
+# the rows are apart; on a page of one row, than this many line heights.
+EDGE_REACH = 1.5
 WORD_GAP_SPLIT = 1.4  # the step between the two groups of gaps
 MIN_WORD_SHARE = 0.1
 MAX_WORD_SHARE = 0.6
@@ -116,6 +123,7 @@ def _page_ink(arr):
     mean the same blobs in both."""
     if cv2 is None:
         return None
+    arr = page_rules.without(arr)
     line_h = _line_height(arr)
     if not line_h or line_h < 8:
         return None
@@ -135,6 +143,8 @@ def find_rows(arr):
     nearest its own: a line sinking across the page stays one row as
     long as it drops less than half the space between rows, and a
     consonant written below the line (a vattu) stays with its letter.
+    Ink further above the first row or below the last than the rows are
+    apart (a page number, a mark at the foot) belongs to neither.
     Each row's outline is the smallest rotated rectangle around its ink.
     """
     page = _page_ink(arr)
@@ -159,9 +169,15 @@ def find_rows(arr):
     peaks = _peaks(profile, int(round(ROW_SPACING * line_h)))
     if not peaks:
         return []
+    # Between two rows a blob is within half their distance of one of them;
+    # only above the first and below the last can it be further than that.
+    apart = np.diff(peaks) if len(peaks) > 1 else [EDGE_REACH * line_h]
+    reach = max(line_h, float(np.median(apart)))
     groups = {p: [] for p in peaks}
     for i in blobs:
         cy = stats[i, cv2.CC_STAT_TOP] + stats[i, cv2.CC_STAT_HEIGHT] / 2.0
+        if not peaks[0] - reach <= cy <= peaks[-1] + reach:
+            continue
         groups[min(peaks, key=lambda p, cy=cy: abs(p - cy))].append(i)
     out = []
     for peak in peaks:
@@ -281,6 +297,9 @@ def measure_row(page, row):
         "angle": abs(math.degrees(math.atan(slope))),
         "signed_angle": math.degrees(math.atan(slope)),
         "letter_height": letter_h,
+        "wave": letter_geometry.wander(
+            [(y - (slope * x + icpt)) / letter_h for x, y in zip(xs, ys)]
+        ),
         "letters": [
             {
                 "x": float(stats[i, 0] + stats[i, 2] / 2.0),
@@ -423,6 +442,7 @@ def page_features(arr, rows):
     bodies = [h for g in geo if g for h in letter_groups(g)]
     angles = [g["angle"] for g in geo if g]
     signed = [g["signed_angle"] for g in geo if g]
+    waves = [g["wave"] for g in geo if g and g["wave"] is not None]
     gaps = [gp["gap"] for g in geo if g for gp in g["gaps"]]
     words = sum(len(g["words"]) for g in geo if g) if all(known) else 0
     return {
@@ -431,6 +451,7 @@ def page_features(arr, rows):
         "bodies": bodies,
         "angles": angles,
         "signed": signed,
+        "wave": max(waves) if waves else None,
         "gaps": gaps if all(known) else [],
     }
 
