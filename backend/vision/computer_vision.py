@@ -533,7 +533,8 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
     # one. A long level line must never displace a shorter tilted line
     # merely because its crop is wider. Only the lines the score counts: a
     # short outline is left out.
-    camera = marked_places.camera_deg(accepted)
+    paper_deg = page_rules.tilt(arr)
+    camera = marked_places.camera_deg(accepted, paper_deg)
     angled = [
         (item, abs(angle - camera)) for item, angle in line_angles(accepted)
     ]
@@ -611,7 +612,9 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
         "measurement",
     )
 
-    places = marked_places.free_skill_places(page, accepted, geo)
+    places = marked_places.free_skill_places(
+        page, accepted, geo, paper_deg
+    )
     # The gaps the scorer counts are inside lines (scoring.py), so the
     # crop is the line holding the gap that stands out most.
     ink_gaps = [p for p in places.get("8", []) if p["role"] == "look"]
@@ -1197,7 +1200,10 @@ def vl_analyze(
     from vision import marked_places  # pylint: disable=import-outside-toplevel
 
     measurements = marked_places.page_measurements(
-        page, _accepted_lines(arr, regions, lines), read_letters=read_letters
+        page,
+        _accepted_lines(arr, regions, lines),
+        read_letters=read_letters,
+        paper_deg=page_rules.tilt(arr),
     )
     return {
         "measurements": measurements,

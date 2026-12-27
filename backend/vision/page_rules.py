@@ -66,6 +66,7 @@ MAX_ANGLE = 6.0  # degrees either way
 ANGLE_STEP = 0.25
 SAME_PAPER = 1.5  # degrees: a page's rules run nearly the same way
 MAX_LINES = 80
+TILT_RULES = 3  # printed lines that must agree before they give the tilt
 REMEMBERED = 4  # pictures and levels, a thread
 PEN_DARKER = 0.25  # than the rule, as a share of the rule's own contrast
 ON_CURVE = 2.5  # pixels from the curve, still the rule
@@ -321,30 +322,61 @@ def find(gray, levels=RULE_DARK):
     """The page's printed rules as a mask of the pixels to paint, or
     None. Faint rules are looked for only when no darker one is found:
     at that depth the paper's own grain breaks rules up."""
-    if cv2 is None or min(gray.shape[:2]) < 40:
+    return _found(gray, levels)[0]
+
+
+def tilt(arr):
+    """How far the page is turned in the photo, in degrees (positive sinks
+    to the right), told by its printed rules, or None when fewer than
+    TILT_RULES of them agree. The writing has no part in it, so lines of
+    writing that all sink are not taken for a turned photo (web#478)."""
+    if cv2 is None:
         return None
+    return _found(cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY), RULE_DARK)[1]
+
+
+def _found(gray, levels):
+    """(mask, degrees) for find and tilt, (None, None) without rules."""
+    if cv2 is None or min(gray.shape[:2]) < 40:
+        return None, None
     for least in levels:
-        mask = _once(gray, least)
+        mask, degrees = _once(gray, least)
         if mask is not None:
-            return mask
-    return None
+            return mask, degrees
+    return None, None
+
+
+def _angle(rules):
+    """The middle angle of the rules (_seen, _notebook), in degrees, or
+    None when too few run the same way."""
+    angles = np.array(
+        [
+            np.degrees(np.arctan(_fit(cols, rows, 1)[0]))
+            for cols, rows, _shown, _there in rules
+        ]
+    )
+    if angles.size < TILT_RULES:
+        return None
+    middle = float(np.median(angles))
+    near = angles[np.abs(angles - middle) <= SAME_PAPER]
+    return float(np.median(near)) if near.size >= TILT_RULES else None
 
 
 def _once(gray, least):
     """_find, remembered for the last few pictures: the steps of a scan
     each ask about the same page. Kept by the picture's own bytes, so the
-    answer is the one a new search gives. Only the mask is kept, in this
-    thread's memory."""
+    answer is the one a new search gives. Only the mask and the angle are
+    kept, in this thread's memory."""
     dots = np.ascontiguousarray(gray)
     key = (hashlib.sha256(dots).digest(), gray.shape, least)
     known = _LAST.__dict__.setdefault("masks", {})
     if key not in known:
-        mask = _find(gray, least)
+        mask, degrees = _find(gray, least)
         if mask is not None:
             mask.setflags(write=False)
         while len(known) >= REMEMBERED:
             del known[next(iter(known))]
-        known[key] = mask
+        known[key] = (mask, degrees)
     return known[key]
 
 
@@ -535,8 +567,8 @@ def _between(rules, thin, clear):
 
 
 def _find(gray, least):
-    """find, for rules at least so many grey levels darker than the
-    paper."""
+    """(mask, degrees): find and tilt, for rules at least so many grey
+    levels darker than the paper."""
     _level, clear, dark = _paper(gray, least)
     thin = dark & clear
     dots = thin.astype(np.uint8)
@@ -548,8 +580,9 @@ def _find(gray, least):
     rules = [r for r in solid if r] + _dashed([r for r in broken if r])
     mask = np.zeros(gray.shape[:2], bool)
     _paint(mask, gray, least, rules)
-    _paint_thick(mask, gray, least, _notebook(gray, least))
-    return mask if mask.any() else None
+    thick = _notebook(gray, least)
+    _paint_thick(mask, gray, least, thick)
+    return (mask, _angle(rules + thick)) if mask.any() else (None, None)
 
 
 def _rows(curve, offset, h):

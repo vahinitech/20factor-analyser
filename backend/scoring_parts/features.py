@@ -116,12 +116,17 @@ def _letter_spacing(words):
 TILT_FREE = 1.0
 
 
-def _camera_tilt(tilt_deg):
-    """The part of the page's tilt that is the camera's, in degrees."""
+def _camera_tilt(tilt_deg, paper_deg=None):
+    """The part of the page's tilt that is the camera's, in degrees.
+    paper_deg: the angle of the page's printed rules (page_rules.tilt),
+    which is the camera's alone. Without rules it is told from the writing,
+    where lines that all sink look the same as a turned photo."""
+    if paper_deg is not None:
+        return paper_deg
     return math.copysign(max(0.0, abs(tilt_deg) - TILT_FREE), tilt_deg)
 
 
-def _extract_features(arr: np.ndarray, lines, layout):
+def _extract_features(arr: np.ndarray, lines, layout, paper_deg=None):
     h, w = arr.shape[:2]
     boxes = [l.get("box") or [0, 0, 0, 0] for l in lines]
     widths = [float(max(1.0, b[2])) for b in boxes]
@@ -156,8 +161,9 @@ def _extract_features(arr: np.ndarray, lines, layout):
     # Line angles are measured against the page, not the photo's edges:
     # a phone turned 3 degrees cost level writing a median 11.5 points of
     # 100 (#304). camera_deg is the page's tilt (its lines' median angle,
-    # as Margin Discipline uses) beyond TILT_FREE.
-    camera_deg = _camera_tilt(tilt_deg)
+    # as Margin Discipline uses) beyond TILT_FREE, or its printed rules'
+    # angle where it has them (web#478).
+    camera_deg = _camera_tilt(tilt_deg, paper_deg)
     # Lines whose outline gives no angle (none drawn, or one too short to
     # say how the line runs: geometry.line_angles) are skipped entirely,
     # not given a fake 0.0, so they don't silently pull line_slope_abs
@@ -286,11 +292,12 @@ def _extract_features(arr: np.ndarray, lines, layout):
         ),
     }
     if lines and all(l.get("ink_row") for l in lines):
-        fx.update(_ink_features(arr, lines))
+        fx.update(_ink_features(arr, lines, paper_deg))
+    fx["paper_deg"] = paper_deg
     return fx
 
 
-def _ink_features(arr, lines):
+def _ink_features(arr, lines, paper_deg=None):
     """Size, line angle and word gaps for rows found from the ink
     (ink_geometry.py): the reader drew no box, so angles come from each
     row's fitted baseline and sizes from its letters."""
@@ -298,7 +305,8 @@ def _ink_features(arr, lines):
     spread, odd = _word_spacing(ink["gaps"])
     # Against the page's tilt, as for the reader's lines.
     tilt = _camera_tilt(
-        float(np.median(ink["signed"])) if ink["signed"] else 0.0
+        float(np.median(ink["signed"])) if ink["signed"] else 0.0,
+        paper_deg,
     )
     angles = [abs(a - tilt) for a in ink["signed"]] or ink["angles"]
     out = {

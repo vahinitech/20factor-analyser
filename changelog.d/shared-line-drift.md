@@ -1,0 +1,1 @@
+- On a page with printed lines, writing that sinks or climbs on every line now lowers Baseline Alignment, and the drift note measures the same thing. The camera's tilt is told from the printed lines, not from the writing. Plain paper is scored as before.
