@@ -381,10 +381,17 @@ def _stroke_features(geo, texts):
     ]
     expected = sum(e for e, _c in loops)
     closed = sum(c for _e, c in loops)
-    gaps = [x for g in lines for x in g["letter_gaps"]]
-    spread, odd, spaced_off = _letter_spacing(
-        [wd["letter_gaps"] for g in lines for wd in g["words"]]
-    )
+    # A number is not letters: "1. I" at the start of a numbered line is
+    # read as one word, and the space after its dot was counted as a gap
+    # between two letters (#418).
+    spaced = [
+        wd["letter_gaps"]
+        for g in lines
+        for wd in g["words"]
+        if not wd.get("digits")
+    ]
+    gaps = [x for wd in spaced for x in wd]
+    spread, odd, spaced_off = _letter_spacing(spaced)
     waves = [g["wave"] for g in lines if g.get("wave") is not None]
     offs = [abs(wd["off"]) for g in lines for wd in g["words"]]
     slants = [
