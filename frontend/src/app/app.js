@@ -585,16 +585,16 @@ function setupPassages(){
    VahiniProgress (src/report/progress.js). A visitor who gives no name has
    one anonymous history. "Try a sample" runs are neither compared nor
    saved: they are not the visitor's handwriting. */
-function loadHistory(name, overall, results){
+function loadHistory(name, overall, results, analysis){
   if (window.VAHINI_SAMPLE_RUN || !window.VahiniProgress) return null;
-  return VahiniProgress.previous(name, overall, results);
+  return VahiniProgress.previous(name, overall, results, analysis);
 }
 /* Saves the check with the exercise and tip ids its report printed (so the
    next report moves on), then shows "Your progress" under the report. */
-function saveHistory(name, overall, sections, results, rendered){
+function saveHistory(name, overall, sections, results, rendered, analysis){
   const old = document.getElementById('progress-panel'); if (old) old.remove();
   if (window.VAHINI_SAMPLE_RUN || !window.VahiniProgress) return;
-  const saved = VahiniProgress.save(VahiniProgress.entryFrom(name, overall, sections, results, rendered && rendered.practice));
+  const saved = VahiniProgress.save(VahiniProgress.entryFrom(name, overall, sections, results, rendered && rendered.practice, analysis));
   VahiniProgress.mount($('#report-host'), { name, current: saved });
 }
 
@@ -1110,9 +1110,9 @@ async function runPipeline(){
   const pipeline = { nLines:counts.nLines, nWords:counts.nWords, nChars:counts.nChars, ocrEngine:'server', vl:vlResult, timing: pyTiming };
   const crops = serverFactorCrops(vlResult);
   const overall = analysis.overallMeasured!=null?analysis.overallMeasured:analysis.overall;
-  const history = loadHistory(state.intake.writerName, overall, analysis.results);
+  const history = loadHistory(state.intake.writerName, overall, analysis.results, analysis);
   const rendered = VahiniReport.render($('#report-host'), { intake:state.intake, analysis, expectedText:state.expected, recognizedText, ocrEngine:'server', detURL, pipeline, crops, measurements:(vlResult&&vlResult.measurements)||{}, language:pyReport.language||null, letterFindings:null, history });
-  saveHistory(state.intake.writerName, overall, analysis.sections, analysis.results, rendered);
+  saveHistory(state.intake.writerName, overall, analysis.sections, analysis.results, rendered, analysis);
   // The shared PDF carries this check's receipt and the page photo for the
   // Pro comparison (report-share.js); a sample run is not the visitor's page.
   if (window.VahiniReportShare) VahiniReportShare.setCheck(window.VAHINI_SAMPLE_RUN ? null : { receipt: pyReport.receipt, image: img });
@@ -1476,11 +1476,11 @@ async function finishIMU(){
     crops: serverFactorCrops(vlResult),
     measurements: vlResult.measurements || {},
     letterFindings: null,
-    history: loadHistory(state.intake.writerName, analysis.overall, analysis.results),
+    history: loadHistory(state.intake.writerName, analysis.overall, analysis.results, analysis),
     pipeline: { nLines:counts.nLines, nWords:counts.nWords, nChars:counts.nChars, ocrEngine:'imu', mode:'imu', vl:vlResult, timing: pyReport._timing||null },
     imu: summary,
   });
-  saveHistory(state.intake.writerName, analysis.overall, analysis.sections, analysis.results, rendered);
+  saveHistory(state.intake.writerName, analysis.overall, analysis.sections, analysis.results, rendered, analysis);
   const ns = $('#next-steps'); if (ns) ns.hidden = true;
   go('report');
 }

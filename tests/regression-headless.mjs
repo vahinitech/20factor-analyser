@@ -141,7 +141,7 @@ async function runHeadlessChecks() {
       const host = document.createElement('div');
       document.body.append(host);
       VahiniReport.render(host, { analysis, intake: {}, crops: {}, detURL: null, history: {
-        date: '2026-09-30', overall: (analysis.overallMeasured ?? analysis.overall) - 4,
+        date: '2026-09-30', comparable: true, overall: (analysis.overallMeasured ?? analysis.overall) - 4,
         factors: [{ n: 5, score: score(5) - 0.8 }, { n: 8, score: score(8) - 0.4 }, { n: 7, score: score(7) - 0.1 }] } });
       const out = {
         badges: [...host.querySelectorAll('.sn-chip')].filter(c => c.querySelector('.sn-up')).map(c => c.dataset.factor).sort(),
@@ -180,7 +180,7 @@ async function runHeadlessChecks() {
       {ok:freeReport.practiceFactors.includes(freeReport.start) && freeReport.look.every(l=>freeReport.practiceFactors.includes(l.f)), name:'Free report pairs each skill to grow with practice space', detail:JSON.stringify({start:freeReport.start,practice:freeReport.practiceFactors})},
       {ok:/Pro checks 15 more skills/.test(freeReport.pro) && !/₹|price/i.test(freeReport.pro), name:'Free report explains what Pro adds, with no price'},
       {ok:sheets.cards>0 && sheets.linked===sheets.cards, name:'Each practice card links its skill worksheet', detail:JSON.stringify(sheets)},
-      {ok:JSON.stringify(better.badges)==='["5","8"]' && /2 skills got better/.test(better.text), name:'Skills that rose by 0.3 or more get an up arrow', detail:JSON.stringify(better)}
+      {ok:JSON.stringify(better.badges)==='["5","8"]' && /2 skills look stronger on this page/.test(better.text), name:'Skills that rose by 0.3 or more get an up arrow', detail:JSON.stringify(better)}
     );
     result.total=result.results.length;
     result.passed=result.results.filter(r=>r.ok).length;
