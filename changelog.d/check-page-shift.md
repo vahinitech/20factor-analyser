@@ -1,0 +1,1 @@
+- Check page: the page no longer jumps while it loads on a phone. The menu bar's height is kept free until it arrives, and "Who is checking?" keeps the same rows when the web font loads.

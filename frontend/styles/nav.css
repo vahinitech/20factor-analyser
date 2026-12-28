@@ -22,6 +22,10 @@
 }
 
 /* nav shell */
+/* The bar arrives with site.js, after the first paint: keep its height free
+   so the page does not move down when it comes. Without scripts no bar
+   comes, so no gap is left. */
+@media (scripting:enabled){ #site-nav:empty{height:calc(var(--nv-h) + 1px);} }
 #site-nav .nav{position:sticky; top:0; z-index:120; background:rgba(238,238,238,.88);
   backdrop-filter:saturate(140%) blur(12px); -webkit-backdrop-filter:saturate(140%) blur(12px);
   border-bottom:1px solid transparent; transition:border-color .3s, background .3s; font-family:var(--nv-sans);}
