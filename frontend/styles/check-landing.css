@@ -113,11 +113,14 @@
 .who-bar.is-missing { border-color:var(--v-accent); box-shadow:0 0 0 2px var(--v-accent-soft); }
 @media (max-width:720px) {
   .who-bar { gap:6px 10px; margin-top:10px; padding:8px 10px; }
-  .who-pick { gap:6px; }
-  .who-pick legend { font-size:14px; margin-right:2px; }
-  .who-opt { padding:4px 9px; gap:4px; font-size:14px; }
-  .who-lang { margin-left:0; font-size:14px; }
-  .who-lang select { padding:4px 8px; }
+  /* The question on its own row and the four answers two by two: rows that
+     depend on how wide the words are wrap again when the web font loads,
+     and push the upload box down under a thumb. */
+  .who-pick { display:grid; grid-template-columns:auto 1fr; gap:6px; flex-basis:100%; }
+  .who-pick legend { float:left; grid-column:1 / -1; margin-right:0; font-size:14px; line-height:20px; }
+  .who-opt { padding:4px 9px; gap:4px; font-size:14px; line-height:20px; }
+  .who-lang { margin-left:0; font-size:14px; line-height:20px; }
+  .who-lang select { height:30px; padding:4px 8px; }
 }
 /* What's new: one line under the heading, the full list on a tap. */
 .whats-new { margin-top:12px; }

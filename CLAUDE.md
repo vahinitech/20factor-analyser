@@ -204,7 +204,8 @@ For report/API changes, read [docs/12-report-rules.md](docs/12-report-rules.md) 
   `pylint --fail-under=9.0` on the ci.yml lists, the generated-file checks
   (`compact_reports.py --check`, `practice_map.py --check`,
   `generate_schemas.py --check`, `registry.py --check`, `letter_styles.py --check`,
-  `gen_letter_styles.py --check`, `rank_stages.py --check`,
+  `gen_letter_styles.py --check`, `cut_report_fonts.py --check`,
+  `rank_stages.py --check`,
   `check_tests_run.py --check`, `update_sbom.py --check`),
   `python -m unittest discover -v -s backend/tests -t .`, the benchmarks
   `python scripts/score_closure.py changed origin/main` names, the frontend
