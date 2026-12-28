@@ -85,6 +85,7 @@ THICK_MORE = 2  # pixels taller than the rule nearby: still the rule
 FOOT_WIDE = 0.5
 FOOT_TALL = 0.8
 FOOT_UNDER = 0.9  # of the foot's columns have the letter's top above
+FOOT_KEPT = 2  # rows of the rule left as the foot of a letter on it
 THICK_EVEN = 0.25  # how far a distance may be from the ones beside it
 FOLLOW_BACK = 60  # columns the next step is told from
 FOLLOW_STEP = 3  # columns
@@ -584,10 +585,12 @@ def _paint(mask, gray, least, rules):
             mask[rows[paint], cols[paint]] = True
 
 
-def _feet(dark, cols, curve, bare, thick, far):
+def _feet(dark, cols, curve, bare, thick, far, past):
     """The bare columns that are the foot of a round letter standing on the
     rule: a short stretch with the letter's sides left and right of it and
-    its top above. far: the distance between two rules."""
+    its top above. past: the columns whose ink goes on below the rule. With
+    such sides the stretch is the inside of a tail's loop, not a foot.
+    far: the distance between two rules."""
     h = dark.shape[0]
     out = np.zeros(cols.size, bool)
     low, high = int(thick / 2 + 4), int(FOOT_TALL * far)
@@ -599,7 +602,8 @@ def _feet(dark, cols, curve, bare, thick, far):
     edges = np.flatnonzero(np.diff(np.r_[0, bare.astype(np.int8), 0]))
     for start, end in zip(edges[::2], edges[1::2]):
         inside = 0 < start and end < cols.size
-        if inside and end - start <= FOOT_WIDE * far:
+        sides = np.r_[past[max(0, start - 2) : start], past[end : end + 2]]
+        if inside and end - start <= FOOT_WIDE * far and sides.sum() < 2:
             out[start:end] = above[start:end].mean() >= FOOT_UNDER
     return out
 
@@ -608,8 +612,10 @@ def _paint_thick(mask, gray, least, rules):
     """_paint for a notebook's thick rules, which may be darker than a
     ballpoint, so colour does not tell the two apart: height does. In a
     column where the dark band around the rule is no taller than the rule
-    is nearby, the band is the rule. Where a letter stands on it or crosses
-    it, the band is taller and the column is kept."""
+    is nearby, the band is the rule. Where a letter crosses it, the column
+    is kept. Where a letter stands on it, only the rule's first FOOT_KEPT
+    rows are: kept whole, the rule left a bar under the letters that joined
+    neighbours and drew the baseline down to its lower edge (#418)."""
     h = gray.shape[0]
     _level, _clear, dark = _paper(gray, least, THICK)
     reach = 2 * THICK
@@ -624,17 +630,27 @@ def _paint_thick(mask, gray, least, rules):
         up = np.cumprod(around[: reach - 1][::-1], axis=0).sum(axis=0)
         down = np.cumprod(around[reach + 2 :], axis=0).sum(axis=0)
         tall = up + down
-        usual = float(np.median(tall[there]))
         for start in range(0, cols.size, THICK_PART):
             part = slice(start, start + THICK_PART)
             shows = there[part]
-            here = usual
-            if shows.sum() >= THICK_PART // 6:
-                here = float(np.median(tall[part][shows]))
+            seen = shows.sum() >= THICK_PART // 6
+            nearby = (part, shows) if seen else (slice(None), there)
+            here, over, under = (
+                float(np.median(rows[nearby[0]][nearby[1]]))
+                for rows in (tall, up, down)
+            )
             bare = middle[part] & (tall[part] <= here + THICK_MORE)
-            bare &= ~_feet(dark, cols[part], curve[part], bare, here, far)
+            past = down[part] > under + THICK_MORE
+            foot = _feet(dark, cols[part], curve[part], bare, here, far, past)
+            # A letter's flat bottom that runs into the rule makes the band
+            # a little taller, upwards only.
+            foot |= (tall[part] > here) & (up[part] > over)
+            bare &= ~foot
+            stands = middle[part] & ~bare & ~past
             for d in range(-reach, reach + 1):
-                inside = bare & (d >= -up[part] - 2) & (d <= down[part] + 2)
+                inside = bare & (d >= -up[part] - 2)
+                inside |= stands & (d >= FOOT_KEPT - 1 - over)
+                inside &= d <= down[part] + 2
                 rows = _rows(curve[part], d, h)
                 mask[rows[inside], cols[part][inside]] = True
 

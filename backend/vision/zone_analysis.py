@@ -232,6 +232,11 @@ RULED_SHARE = 0.5
 # the paper has one rule per line, an ordinary notebook, and the "band" is
 # the whole line: the page is measured from its ink (web#483).
 RULED_BAND_MAX = 0.6
+# Someone who writes on every second line of an ordinary notebook passes the
+# check above: the space between two rules is then half of the way. But the
+# small letters fill a band printed for them, and reach less than this share
+# of a notebook's line (#418: such pages scored 0 for tidy letters).
+RULED_BAND_FILL = 0.6
 
 
 def find_ruling(gray, x0, x1):
@@ -426,6 +431,16 @@ def _levelled_page(gray, boxes):
     return np.take_along_axis(gray, rows, axis=0), out
 
 
+def _ink_bands(gray, lines):
+    """Each measurable line's zone bands taken from its own ink."""
+    boxed = [l for l in lines if l.get("box")]
+    bands = [
+        line_zone_bands(gray, l, [o for o in boxed if o is not l])
+        for l in boxed
+    ]
+    return [z for z in bands if z is not None]
+
+
 def _ruled_lines(gray, lines):
     """Each line's zone bands measured against the page's printed
     ruling, or None when the page is not ruled (RULED_SHARE)."""
@@ -482,20 +497,16 @@ def analyze_zones(gray, lines, clean=None):
     # On ruled paper the bands come from the printed lines; otherwise
     # from each line's own ink, as before.
     per_line = _ruled_lines(gray, lines)
+    by_ink = _ink_bands(gray if clean is None else clean, lines)
+    if per_line is not None and by_ink:
+        small, band = (
+            _median([z["h_m"] for z in rows]) for rows in (by_ink, per_line)
+        )
+        if small < RULED_BAND_FILL * band:
+            per_line = None
     ruled = per_line is not None
     if not ruled:
-        per_line = []
-        for l in lines:
-            b = l.get("box")
-            if not b:
-                continue
-            z = line_zone_bands(
-                gray if clean is None else clean,
-                l,
-                [o for o in lines if o is not l and o.get("box")],
-            )
-            if z is not None:
-                per_line.append(z)
+        per_line = by_ink
     if len(per_line) < 2:
         return {
             "available": False,

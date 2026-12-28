@@ -1,0 +1,2 @@
+- Ruled notebooks: Ascender/Descender Control is no longer 0 for tidy writing on every second line. The space between two lines was taken for the height of the small letters (#418).
+- Ruled notebooks: where letters stand on a thick printed line, the line is now taken out from under them. The bars left there pulled the baseline down and joined letters, so level writing lost up to 5 points in Baseline Alignment (#418).

@@ -21,7 +21,11 @@ sys.path[:0] = [os.path.join(ROOT, "scripts"), os.path.join(ROOT, "backend")]
 
 import benchmark  # noqa: E402
 import scoring  # noqa: E402
-from vision import computer_vision, page_rules  # noqa: E402
+from vision import (  # noqa: E402
+    computer_vision,
+    letter_geometry,
+    page_rules,
+)
 from vision.geometry import line_band  # noqa: E402
 
 try:
@@ -42,12 +46,22 @@ def ballpoint(arr):
     ).astype(np.uint8)
 
 
-def notebook(arr, lines):
+def baselines(arr, lines):
+    """Where each row of letters stands in the middle of the page."""
+    mid = arr.shape[1] / 2.0
+    rows = [g for g in letter_geometry.measure_page(arr, lines) if g]
+    return sorted(
+        float(np.interp(mid, *zip(*g["baseline"]))) + 3 for g in rows
+    )
+
+
+def notebook(arr, lines, feet=None, thick=THICK):
     """The page with dark, thick, bowed rules, one under each row and more
-    above and below the writing."""
+    above and below the writing. feet: the rules' rows, when not a little
+    under the letters."""
     height, width = arr.shape[:2]
     mid = width / 2.0
-    feet = sorted(
+    feet = feet or sorted(
         top + 0.76 * (bottom - top)
         for top, bottom in (line_band(l, mid) for l in lines)
     )
@@ -58,7 +72,7 @@ def notebook(arr, lines):
     for k in range(-height // int(step), 2 * height // int(step)):
         rows = feet[0] + k * step + bow
         path = np.stack([cols, rows], axis=1).round().astype(np.int32)
-        cv2.polylines(mask, [path], False, 255, THICK, cv2.LINE_AA)
+        cv2.polylines(mask, [path], False, 255, thick, cv2.LINE_AA)
     share = (cv2.GaussianBlur(mask, (3, 3), 0) / 255.0)[..., None]
     dark = np.minimum(arr.astype(float), 70.0)
     return np.rint(arr * (1 - share) + dark * share).astype(np.uint8)
@@ -94,6 +108,21 @@ class TestNotebookPhoto(unittest.TestCase):
                 ]
                 self.assertEqual(left_out[0], left_out[1])
                 self.assertLessEqual(abs(one["overall"] - two["overall"]), 10)
+
+    def test_letters_standing_on_the_rule_keep_their_baseline(self):
+        # Writers rest their letters on the rule (#418). A bar of it left
+        # under some letters pulled the baseline down there: level writing
+        # lost up to 5 points of Baseline Alignment.
+        def level(result):
+            return next(f for f in result["results"] if f["n"] == 7)["score"]
+
+        for page, (plain, _ruled, lines) in self.pages.items():
+            before = level(self.result(plain, lines))
+            for thick in (6, 9):
+                with self.subTest(page=page, thick=thick):
+                    on = notebook(plain, lines, baselines(plain, lines), thick)
+                    after = level(self.result(on, lines))
+                    self.assertLessEqual(abs(before - after), 1.0)
 
     def test_the_rules_are_taken_out_and_the_pen_stays(self):
         for page, (plain, ruled, _lines) in self.pages.items():

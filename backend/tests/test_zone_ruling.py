@@ -19,6 +19,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
+from vision import page_rules  # noqa: E402
 from vision import zone_analysis as za  # noqa: E402
 
 
@@ -171,6 +172,32 @@ class RuledBandTests(unittest.TestCase):
         ]
         z = za.analyze_zones(page, lines)
         self.assertNotIn("ruled", z)
+
+    def test_writing_on_every_second_line_is_not_a_band(self):
+        # Single ruling, with a line left free between two written ones
+        # (#418). The space between two rules is not the small letters'
+        # band: read as one, tidy letters reached nowhere and scored 0.
+        page = np.full((420, 360), PAPER, dtype=np.uint8)
+        for y in range(20, 420, 50):
+            _rule(page, y)
+        for base in (120, 220, 320):
+            for col in range(30, 330):
+                if (col // 3) % 2 == 0:
+                    page[base - 20 : base, col] = INK
+            for col in range(36, 330, 24):
+                page[base - 40 : base, col : col + 2] = INK
+            for col in range(48, 330, 48):
+                page[base - 20 : base + 20, col : col + 2] = INK
+        lines = [
+            {"box": [30, b - 42, 300, 64], "text": "the dog likes big hills"}
+            for b in (120, 220, 320)
+        ]
+        # The rules alone do look like a band: the letters say otherwise.
+        self.assertIsNotNone(za._ruled_lines(page, lines))
+        clean = page_rules.without(np.dstack([page] * 3))[..., 0]
+        z = za.analyze_zones(page, lines, clean)
+        self.assertNotIn("ruled", z)
+        self.assertGreater(za.zone_score(z), 8.0)
 
     def test_a_line_off_the_ruling_is_left_to_the_ink(self):
         page, _lines = _page()
