@@ -349,7 +349,16 @@ class Ruling:
 
     def __init__(self, rules, wide):
         self._rules = rules
-        self._middle = wide / 2.0
+        self._wide = wide
+        # The rules that cross the page's middle, a row at every column.
+        every = np.arange(wide)
+        self._full = np.array(
+            [
+                np.interp(every, cols, rows)
+                for cols, rows in rules
+                if cols[0] <= wide / 2.0 <= cols[-1]
+            ]
+        )
         self._usual = float(np.median([_degrees(c, r) for c, r in rules]))
 
     def beside(self, box):
@@ -377,18 +386,14 @@ class Ruling:
         at the middle of the page, in pixels: the middle answer of the
         PAPER_RULES nearest rules. Two pieces of one written row, each
         moved up by its own drop, lie at one height on a bowed page."""
-        x, y, wide, tall = [float(v) for v in box[:4]]
-        near = []
-        for cols, rows in self._rules:
-            if not cols[0] <= self._middle <= cols[-1]:
-                continue
-            here, middle = np.interp(
-                [x + wide / 2.0, self._middle], cols, rows
-            )
-            near.append((abs(here - (y + tall / 2.0)), float(here - middle)))
-        if not near:
+        if not len(self._full):
             return 0.0
-        return float(np.median([d for _off, d in sorted(near)[:PAPER_RULES]]))
+        x, y, wide, tall = [float(v) for v in box[:4]]
+        col = min(self._wide - 1, max(0, int(round(x + wide / 2.0))))
+        here = self._full[:, col]
+        near = np.argsort(np.abs(here - (y + tall / 2.0)), kind="stable")
+        near = near[:PAPER_RULES]
+        return float(np.median(here[near] - self._full[near, self._wide // 2]))
 
 
 def _degrees(cols, rows):

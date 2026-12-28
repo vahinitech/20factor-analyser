@@ -20,6 +20,7 @@ from reading import classify  # noqa: E402
 from reading import detector  # noqa: E402
 from reading import line_recovery  # noqa: E402
 from reading import recognizer  # noqa: E402
+from vision import ink_geometry  # noqa: E402
 from vision import page_rules  # noqa: E402
 
 
@@ -253,6 +254,32 @@ class TestJoinPiecesOnACurvedPage(unittest.TestCase):
             self.assertEqual(joined["box"][0], 100)
             (x0, y0), (x1, y1) = joined["poly"][:2]
             self.assertLess((y1 - y0) / (x1 - x0), -self.CLIMB / 2)
+
+    def test_whole_climbing_lines_are_each_a_row_of_their_own(self):
+        # Their boxes are as tall as two rows and overlap, so the page was
+        # taken as read in pieces and measured with six rows as one.
+        climb = 0.14
+        cols = np.arange(0, 1500)
+        ruling = page_rules.Ruling(
+            [(cols, 400.0 + self.ROW * k - climb * cols) for k in range(9)],
+            1500,
+        )
+        lines = []
+        for row in range(1, 6):
+            left = 340.0 + self.ROW * row - climb * 100
+            right = left - climb * 1100
+            one = line("a whole row", [100, right, 1100, left - right + 55])
+            one["poly"] = [
+                [100, left],
+                [1200, right],
+                [1200, right + 55],
+                [100, left + 55],
+            ]
+            lines.append(one)
+        together, _h = ink_geometry._reader_groups(lines)
+        self.assertLess(len(together), 5)
+        apart, _h = ink_geometry._reader_groups(lines, 0.0, ruling)
+        self.assertEqual([len(g) for g in apart], [1] * 5)
 
     def test_a_line_with_nothing_to_join_is_returned_as_it_was(self):
         alone = self._piece("alone", 2, 200, 600)
