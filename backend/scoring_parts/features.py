@@ -121,7 +121,20 @@ def _camera_tilt(tilt_deg):
     return math.copysign(max(0.0, abs(tilt_deg) - TILT_FREE), tilt_deg)
 
 
-def _extract_features(arr: np.ndarray, lines, layout):
+def page_angles(angled, tilt_deg, paper=None):
+    """Each line's angle against the page, in degrees, positive sinking to
+    the right. angled: (box, angle in the photo) of each line. paper: the
+    page's printed rules (page_rules.ruling), and each line is measured
+    against those beside it. Without them the page's angle is told from the
+    writing (tilt_deg), where lines that all sink look the same as a turned
+    photo (web#478)."""
+    if paper is not None:
+        return [a - paper.beside(box) for box, a in angled]
+    camera = _camera_tilt(tilt_deg)
+    return [a - camera for _box, a in angled]
+
+
+def _extract_features(arr: np.ndarray, lines, layout, paper=None):
     h, w = arr.shape[:2]
     boxes = [l.get("box") or [0, 0, 0, 0] for l in lines]
     widths = [float(max(1.0, b[2])) for b in boxes]
@@ -155,15 +168,17 @@ def _extract_features(arr: np.ndarray, lines, layout):
 
     # Line angles are measured against the page, not the photo's edges:
     # a phone turned 3 degrees cost level writing a median 11.5 points of
-    # 100 (#304). camera_deg is the page's tilt (its lines' median angle,
-    # as Margin Discipline uses) beyond TILT_FREE.
-    camera_deg = _camera_tilt(tilt_deg)
+    # 100 (#304). The page is its printed rules where it has them
+    # (web#478), else its lines' median angle, as Margin Discipline uses,
+    # beyond TILT_FREE.
     # Lines whose outline gives no angle (none drawn, or one too short to
     # say how the line runs: geometry.line_angles) are skipped entirely,
     # not given a fake 0.0, so they don't silently pull line_slope_abs
     # toward "level" while being excluded from line_slope_signed_med.
-    signed_slopes = [a for _, a in line_angles(lines)]
-    slopes = [abs(a - camera_deg) for a in signed_slopes]
+    angled = [(l["box"], a) for l, a in line_angles(lines)]
+    signed_slopes = [a for _, a in angled]
+    against = page_angles(angled, tilt_deg, paper)
+    slopes = [abs(a) for a in against]
 
     rows = _group_lines_by_rows(lines)
     # Kalman-smoothed baseline per row (issue #31): every word informs
@@ -265,6 +280,13 @@ def _extract_features(arr: np.ndarray, lines, layout):
             if kf["rows_used"]
             else (float(np.median(signed_slopes)) if signed_slopes else 0.0)
         ),
+        # The same against the printed rules beside each line, or None on a
+        # page without them.
+        "line_drift_deg": (
+            float(np.median(against))
+            if paper is not None and against
+            else None
+        ),
         "baseline_wave_med": (
             float(np.median(kf["waviness"])) if kf["rows_used"] else None
         ),
@@ -286,26 +308,31 @@ def _extract_features(arr: np.ndarray, lines, layout):
         ),
     }
     if lines and all(l.get("ink_row") for l in lines):
-        fx.update(_ink_features(arr, lines))
+        fx.update(_ink_features(arr, lines, paper))
     return fx
 
 
-def _ink_features(arr, lines):
+def _ink_features(arr, lines, paper=None):
     """Size, line angle and word gaps for rows found from the ink
     (ink_geometry.py): the reader drew no box, so angles come from each
     row's fitted baseline and sizes from its letters."""
     ink = ink_geometry.page_features(arr, lines)
     spread, odd = _word_spacing(ink["gaps"])
-    # Against the page's tilt, as for the reader's lines.
-    tilt = _camera_tilt(
-        float(np.median(ink["signed"])) if ink["signed"] else 0.0
-    )
-    angles = [abs(a - tilt) for a in ink["signed"]] or ink["angles"]
+    # Against the page, as for the reader's lines.
+    boxes = [l["box"] for l, g in zip(lines, ink["geo"]) if g]
+    tilt = float(np.median(ink["signed"])) if ink["signed"] else 0.0
+    against = page_angles(list(zip(boxes, ink["signed"])), tilt, paper)
+    angles = [abs(a) for a in against] or ink["angles"]
     out = {
         "line_slope_abs": mean(angles),
         "line_slope_std": _std(angles),
         "line_slope_signed_med": (
             float(np.median(ink["signed"])) if ink["signed"] else 0.0
+        ),
+        "line_drift_deg": (
+            float(np.median(against))
+            if paper is not None and against
+            else None
         ),
         "baseline_rows_tracked": 0,
         "baseline_wave_med": None,

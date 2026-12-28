@@ -33,7 +33,7 @@ from languages import tags as lang_tags
 from reading import ocr_backends
 from reading import classify
 from reading import detector
-from vision import computer_vision
+from vision import computer_vision, page_rules
 from reading import layout_filter
 from reading import line_recovery
 from reading import escalation
@@ -392,7 +392,9 @@ def extract_hand_lines(
         if cleaned:
             hand_lines = cleaned
     with perf.stage("join", lines=len(hand_lines)):
-        hand_lines = detector.join_row_pieces(hand_lines)
+        hand_lines = detector.join_row_pieces(
+            hand_lines, page_rules.ruling(arr)
+        )
     if refine_backend in ladders.MODES:
         refine_handwriting_text(
             raw_bytes, arr, hand_lines, refine_backend, turn

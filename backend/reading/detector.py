@@ -410,6 +410,8 @@ def _join(pieces):
             "joined_pieces": len(pieces),
         }
     )
+    if "whole" in anchor:
+        line["whole"] = [one for p in pieces for one in p["whole"]]
     if any("text_as_read" in p for p in pieces):
         line["text_as_read"] = " ".join(
             str(p.get("text_as_read", p.get("text", "")) or "").strip()
@@ -418,7 +420,54 @@ def _join(pieces):
     return line
 
 
-def join_row_pieces(lines):
+def _straight(line, drop):
+    """A copy of a line moved up by drop (page_rules.Ruling.drop), which
+    remembers the line it is and how far it moved."""
+    x, y, w, h = [float(v) for v in line["box"][:4]]
+    out = dict(line, box=[x, y - drop, w, h], whole=[(line, drop)])
+    if line.get("poly"):
+        out["poly"] = [[p[0], p[1] - drop] for p in line["poly"]]
+    return out
+
+
+def _put_back(line):
+    """A line joined from _straight pieces, where its pieces are in the
+    photo. A piece on its own is the line it was."""
+    whole = line.pop("whole")
+    if len(whole) == 1:
+        return whole[0][0]
+    _x, top, _w, tall = [float(v) for v in line["box"][:4]]
+    points = []
+    for piece, drop in whole:
+        x, y, w, h = [float(v) for v in piece["box"][:4]]
+        poly = piece.get("poly") or []
+        if len(poly) < 3:
+            poly = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
+        # The height _join settled on, moved back down with this piece.
+        points.extend(
+            [float(px), min(top + tall, max(top, float(py) - drop)) + drop]
+            for px, py in poly
+        )
+    xs, ys = zip(*points)
+    line["poly"] = outline(points)
+    line["box"] = [min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)]
+    return line
+
+
+def join_row_pieces(lines, ruling=None):
+    """_joined, on a page with printed rules (page_rules.ruling) with each
+    piece moved to where it would lie on a flat page. On a notebook page
+    that bows, the right end of a row is as high as the left end of the row
+    above, and words from two rows were joined into one line (#417)."""
+    if ruling is None:
+        return _joined(lines)
+    out = [_straight(l, ruling.drop(l["box"])) for l in lines]
+    out = [_put_back(l) for l in _joined(out)]
+    out.sort(key=lambda l: (float(l["box"][1]), float(l["box"][0])))
+    return out
+
+
+def _joined(lines):
     """Join the pieces of each written line into one line (see
     ROW_OVERLAP), left to right; lines that need no join are returned
     unchanged, in reading order. Repeated on the joined lines until
