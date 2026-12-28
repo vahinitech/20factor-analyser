@@ -524,15 +524,17 @@ function render(host, data){
   const prev=history&&history.date?history:null;
   const prevScore=Object.fromEntries((prev&&Array.isArray(prev.factors)?prev.factors:[]).map(f=>[f.n,f.score]));
   const fmtDay=d=>{const day=new Date(d+'T00:00:00');return Number.isNaN(day.getTime())?d:day.toLocaleDateString(t.locale,{day:'numeric',month:'long'});};
-  // #82: a skill counts as better from +0.3. The same page sent as PNG and
-  // as JPEG moved factor scores by up to 0.2, so a smaller rise can be noise.
-  const BETTER_BY=0.3;
-  const gain=f=>Number.isFinite(prevScore[f.n])?f.score-prevScore[f.n]:null;
-  const improved=measured.filter(f=>gain(f)!==null&&gain(f)>=BETTER_BY-1e-9);
-  // Scores stay internal; the report says how many skills got better
+  // #82: a skill is named from +0.3. The same page sent as PNG and as JPEG
+  // moved factor scores by up to 0.2, so a smaller rise can be noise. Only
+  // when the two checks compare (#368), and as what the pages show, never as
+  // the writer getting better (#369): progress.js, comparability.
+  const HIGHER_BY=0.3;
+  const gain=f=>prev&&prev.comparable===true&&Number.isFinite(prevScore[f.n])?f.score-prevScore[f.n]:null;
+  const improved=measured.filter(f=>gain(f)!==null&&gain(f)>=HIGHER_BY-1e-9);
+  // Scores stay internal; the report says how many skills look stronger
   // (owner, 2026-10-23: no numbers on the report).
   const sinceLine=prev&&improved.length
-    ?`<p class="since-last">${esc(t('sn.since',{date:fmtDay(prev.date)}))} ${esc(t.n('sn.since.better',improved.length))}</p>`:'';
+    ?`<p class="since-last">${esc(t('sn.since',{date:fmtDay(prev.date)}))} ${esc(t.n('sn.since.stronger',improved.length))}</p>`:'';
   const wholePageCrop=c=>{const b=c&&c.bbox,s=c&&c.source_size;
     return Array.isArray(b)&&b.length===4&&Array.isArray(s)&&s.length===2&&b[2]*b[3]>0.8*s[0]*s[1];};
 
@@ -632,7 +634,7 @@ function render(host, data){
      measurement; scores outside its tier are named, not hidden. Estimates,
      blends and the pen skills are labelled as what they are. ------------ */
   const chipHTML=f=>{const band=bandOf(f.score), g=improved.includes(f);
-    return `<div class="sn-chip" data-factor="${f.n}"><span class="sn-ic">${iconSVG(f.n)}</span><span class="sn-cn">${esc(t.has('chip.'+f.n)?t('chip.'+f.n):skillName(f))}</span><b class="band-${band}" data-band="${band}">${esc(stage(band))}${g?`<span class="sn-up" title="${esc(t('sn.chip.better'))}">↑</span>`:''}</b></div>`;};
+    return `<div class="sn-chip" data-factor="${f.n}"><span class="sn-ic">${iconSVG(f.n)}</span><span class="sn-cn">${esc(t.has('chip.'+f.n)?t('chip.'+f.n):skillName(f))}</span><b class="band-${band}" data-band="${band}">${esc(stage(band))}${g?`<span class="sn-up" title="${esc(t('sn.chip.stronger'))}">↑</span>`:''}</b></div>`;};
   // Strongest first, wherever skills are listed (owner, 2026-10-23).
   const byScore=ns=>ns.slice().sort((a,b)=>(live(b)?live(b).score:-1)-(live(a)?live(a).score:-1)||a-b);
   const rowScore=r=>{const v=r.scores.map(live).filter(Boolean).map(f=>f.score);return v.length?v.reduce((x,y)=>x+y,0)/v.length:-1;};

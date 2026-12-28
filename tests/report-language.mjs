@@ -220,8 +220,9 @@ try {
     await page.waitForSelector('#report-host .practice-page');
     const p = await page.evaluate(() => {
       localStorage.clear();
-      const e = VahiniProgress.entryFrom('Asha', 70, [], [{ n: 5, score: 5.0 }], null);
-      VahiniProgress.save(VahiniProgress.entryFrom('Asha', 60, [], [{ n: 5, score: 4.4 }], null));
+      const like = { catalogVersion: 'a'.repeat(20), comparability: { ruleset: 'b'.repeat(64), script: 'latin', words: 40, page: 'handwriting' } };
+      const e = VahiniProgress.entryFrom('Asha', 70, [], [{ n: 5, score: 5.0 }], null, like);
+      VahiniProgress.save(VahiniProgress.entryFrom('Asha', 60, [], [{ n: 5, score: 4.4 }], null, like));
       VahiniProgress.save(e);
       VahiniProgress.mount(document.getElementById('report-host'), { name: 'Asha', current: e });
       VahiniReportShare.applyLanguage('te');
@@ -232,7 +233,7 @@ try {
       localStorage.clear();
       return out;
     });
-    add(p.lang === 'te' && p.title === 'మీ ప్రగతి' && p.buttons && /అక్షరాల పరిమాణం సమానంగా/.test(p.text) && p.back === 'Your progress', '"Your progress" redraws in the chosen language and keeps working', p);
+    add(p.lang === 'te' && p.title === 'మీ ప్రగతి' && p.buttons && /అక్షరాల పరిమాణం సమానంగా/.test(p.text) && /ఈ పేజీలో బలంగా కనిపిస్తోంది/.test(p.text) && p.back === 'Your progress', '"Your progress" redraws in the chosen language and keeps working', p);
     await page.close();
   }
 

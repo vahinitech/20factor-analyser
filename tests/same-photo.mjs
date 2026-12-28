@@ -21,7 +21,9 @@ const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const version = readdirSync('backend/catalogs').find((f) => f.endsWith('.json')).replace(/\.json$/, '');
 const catalog = readFileSync(`backend/catalogs/${version}.json`);
-const report = (scores) => ({ schema_version: '2.1', format: 'compact', catalog_version: version, ok: true, access: { tier: 'free' },
+const page1 = { lines: 6, words: 40, characters: 180, script: 'latin', languages: ['en'], printed_lines: 0, page: 'handwriting', reading: 'high', passage_aligned: false, ruleset: 'b'.repeat(64) };
+const facts = { catalog: version, ruleset: page1.ruleset, script: 'latin', words: 42, page: 'handwriting', source: 'camera' };
+const report = (scores, comparability = page1) => ({ schema_version: '2.1', format: 'compact', catalog_version: version, ok: true, access: { tier: 'free' }, comparability,
   summary: { score: 58 }, factors: Object.entries(scores).map(([n, s]) => ({ n: Number(n), s, st: 'e' })) });
 const PHOTO = { 1: 6.9, 5: 4.8, 7: 7.4, 8: 5.6, 18: 6.2 };
 let answer = report(PHOTO);
@@ -40,11 +42,11 @@ try {
   await page.route('**/api/v2/catalog/**', (r) => r.fulfill({ contentType: 'application/json', body: catalog }));
   await page.route('**/api/v2/reports?**', (r) => r.fulfill({ json: answer }));
   await page.route('**/persist/**', (r) => r.fulfill({ json: { ok: true } }));
-  await page.addInitScript(() => {
+  await page.addInitScript((kept) => {
     localStorage.setItem('vahini_guide_check', '1'); localStorage.setItem('vahini_guide_report', '1');
     if (!localStorage.getItem('vahini_history')) localStorage.setItem('vahini_history', JSON.stringify([{ name: '', date: '2026-12-14', overall: 52,
-      factors: [{ n: 1, score: 5.8 }, { n: 5, score: 4.7 }, { n: 7, score: 6.6 }, { n: 8, score: 5.5 }, { n: 18, score: 5.4 }] }]));
-  });
+      factors: [{ n: 1, score: 5.8 }, { n: 5, score: 4.7 }, { n: 7, score: 6.6 }, { n: 8, score: 5.5 }, { n: 18, score: 5.4 }], facts: kept }]));
+  }, facts);
   await page.clock.install({ time: new Date('2026-12-26T10:00:00') });
   await page.goto(BASE + '/frontend/analyser.html', { waitUntil: 'load' });
 
@@ -60,6 +62,8 @@ try {
       intro: document.querySelector('#progress-panel p').textContent,
       list: [...document.querySelectorAll('.pp-list li')].map((e) => e.textContent),
       compare: [...document.querySelectorAll('.pp-compare li')].map((e) => e.dataset.kind),
+      fair: document.querySelector('.pp-fair')?.dataset.state, why: document.querySelector('.pp-fair')?.textContent,
+      arrows: document.querySelectorAll('#report-host .sn-up').length,
     }));
   };
   const parent = await check('parent');
@@ -68,7 +72,7 @@ try {
     await page.locator('#progress-panel').screenshot({ path: `${process.env.SHOT}-panel.png` });
     console.log(JSON.stringify({ parent, teacher }, null, 1));
   }
-  assert.equal(parent.since.length, 1, 'the first check says what got better');
+  assert.equal(parent.since.length, 1, 'the first check says what looks stronger');
   assert.ok(parent.exercises.length > 0, 'and prints exercises');
   assert.match(parent.intro, /This check is saved/);
   assert.deepEqual(teacher.since, parent.since, 'the same photo compares with the same earlier check');
@@ -82,6 +86,24 @@ try {
   const next = await check('parent');
   assert.equal(next.list.length, 3, 'another page is a new check');
   assert.match(next.intro, /This check is saved/);
+  // Two like pages are described, never called progress (#369).
+  assert.equal(parent.fair, 'comparable');
+  assert.ok(parent.compare.length === 5 && parent.arrows > 0, 'like pages compare skill by skill');
+  assert.match(parent.since[0], /look stronger on this page/);
+  assert.match(parent.why, /before you call it progress/);
+  // A page in another script says why, and names no skill anywhere (#368).
+  answer = report({ ...PHOTO, 1: 9 }, { ...page1, script: 'telugu' });
+  const other = await check('parent');
+  assert.equal(other.fair, 'incompatible');
+  assert.match(other.why, /different scripts/);
+  assert.deepEqual([other.compare.length, other.since.length, other.arrows], [0, 0, 0], 'pages that do not compare name no stronger skill');
+  // So does a check saved before the facts were kept.
+  await page.evaluate(() => { const h = JSON.parse(localStorage.getItem('vahini_history')); h.forEach((e) => { delete e.facts; }); localStorage.setItem('vahini_history', JSON.stringify(h)); });
+  answer = report({ ...PHOTO, 1: 9.5 });
+  const old = await check('parent');
+  assert.equal(old.fair, 'unknown');
+  assert.match(old.why, /saved before we kept the details/);
+  assert.deepEqual([old.compare.length, old.since.length, old.arrows], [0, 0, 0]);
   assert.deepEqual(errors, [], 'no page errors');
   console.log('same-photo: a photo checked again compares with the same earlier check, prints the same exercises and is listed once');
 } finally {
