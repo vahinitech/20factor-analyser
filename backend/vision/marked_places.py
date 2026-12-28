@@ -178,29 +178,27 @@ def _size_places(lines):
     return out
 
 
-def camera_deg(lines):
-    """The camera's share of the page's tilt, which the line-angle scores
-    take out before measuring (features._camera_tilt, #306), so a mark
-    and its score agree on a turned photo."""
+def angles_on_page(lines, paper=None):
+    """(line, angle) for the lines the line-angle scores count
+    (geometry.line_angles: a short outline is left out), each angle in
+    degrees against the page as those scores measure it
+    (features.page_angles, #306), unsigned, so a mark and its score agree
+    on a turned photo. paper: the page's printed rules (page_rules.ruling)."""
     # The scorer imports vision; importing it back at load time would
     # make a loop (computer_vision does the same).
     # pylint: disable=import-outside-toplevel
-    from scoring_parts.features import _camera_tilt
+    from scoring_parts.features import page_angles
     from scoring_parts.page import _page_tilt_degrees
 
-    return _camera_tilt(_page_tilt_degrees(lines))
+    angled = line_angles(lines)
+    against = page_angles(
+        [(l["box"], a) for l, a in angled], _page_tilt_degrees(lines), paper
+    )
+    return [(l, abs(a)) for (l, _), a in zip(angled, against)]
 
 
-def _line_angles(lines, camera_deg=0.0):
-    """(line, angle) for the lines the line-angle scores count
-    (geometry.line_angles: a short outline is left out), each angle in
-    degrees against the page (camera_deg taken out), unsigned."""
-    return [(l, abs(a - camera_deg)) for l, a in line_angles(lines)]
-
-
-def _angle_places(lines):
-    camera = camera_deg(lines)
-    angled = _line_angles(lines, camera)
+def _angle_places(lines, paper=None):
+    angled = angles_on_page(lines, paper)
     if len(angled) < 2:
         return []
     rows = _order(
@@ -336,7 +334,7 @@ def _legibility_places(places):
     return out
 
 
-def free_skill_places(arr, accepted, geo=None):
+def free_skill_places(arr, accepted, geo=None, paper=None):
     """{"1": [...], "5": [...], "7": [...], "8": [...], "18": [...]} for
     accepted handwriting lines (computer_vision._factor_region_map's
     list, already numbered). Skills that need reading get no places when
@@ -349,7 +347,7 @@ def free_skill_places(arr, accepted, geo=None):
     places = {"5": by_word if by_word is not None else _size_places(accepted)}
     if read:
         places["1"] = _reading_places(accepted)
-        places["7"] = _angle_places(accepted)
+        places["7"] = _angle_places(accepted, paper)
         places["8"] = _gap_places(arr, accepted, geo)
         places["18"] = _legibility_places(places)
     return places
@@ -416,7 +414,7 @@ def _margin(arr, accepted):
     }
 
 
-def page_measurements(arr, accepted, read_letters=None):
+def page_measurements(arr, accepted, read_letters=None, paper=None):
     """What was measured on the page, as geometry to draw beside the
     scores (the report's "What we measured on your page"): the steepest
     line's fitted baseline, one line's small-letter band, the usual
@@ -433,10 +431,9 @@ def page_measurements(arr, accepted, read_letters=None):
     # scoring.py), against the page as the score measures it (#306),
     # drawn along the outline's bottom edge. A fitted baseline can catch
     # a neighbouring line where outlines overlap.
-    camera = camera_deg(accepted)
     angled = [
         (item, a)
-        for item, a in _line_angles(accepted, camera)
+        for item, a in angles_on_page(accepted, paper)
         if len(item.get("poly") or []) >= 4
     ]
     if angled:

@@ -1,0 +1,1 @@
+- On a notebook page that curves, the page's printed lines say which row each piece of writing is on. Words from two rows are no longer joined into one line, and rows of writing are no longer measured together as one, which gave Letter Size, Word Spacing and Line Straightness a 0. Plain and flat pages are read as before.

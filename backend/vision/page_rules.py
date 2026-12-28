@@ -66,6 +66,8 @@ MAX_ANGLE = 6.0  # degrees either way
 ANGLE_STEP = 0.25
 SAME_PAPER = 1.5  # degrees: a page's rules run nearly the same way
 MAX_LINES = 80
+PAPER_RULES = 3  # printed lines a page needs, and read beside each line
+BESIDE = 0.6  # of a line's width, that a rule must run along
 REMEMBERED = 4  # pictures and levels, a thread
 PEN_DARKER = 0.25  # than the rule, as a share of the rule's own contrast
 ON_CURVE = 2.5  # pixels from the curve, still the rule
@@ -321,30 +323,110 @@ def find(gray, levels=RULE_DARK):
     """The page's printed rules as a mask of the pixels to paint, or
     None. Faint rules are looked for only when no darker one is found:
     at that depth the paper's own grain breaks rules up."""
-    if cv2 is None or min(gray.shape[:2]) < 40:
+    return _found(gray, levels)[0]
+
+
+def ruling(arr):
+    """The page's printed rules as a Ruling, which tells how the page runs
+    beside a line of writing, or None when fewer than PAPER_RULES are
+    found. The writing has no part in it, so lines of writing that all sink
+    are not taken for a turned photo (web#478)."""
+    if cv2 is None:
         return None
+    rules = _found(cv2.cvtColor(arr, cv2.COLOR_RGB2GRAY), RULE_DARK)[1]
+    if not rules or len(rules) < PAPER_RULES:
+        return None
+    return Ruling(rules, arr.shape[1])
+
+
+class Ruling:
+    """Where a page's printed rules run in the photo.
+
+    A notebook page bows, so its rules do not share one angle: on two real
+    pages they went from 3 degrees sinking at the top to 6 climbing at the
+    foot. A line of writing is therefore compared with the rules beside it,
+    over the columns it covers."""
+
+    def __init__(self, rules, wide):
+        self._rules = rules
+        self._wide = wide
+        # The rules that cross the page's middle, a row at every column.
+        every = np.arange(wide)
+        self._full = np.array(
+            [
+                np.interp(every, cols, rows)
+                for cols, rows in rules
+                if cols[0] <= wide / 2.0 <= cols[-1]
+            ]
+        )
+        self._usual = float(np.median([_degrees(c, r) for c, r in rules]))
+
+    def beside(self, box):
+        """The page's angle beside a line's box (x, y, width, height), in
+        degrees, positive sinking to the right. Where no rule runs along
+        enough of the line, or those that do disagree, the page's middle
+        one."""
+        x, y, wide, tall = [float(v) for v in box[:4]]
+        near = []
+        for cols, rows in self._rules:
+            along = (cols >= x) & (cols <= x + wide)
+            if along.sum() < max(2.0, BESIDE * wide):
+                continue
+            off = abs(float(np.median(rows[along])) - (y + tall / 2.0))
+            near.append((off, _degrees(cols[along], rows[along])))
+        angles = [a for _off, a in sorted(near)[:PAPER_RULES]]
+        if not angles:
+            return self._usual
+        middle = float(np.median(angles))
+        agree = sum(abs(a - middle) <= SAME_PAPER for a in angles)
+        return middle if agree >= 2 else self._usual
+
+    def drop(self, box):
+        """How much lower the page's rules run at the middle of a box than
+        at the middle of the page, in pixels: the middle answer of the
+        PAPER_RULES nearest rules. Two pieces of one written row, each
+        moved up by its own drop, lie at one height on a bowed page."""
+        if not len(self._full):
+            return 0.0
+        x, y, wide, tall = [float(v) for v in box[:4]]
+        col = min(self._wide - 1, max(0, int(round(x + wide / 2.0))))
+        here = self._full[:, col]
+        near = np.argsort(np.abs(here - (y + tall / 2.0)), kind="stable")
+        near = near[:PAPER_RULES]
+        return float(np.median(here[near] - self._full[near, self._wide // 2]))
+
+
+def _degrees(cols, rows):
+    """The angle of a rule, or of a part of it, from its points."""
+    return float(np.degrees(np.arctan(_fit(cols, rows, 1)[0])))
+
+
+def _found(gray, levels):
+    """(mask, rules) for find and ruling, (None, None) without rules."""
+    if cv2 is None or min(gray.shape[:2]) < 40:
+        return None, None
     for least in levels:
-        mask = _once(gray, least)
+        mask, rules = _once(gray, least)
         if mask is not None:
-            return mask
-    return None
+            return mask, rules
+    return None, None
 
 
 def _once(gray, least):
     """_find, remembered for the last few pictures: the steps of a scan
     each ask about the same page. Kept by the picture's own bytes, so the
-    answer is the one a new search gives. Only the mask is kept, in this
-    thread's memory."""
+    answer is the one a new search gives. Only the mask and where the
+    rules run are kept, in this thread's memory."""
     dots = np.ascontiguousarray(gray)
     key = (hashlib.sha256(dots).digest(), gray.shape, least)
     known = _LAST.__dict__.setdefault("masks", {})
     if key not in known:
-        mask = _find(gray, least)
+        mask, rules = _find(gray, least)
         if mask is not None:
             mask.setflags(write=False)
         while len(known) >= REMEMBERED:
             del known[next(iter(known))]
-        known[key] = mask
+        known[key] = (mask, rules)
     return known[key]
 
 
@@ -535,8 +617,8 @@ def _between(rules, thin, clear):
 
 
 def _find(gray, least):
-    """find, for rules at least so many grey levels darker than the
-    paper."""
+    """(mask, [(cols, rows)]): the pixels to paint and where the rules run,
+    for rules at least so many grey levels darker than the paper."""
     _level, clear, dark = _paper(gray, least)
     thin = dark & clear
     dots = thin.astype(np.uint8)
@@ -548,8 +630,11 @@ def _find(gray, least):
     rules = [r for r in solid if r] + _dashed([r for r in broken if r])
     mask = np.zeros(gray.shape[:2], bool)
     _paint(mask, gray, least, rules)
-    _paint_thick(mask, gray, least, _notebook(gray, least))
-    return mask if mask.any() else None
+    thick = _notebook(gray, least)
+    _paint_thick(mask, gray, least, thick)
+    if not mask.any():
+        return None, None
+    return mask, [(cols, rows) for cols, rows, _s, _t in rules + thick]
 
 
 def _rows(curve, offset, h):

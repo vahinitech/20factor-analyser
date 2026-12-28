@@ -1,0 +1,1 @@
+- On a page with printed lines, each line of writing is measured against the printed lines beside it. Writing that sinks or climbs on every line now lowers Baseline Alignment, writing that follows the lines of a curved notebook page no longer loses points for the curve, and the drift note measures the same thing. Plain paper is scored as before.
