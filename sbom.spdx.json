@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Vahini-20-Factor-Handwriting-Analyser-SBOM",
-  "documentNamespace": "https://vahinitech.com/spdx/vahini-analyser-e483b5628ef56414b1ed",
+  "documentNamespace": "https://vahinitech.com/spdx/vahini-analyser-12d268419042f54ea947",
   "creationInfo": {
-    "created": "2026-11-08T18:16:35Z",
+    "created": "2026-12-28T07:44:00Z",
     "creators": [
       "Organization: Vahini Technologies",
       "Tool: backend/tools/update_sbom.py"
@@ -201,6 +201,40 @@
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
     },
     {
+      "SPDXID": "SPDXRef-LocalFont-Caveat-latin",
+      "name": "Caveat-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1204ffc90f2deff05c31eb1a25b7aa156ae3b3cf52d0938b0e3b36c93e8ebf17"
+        }
+      ],
+      "comment": "Cut from Caveat.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-Caveat-rest",
+      "name": "Caveat-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "208713903e73d63c3ef868fd9856b6c454f246eca3eaec54c01024c1f3788dd2"
+        }
+      ],
+      "comment": "Cut from Caveat.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
       "SPDXID": "SPDXRef-LocalFont-EduSABeginner",
       "name": "EduSABeginner.ttf",
       "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/edusabeginner/EduSABeginner%5Bwght%5D.ttf",
@@ -218,6 +252,40 @@
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
     },
     {
+      "SPDXID": "SPDXRef-LocalFont-EduSABeginner-latin",
+      "name": "EduSABeginner-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/edusabeginner/EduSABeginner%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9571ee00eb2d50d245e7a2772db3c3ca96e4ab4416b1b4ae8cc83cb3484682df"
+        }
+      ],
+      "comment": "Cut from EduSABeginner.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-EduSABeginner-rest",
+      "name": "EduSABeginner-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/edusabeginner/EduSABeginner%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "44548d416a4ca128e9891fe83d7652c424614c1e0939ae52b0e88bed7ab0247f"
+        }
+      ],
+      "comment": "Cut from EduSABeginner.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
       "SPDXID": "SPDXRef-LocalFont-HankenGrotesk",
       "name": "HankenGrotesk.ttf",
       "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
@@ -233,6 +301,40 @@
         }
       ],
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-HankenGrotesk-latin",
+      "name": "HankenGrotesk-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d41e5c09859c0c06fe5f5a27856d6d5ded261b23c7ab9a3d98c54c9f465c37c1"
+        }
+      ],
+      "comment": "Cut from HankenGrotesk.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-HankenGrotesk-rest",
+      "name": "HankenGrotesk-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d5974e60c910e13ab96720c02ce27f75b10edf749cc34c95ac485261310ef827"
+        }
+      ],
+      "comment": "Cut from HankenGrotesk.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
     },
     {
       "SPDXID": "SPDXRef-LocalFont-NotoSansTelugu-Bold",
@@ -460,6 +562,40 @@
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
     },
     {
+      "SPDXID": "SPDXRef-LocalFont-Spectral-Regular-latin",
+      "name": "Spectral-Regular-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-Regular.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "76620c921fd4850b887b88d2866d599ed173d978d36dd6ff0af37e32f6dfc202"
+        }
+      ],
+      "comment": "Cut from Spectral-Regular.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-Spectral-Regular-rest",
+      "name": "Spectral-Regular-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-Regular.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d69aa9f6911d688659f2181e49e98c856ce0c388897d05c1d446753f9e6b3d2e"
+        }
+      ],
+      "comment": "Cut from Spectral-Regular.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
       "SPDXID": "SPDXRef-LocalFont-Spectral-SemiBold",
       "name": "Spectral-SemiBold.ttf",
       "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-SemiBold.ttf",
@@ -475,6 +611,40 @@
         }
       ],
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-Spectral-SemiBold-latin",
+      "name": "Spectral-SemiBold-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-SemiBold.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3916c24eb2c8b4d989c14579900701fce4e2d3b151b9e2479bb39c74dff5a49b"
+        }
+      ],
+      "comment": "Cut from Spectral-SemiBold.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-Spectral-SemiBold-rest",
+      "name": "Spectral-SemiBold-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-SemiBold.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f5c3d633e217a282da6a6c326291670349c3bf34f2393a55de2d3b681da20586"
+        }
+      ],
+      "comment": "Cut from Spectral-SemiBold.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
     },
     {
       "SPDXID": "SPDXRef-Model-PrintHand",
@@ -3612,12 +3782,42 @@
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
       "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Caveat-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Caveat-rest"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-LocalFont-EduSABeginner"
     },
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
       "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-EduSABeginner-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-EduSABeginner-rest"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-LocalFont-HankenGrotesk"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-HankenGrotesk-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-HankenGrotesk-rest"
     },
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
@@ -3687,7 +3887,27 @@
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
       "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-Regular-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-Regular-rest"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-SemiBold"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-SemiBold-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-SemiBold-rest"
     },
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
