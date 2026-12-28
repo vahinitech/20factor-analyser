@@ -158,5 +158,85 @@
     "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/playwriteustrad/OFL.txt",
     "sha256": "0370f5946020846b0ca65e44950d11411ea3bd3c4c0d755916470f9f96cd8cb8",
     "license": "OFL-1.1"
+  },
+  {
+    "file": "Spectral-Regular-latin.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-Regular.ttf",
+    "sha256": "76620c921fd4850b887b88d2866d599ed173d978d36dd6ff0af37e32f6dfc202",
+    "source_sha256": "c89021dc20720c8d0dcf40b0b2f6e00c13665fa8041717f581396f51b8c78f5d",
+    "license": "OFL-1.1",
+    "note": "Cut from Spectral-Regular.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "Spectral-Regular-rest.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-Regular.ttf",
+    "sha256": "d69aa9f6911d688659f2181e49e98c856ce0c388897d05c1d446753f9e6b3d2e",
+    "source_sha256": "c89021dc20720c8d0dcf40b0b2f6e00c13665fa8041717f581396f51b8c78f5d",
+    "license": "OFL-1.1",
+    "note": "Cut from Spectral-Regular.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "Spectral-SemiBold-latin.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-SemiBold.ttf",
+    "sha256": "3916c24eb2c8b4d989c14579900701fce4e2d3b151b9e2479bb39c74dff5a49b",
+    "source_sha256": "5f86915a744832ecf6e4a17ab04bea091b9fa992ef5164ff65ae34c1da2fe94b",
+    "license": "OFL-1.1",
+    "note": "Cut from Spectral-SemiBold.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "Spectral-SemiBold-rest.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-SemiBold.ttf",
+    "sha256": "f5c3d633e217a282da6a6c326291670349c3bf34f2393a55de2d3b681da20586",
+    "source_sha256": "5f86915a744832ecf6e4a17ab04bea091b9fa992ef5164ff65ae34c1da2fe94b",
+    "license": "OFL-1.1",
+    "note": "Cut from Spectral-SemiBold.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "HankenGrotesk-latin.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+    "sha256": "d41e5c09859c0c06fe5f5a27856d6d5ded261b23c7ab9a3d98c54c9f465c37c1",
+    "source_sha256": "813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f",
+    "license": "OFL-1.1",
+    "note": "Cut from HankenGrotesk.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "HankenGrotesk-rest.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+    "sha256": "d5974e60c910e13ab96720c02ce27f75b10edf749cc34c95ac485261310ef827",
+    "source_sha256": "813b3f8fa0965405669a89b38e51bbefd95eef6b8e20d1cb2d8c10cce062662f",
+    "license": "OFL-1.1",
+    "note": "Cut from HankenGrotesk.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "Caveat-latin.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+    "sha256": "1204ffc90f2deff05c31eb1a25b7aa156ae3b3cf52d0938b0e3b36c93e8ebf17",
+    "source_sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+    "license": "OFL-1.1",
+    "note": "Cut from Caveat.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "Caveat-rest.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+    "sha256": "208713903e73d63c3ef868fd9856b6c454f246eca3eaec54c01024c1f3788dd2",
+    "source_sha256": "0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988",
+    "license": "OFL-1.1",
+    "note": "Cut from Caveat.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "EduSABeginner-latin.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/edusabeginner/EduSABeginner%5Bwght%5D.ttf",
+    "sha256": "9571ee00eb2d50d245e7a2772db3c3ca96e4ab4416b1b4ae8cc83cb3484682df",
+    "source_sha256": "1ec0d8b4f3a6fda018079fa284570d2c4a3a514e3687d139b25b05dbb86c7ff4",
+    "license": "OFL-1.1",
+    "note": "Cut from EduSABeginner.ttf by frontend/cut_report_fonts.py."
+  },
+  {
+    "file": "EduSABeginner-rest.woff2",
+    "source": "https://raw.githubusercontent.com/google/fonts/main/ofl/edusabeginner/EduSABeginner%5Bwght%5D.ttf",
+    "sha256": "44548d416a4ca128e9891fe83d7652c424614c1e0939ae52b0e88bed7ab0247f",
+    "source_sha256": "1ec0d8b4f3a6fda018079fa284570d2c4a3a514e3687d139b25b05dbb86c7ff4",
+    "license": "OFL-1.1",
+    "note": "Cut from EduSABeginner.ttf by frontend/cut_report_fonts.py."
   }
 ]
