@@ -235,7 +235,9 @@ RULED_BAND_MAX = 0.6
 # Someone who writes on every second line of an ordinary notebook passes the
 # check above: the space between two rules is then half of the way. But the
 # small letters fill a band printed for them, and reach less than this share
-# of a notebook's line (#418: such pages scored 0 for tidy letters).
+# of a notebook's line (#418: such pages scored 0 for tidy letters). The
+# benchmark's planted four-line pages fill 0.79 or more; its writing on every
+# second line of a drawn notebook fills 0.38 at most.
 RULED_BAND_FILL = 0.6
 
 
@@ -498,7 +500,7 @@ def analyze_zones(gray, lines, clean=None):
     # from each line's own ink, as before.
     per_line = _ruled_lines(gray, lines)
     by_ink = _ink_bands(gray if clean is None else clean, lines)
-    if per_line is not None and by_ink:
+    if per_line is not None and len(by_ink) >= 2:
         small, band = (
             _median([z["h_m"] for z in rows]) for rows in (by_ink, per_line)
         )
