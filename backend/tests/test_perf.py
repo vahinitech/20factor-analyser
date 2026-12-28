@@ -369,6 +369,7 @@ class TestServerTimings(unittest.TestCase):
             "merge",
             "layout",
             "printed",
+            "rules",
             "join",
             "ladder",
             "passage",

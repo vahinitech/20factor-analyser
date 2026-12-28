@@ -391,10 +391,12 @@ def extract_hand_lines(
         # Fail-open: never empty the set because noise filtering was strict.
         if cleaned:
             hand_lines = cleaned
+    # Its own stage: the search is the join's only slow part, and what it
+    # finds is remembered for the scoring stages (page_rules._once).
+    with perf.stage("rules"):
+        ruling = page_rules.ruling(arr)
     with perf.stage("join", lines=len(hand_lines)):
-        hand_lines = detector.join_row_pieces(
-            hand_lines, page_rules.ruling(arr)
-        )
+        hand_lines = detector.join_row_pieces(hand_lines, ruling)
     if refine_backend in ladders.MODES:
         refine_handwriting_text(
             raw_bytes, arr, hand_lines, refine_backend, turn
