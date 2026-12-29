@@ -46,4 +46,12 @@ for (const file of ['react.development.js', 'react-dom.development.js', 'babel.m
   assert.ok(explainer.includes(`src="scripts/vendor/${file}"`), `the explainer loads ${file} from scripts/vendor`);
 }
 
+// Every picture the film's scenes name is in the folder the page is served
+// from: the closing scene's logo pointed at a folder that is not there.
+for (const scene of fs.readdirSync(new URL('frontend/scripts/video/', root))) {
+  for (const [, src] of read(`frontend/scripts/video/${scene}`).matchAll(/<img\b[^>]*?\bsrc="([^"]+)"/g)) {
+    assert.ok(fs.existsSync(new URL(`frontend/${src}`, root)), `${scene}: picture ${src} is missing`);
+  }
+}
+
 console.log('outside-hosts: ok');

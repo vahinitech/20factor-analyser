@@ -233,7 +233,7 @@ function ScenePayoff({ dur }){
       </div>
       <div style={{ position:'absolute', left:0, right:0, top:830, textAlign:'center', opacity:logo }}>
         <div style={{ display:'inline-flex', alignItems:'center', gap:18 }}>
-          <img src="site/assets/vahini-logo.png" alt="" style={{ width:56, height:56, borderRadius:'50%' }}/>
+          <img src="assets/vahini-logo.png" alt="" style={{ width:56, height:56, borderRadius:'50%' }}/>
           <span style={{ fontFamily:V.serif, fontSize:70, fontWeight:600, color:'#fff', letterSpacing:'.01em' }}>Vahini</span>
         </div>
       </div>
