@@ -1,0 +1,1 @@
+- Requirements: say where the exact versions are pinned and warn against Pillow's ImageMath, which has an open flaw with no fixed release. The analyser does not use it. No version changes.
