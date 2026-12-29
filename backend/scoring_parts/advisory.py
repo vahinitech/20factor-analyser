@@ -157,9 +157,19 @@ def add_baseline_drift(fx, results):
     """The baseline drift note, also added to factor 7's evidence."""
     # Baseline drift DIRECTION (issue #21): coaches teach climbing vs
     # sinking, not just "misaligned". Positive signed angle = the lines
-    # descend left-to-right (sinking below the rule). A tilted photo
-    # shows the same signature, so the wording carries that caveat.
-    drift_deg = float(fx.get("line_slope_signed_med", 0.0))
+    # descend left-to-right (sinking below the rule). On a page with
+    # printed rules they are measured against those, as the score is
+    # (web#478). Without rules a tilted photo shows the same signature, so
+    # the wording carries that caveat.
+    ruled = fx.get("line_drift_deg")
+    drift_deg = float(
+        fx.get("line_slope_signed_med", 0.0) if ruled is None else ruled
+    )
+    caveat = (
+        "(A tilted photo shows the same sign: scan flat to be sure.)"
+        if ruled is None
+        else "(Measured against the printed lines on the page.)"
+    )
     if drift_deg > 0.8:
         drift_dir = "sinking"
     elif drift_deg < -0.8:
@@ -175,7 +185,7 @@ def add_baseline_drift(fx, results):
             else (
                 f"Lines tend to keep {drift_dir} by about "
                 f"{abs(drift_deg):.1f} degrees left to right. "
-                "(A tilted photo shows the same sign: scan flat to be sure.)"
+                f"{caveat}"
             )
         ),
     }

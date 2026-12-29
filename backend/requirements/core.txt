@@ -11,6 +11,8 @@ pypdfium2==5.13.0
 # Pinned exactly: Pillow parses visitors' files, so a version change is a
 # security change. Raise it deliberately, with the image tests
 # (tests/test_image_formats.py), when a release fixes a decoder.
+# Do not use Pillow's ImageMath: integer division in it can crash the process
+# and no release fixes that yet (GHSA-rr9w-vmjp-9cg9).
 pillow==13.0.0
 numpy>=1.24
 opencv-python-headless>=4.9.0

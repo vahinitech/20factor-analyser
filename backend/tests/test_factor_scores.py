@@ -8,6 +8,7 @@ same factors is scripts/factor_tests.py."""
 import os
 import sys
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -17,6 +18,7 @@ sys.path.insert(0, HERE)
 import scoring  # noqa: E402
 from scoring_parts.features import (  # noqa: E402
     _letter_spacing,
+    _stroke_features,
     _word_spacing,
 )
 from scoring_parts.margin import (  # noqa: E402
@@ -290,6 +292,28 @@ class TestSpacing(unittest.TestCase):
         spread, odd, _off = _letter_spacing([[0.0, 0.02, 0.01]] * 2)
         self.assertLess(spread, 0.2)
         self.assertEqual(odd, 0.0)
+
+    def test_a_line_number_is_not_letters(self):
+        # "1. I" read as the word "1.I": the space after the dot is no
+        # gap between letters (#418).
+        def word(gaps, digits):
+            return {"letter_gaps": gaps, "digits": digits, "off": 0.0}
+
+        geo = [
+            {
+                "words": [word([0.9, 0.1, 0.7], True)]
+                + [word([0.1, 0.1, 0.1], False) for _ in range(3)],
+                "wave": None,
+            }
+            for _ in range(5)
+        ]
+        with mock.patch(
+            "vision.letter_geometry.count_loops", return_value=(0, 0)
+        ):
+            fx = _stroke_features(geo, ["1.I go to school"] * 5)
+        self.assertEqual(fx["letter_gap_spread"], 0.0)
+        self.assertEqual(fx["letter_gaps_odd"], 0.0)
+        self.assertEqual(fx["words_spaced_off"], 0.0)
 
     def test_too_few_letter_gaps_measure_nothing(self):
         self.assertEqual(_letter_spacing([[0.2], [0.2, 0.2]]), (None,) * 3)

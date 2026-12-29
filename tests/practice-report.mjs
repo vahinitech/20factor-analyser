@@ -368,13 +368,15 @@ try {
   await page.evaluate(() => {
     localStorage.clear();
     const f = (scores) => Object.entries(scores).map(([n, score]) => ({ n: Number(n), score }));
+    const analysis = { catalogVersion: 'a'.repeat(20), comparability: { ruleset: 'b'.repeat(64), script: 'latin', words: 40, page: 'handwriting' } };
+    const facts = { catalog: 'a'.repeat(20), ruleset: 'b'.repeat(64), script: 'latin', words: 40, page: 'handwriting', source: 'camera' };
     localStorage.setItem('vahini_history', JSON.stringify([
-      { name: 'Asha', date: '2026-09-20', overall: 60, factors: f({ 1: 6.0, 5: 4.0, 7: 7.0, 8: 5.0 }) },
+      { name: 'Asha', date: '2026-09-20', overall: 60, factors: f({ 1: 6.0, 5: 4.0, 7: 7.0, 8: 5.0 }), facts },
       { name: 'Ravi', date: '2026-09-25', overall: 50, factors: f({ 1: 5.0 }) },
-      { name: 'Asha', date: '2026-10-01', overall: 66, factors: f({ 1: 7.2, 5: 4.4, 7: 7.1, 8: 5.6 }) },
+      { name: 'Asha', date: '2026-10-01', overall: 66, factors: f({ 1: 7.2, 5: 4.4, 7: 7.1, 8: 5.6 }), facts },
     ]));
     const results = [1, 5, 7, 8].map(n => ({ n, score: { 1: 7.5, 5: 5.0, 7: 6.6, 8: 5.7 }[n] }));
-    const entry = VahiniProgress.entryFrom('Asha', 70, [{ id: 'structure', avg100: 60 }], results, { exercises: { 5: ['size.two-line-ladder'] }, tips: { 5: ['size.match-the-x'] } });
+    const entry = VahiniProgress.entryFrom('Asha', 70, [{ id: 'structure', avg100: 60 }], results, { exercises: { 5: ['size.two-line-ladder'] }, tips: { 5: ['size.match-the-x'] } }, analysis);
     VahiniProgress.save(entry);
     VahiniProgress.mount(document.getElementById('report-host'), { name: 'Asha', current: entry });
   });
@@ -393,7 +395,7 @@ try {
     'The panel lists this writer\'s saved checks, newest first', panel.list);
   add(panel.options.length === 2 && /1 October/.test(panel.options[0]), 'Compare defaults to the previous check', panel.options);
   const kinds = Object.fromEntries(panel.rows.map(r => [r[0], r[1]]));
-  add(kinds[5] === 'up' && /↑ better$/.test(panel.rows.find(r => r[0] === '5')[2]) && !panel.rows.some(r => /\d/.test(r[2])) && kinds[8] === 'same' && kinds[7] === 'tries'
+  add(kinds[5] === 'up' && /↑ looks stronger on this page$/.test(panel.rows.find(r => r[0] === '5')[2]) && !panel.rows.some(r => /\d/.test(r[2])) && kinds[8] === 'same' && kinds[7] === 'tries'
     && /needs a few more tries/.test(panel.rows.find(r => r[0] === '7')[2]) && !panel.rows.some(r => /↓/.test(r[2])),
     'Rises of 0.3 get an up arrow; a fall says it needs a few more tries, never a down arrow', panel.rows);
   add(panel.keep === '/progress.html', 'The panel points to Keep my pages for other devices');

@@ -95,8 +95,8 @@ assert.equal(t('p2.title'), en['p2.title'], 'a missing Telugu id falls back to E
 assert.equal(JSON.stringify(i18n.missing('te')), '["p2.title"]', 'and the missing id is reported');
 assert.equal(t('other.item', { skill: 'A', stage: t('stage.dev') }), 'A (మెరుగవుతోంది)');
 assert.equal(t.n('pp.file.loaded', 1), 'సేవ్ అయిన 1 చెక్‌ను లోడ్ చేశాం.');
-assert.equal(i18n.translator('en').n('sn.since.better', 1), '1 skill got better.', 'a count of one uses the one form');
-assert.equal(i18n.translator('en').n('sn.since.better', 3), '3 skills got better.');
+assert.equal(i18n.translator('en').n('sn.since.stronger', 1), '1 skill looks stronger on this page.', 'a count of one uses the one form');
+assert.equal(i18n.translator('en').n('sn.since.stronger', 3), '3 skills look stronger on this page.');
 assert.equal(i18n.translator('xx')('p2.title'), en['p2.title'], 'an unknown language is English');
 assert.ok(i18n.translator('en').html('pp.keep').includes('&quot;Keep my pages&quot;'), 'html() escapes the table text');
 runSource('frontend/src/report/strings/te.js', context);

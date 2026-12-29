@@ -23,7 +23,6 @@ from vision import faint_ink, page_rules
 from server import perf
 from vision.geometry import (
     clamp_box,
-    line_angles,
     line_band,
     resize,
 )
@@ -528,15 +527,13 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
             page=True,
         ),
     }
-    # Baseline Alignment (7) scores line angles against the camera's tilt,
+    # Baseline Alignment (7) scores line angles against the page,
     # so on a turned photo the line that stands out is not the steepest
     # one. A long level line must never displace a shorter tilted line
     # merely because its crop is wider. Only the lines the score counts: a
     # short outline is left out.
-    camera = marked_places.camera_deg(accepted)
-    angled = [
-        (item, abs(angle - camera)) for item, angle in line_angles(accepted)
-    ]
+    paper = page_rules.ruling(arr)
+    angled = marked_places.angles_on_page(accepted, paper)
     geo = letter_geometry.measure_page(page, accepted)
     # The line that waves most (11), and the one whose upright strokes
     # lean furthest from the other lines' (12, 17).
@@ -611,7 +608,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
         "measurement",
     )
 
-    places = marked_places.free_skill_places(page, accepted, geo)
+    places = marked_places.free_skill_places(page, accepted, geo, paper)
     # The gaps the scorer counts are inside lines (scoring.py), so the
     # crop is the line holding the gap that stands out most.
     ink_gaps = [p for p in places.get("8", []) if p["role"] == "look"]
@@ -1197,7 +1194,10 @@ def vl_analyze(
     from vision import marked_places  # pylint: disable=import-outside-toplevel
 
     measurements = marked_places.page_measurements(
-        page, _accepted_lines(arr, regions, lines), read_letters=read_letters
+        page,
+        _accepted_lines(arr, regions, lines),
+        read_letters=read_letters,
+        paper=page_rules.ruling(arr),
     )
     return {
         "measurements": measurements,

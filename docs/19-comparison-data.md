@@ -65,6 +65,23 @@ comparison should warn. That is the comparison viewer's rule, and it
 should be stated there in words a parent understands (for example "the
 later page has about half as many words").
 
+### In the browser
+
+"Your progress" and the report's "Next to your page from ..." line
+(`frontend/src/report/progress.js`) keep these facts with each saved check:
+the catalogue version, `ruleset`, `script`, `words`, `page`, and whether the
+check came from a camera picture or the pen. They stay in the browser and in the
+progress file the family downloads. Two checks are:
+
+| Outcome | When | What the family sees |
+| --- | --- | --- |
+| Comparable | Every fact agrees and the shorter page has at least 0.75 of the longer one's words (`LENGTH_RATIO`, the same as `backend/server/report_store.py`) | Each skill as it looks on the two pages, and that writing changes a little from page to page |
+| Incompatible | Any fact differs | The reason, and no skill named |
+| Unknown | Either check was saved without its facts, or its report did not give one of them | That the details are missing, and no skill named |
+
+A scoring change that alters neither the catalogue nor the rules is not
+seen by these facts: the report does not carry a scorer version yet.
+
 ## Where each factor was measured (`evidence.factor_regions[n].marks`)
 
 The comparison viewer draws the same factor from the earlier and the later
