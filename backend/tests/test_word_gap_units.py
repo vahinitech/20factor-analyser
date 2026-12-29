@@ -74,6 +74,26 @@ class WordGapUnits(unittest.TestCase):
         self.assertEqual(look[0]["region_id"], "line_1")
         self.assertEqual(look[0]["direction"], "wider")
 
+    def test_a_joined_page_with_a_tail_on_every_line_is_measured(self):
+        # Five joined lines; on each the first word's tail runs under the
+        # second. Every line lost all its gaps, so Word Spacing was not
+        # measured (#388).
+        img, lines = _page([LOW_LINE] * 5)
+        for n, line in enumerate(lines):
+            base, x = 80 + 110 * n, 40
+            for w, word in enumerate(line["text"].split()):
+                end = x + 20 * len(word) - 6
+                img[base - 3 : base, x:end] = 20
+                if w == 0:
+                    img[base : base + 9, end - 3 : end] = 20
+                    img[base + 6 : base + 9, end - 3 : end + 60] = 20
+                x += 20 * len(word) + GAP - 6
+            line["box"][3] += 9
+        fx, look = _spacing(img, lines)
+        self.assertEqual(fx["word_gap_count"], 20)
+        self.assertLess(fx["word_gap_spread"], 0.05)
+        self.assertEqual(look, [])
+
     def test_a_line_that_did_not_measure_takes_the_pages_usual(self):
         box = {"box": [0, 0, 500, 50]}
         geo = [{"xheight": 20}, None, {"xheight": 24}, {"xheight": 49}]

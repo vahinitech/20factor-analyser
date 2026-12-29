@@ -857,7 +857,16 @@ def line_starts(arr, lines):
     return out or starts
 
 
-def line_word_gaps(arr, line):
+# On a line where the ink shows fewer gaps than the text has word breaks
+# (a tail reaching under the next word, two words joined), the gaps left are
+# a mix of word gaps and pen lifts. Kept are those this wide, in small
+# letters: on the joined reference pages the word gaps of such lines were
+# 0.5 to 1.8 and the pen lifts mostly under 0.3, and wider than 3 were
+# places where the ink of a word was lost (#388).
+PARTIAL_GAP = (0.5, 3.0)
+
+
+def line_word_gaps(arr, line, unit=None):
     """Word-to-word gaps in one OCR line, in pixels, measured from ink.
 
     PP-OCR returns one box per line, so gaps between OCR boxes do not
@@ -865,7 +874,7 @@ def line_word_gaps(arr, line):
     horizontally (a dotted i, a crossed t), and the widest
     (recognised word count - 1) gaps are taken as the word breaks, the
     same split find_ambiguous_word_gaps uses. Returns None when the
-    line cannot be measured."""
+    line cannot be measured. unit: as in line_word_breaks."""
     text = str(line.get("text", "") or "")
     n_words = len([w for w in re.split(r"\s+", text.strip()) if w])
     if n_words < 2:
@@ -873,11 +882,11 @@ def line_word_gaps(arr, line):
     comps = _own_ink_components(arr, line)
     if not comps or len(comps) < 2:
         return None
-    breaks = line_word_breaks(arr, line, n_words, comps)
+    breaks = line_word_breaks(arr, line, n_words, comps, unit)
     return [gap for gap, _left, _right in breaks] if breaks else None
 
 
-def line_word_breaks(arr, line, n_words=None, comps=None):
+def line_word_breaks(arr, line, n_words=None, comps=None, unit=None):
     """The word breaks line_word_gaps measures, with their place: a list of
     (gap, x_left, x_right) in processed-image pixels, widest first (ties
     left to right). x_left is where the ink of one word ends and x_right
@@ -887,7 +896,11 @@ def line_word_breaks(arr, line, n_words=None, comps=None):
     letters and digits), the text says where each word ends, as in
     letter_geometry.measure_line, so a word gap narrower than the gaps
     between letters is still found (#142). Otherwise the widest gaps are
-    the word breaks."""
+    the word breaks.
+
+    unit: the height of the line's small letters (letter_geometry.gap_units).
+    With it, a line with fewer gaps than word breaks keeps the gaps as wide
+    as a word gap (PARTIAL_GAP) instead of losing them all (#388)."""
     words = [w for w in re.split(r"\s+", str(line.get("text", "") or "")) if w]
     if n_words is None:
         n_words = len(words)
@@ -908,7 +921,9 @@ def line_word_breaks(arr, line, n_words=None, comps=None):
         for i in range(len(spans) - 1)
     ]
     if len(gaps) < n_words - 1:
-        return None
+        low, high = [share * (unit or 0.0) for share in PARTIAL_GAP]
+        kept = [g for g in gaps if unit and low <= g[0] <= high]
+        return sorted(kept, key=lambda g: (-g[0], g[1])) or None
     counts = [sum(1 for c in w if c.isalnum()) for w in words]
     if len(words) == n_words and all(counts) and sum(counts) == len(spans):
         ends = np.cumsum(counts)[:-1] - 1

@@ -197,7 +197,7 @@ def _extract_features(arr: np.ndarray, lines, layout, paper=None):
     geo = letter_geometry.measure_page(arr, lines)
     word_gaps = []
     for l, unit in zip(lines, letter_geometry.gap_units(lines, geo)):
-        line_gaps = computer_vision.line_word_gaps(arr, l)
+        line_gaps = computer_vision.line_word_gaps(arr, l, unit)
         word_gaps.extend(g / unit for g in line_gaps or [])
     word_spread, word_odd = _word_spacing(word_gaps)
 
