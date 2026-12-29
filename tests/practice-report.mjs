@@ -293,7 +293,13 @@ try {
   // must not).
   const regions = await page.evaluate(() => window.VAHINI_SAMPLE_REPORT.factor_regions || {});
   const sheets = await page.evaluate(() => window.VahiniWorksheetCatalog || []);
-  const photoSkills = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 19];
+  const photoSkills = [1, 3, 5, 6, 7, 8, 9, 10, 11, 12, 17, 19];
+  // Skills only the sensor pen measures never get a practice row (#138).
+  const penSkills = [2, 4, 13, 14, 15, 16];
+  const low = {}; for (let k = 1; k <= 20; k++) low[k] = penSkills.includes(k) ? 1.0 : 9.5;
+  low[5] = 5.0;
+  const penRows = (await page.evaluate(o => window.__render(o), { scores: low })).rows.map(x => x.factor);
+  add(penRows.includes('5') && !penSkills.some(n => penRows.includes(String(n))), 'pro: a pen skill gets no practice row', penRows);
   const teText = {};
   catalogue.factors.forEach(f => (f.exercises || []).concat(f.tips || []).forEach(e => { teText[e.id] = e.i18n.te.title || e.i18n.te.text; }));
   for (const lang of ['en', 'te']) {

@@ -163,15 +163,15 @@ async function runHeadlessChecks() {
       // for the page and her name.
       // No score on the report (owner, 2026-10-23): Vidhya names the skills
       // and signs; there is no overall pill and no score line.
-      // The sentences follow the regenerated sample (#316): letter shapes
-      // first, then size and the line.
-      {ok:!!freeReport.teacher && JSON.stringify(freeReport.teacher.grow)===JSON.stringify([['You are a master at','To improve next'],['Your letters are clear and well shaped.','Make your small letters the same height.'],['','Keep your words sitting on the line.']]) && /^Hello! Your handwriting is nice to read\.$/.test(freeReport.teacher.open) && freeReport.teacher.grade==='' && freeReport.teacher.sign==='Vidhya, your handwriting expert teacher', name:'Page 1: Vidhya\'s note, in words: what the writer is a master at beside what to improve next, and her name, with no score', detail:freeReport.teacher},
+      // The sentences follow the regenerated sample (#138): no skill at
+      // Mastering, so nothing to praise by name, then gaps and letter shapes.
+      {ok:!!freeReport.teacher && JSON.stringify(freeReport.teacher.grow)===JSON.stringify([['You are a master at','To improve next'],['','Leave the same gap between words.'],['','Make each letter a clear shape.']]) && /^Hello! Thank you for your page\.$/.test(freeReport.teacher.open) && freeReport.teacher.grade==='' && freeReport.teacher.sign==='Vidhya, your handwriting expert teacher', name:'Page 1: Vidhya\'s note, in words: what the writer is a master at beside what to improve next, and her name, with no score', detail:freeReport.teacher},
       {ok:freeReport.pill===null && !freeReport.numbers, name:'Page 1: no overall score and no score numbers on the report', detail:JSON.stringify({pill:freeReport.pill,numbers:freeReport.numbers})},
       {ok:freeReport.keep===freeReport.wantKeep && freeReport.start===freeReport.wantStart && freeReport.tryCall, name:'Page 1: keep doing the strongest skill, start with the first skill to grow', detail:JSON.stringify({keep:freeReport.keep,start:freeReport.start,wantKeep:freeReport.wantKeep,wantStart:freeReport.wantStart})},
       {ok:freeReport.photo && freeReport.marks===0, name:'Page 1: the photo is shown whole, without numbered boxes (the rows below draw each measurement)', detail:JSON.stringify({photo:freeReport.photo,marks:freeReport.marks})},
-      // Strongest first on the regenerated sample (#316): reading (1),
-      // gaps (8) and slope (7) tie at 5.8 and keep page order, size (5).
-      {ok:JSON.stringify(freeReport.measured)==='["read","gaps","slope","size","margin"]' && freeReport.look.length===0 && freeReport.strips===5 && freeReport.locked>0 && freeReport.noRow, name:'Page 1: what we measured, strongest first, each row drawn on the photo, with the scores outside Free named', detail:JSON.stringify({measured:freeReport.measured,strips:freeReport.strips,locked:freeReport.locked})},
+      // Strongest first on the regenerated sample (#138): size (5), slope (7),
+      // reading (1), gaps (8).
+      {ok:JSON.stringify(freeReport.measured)==='["size","slope","read","gaps","margin"]' && freeReport.look.length===0 && freeReport.strips===5 && freeReport.locked>0 && freeReport.noRow, name:'Page 1: what we measured, strongest first, each row drawn on the photo, with the scores outside Free named', detail:JSON.stringify({measured:freeReport.measured,strips:freeReport.strips,locked:freeReport.locked})},
       {ok:JSON.stringify(freeReport.chips.slice().sort((a,b)=>a-b))==='["1","5","7","8","18"]' && freeReport.chipColours, name:'Page 1: a chip per scored skill, its score in its band colour', detail:JSON.stringify(freeReport.chips)},
       // A step list of one to three steps (the catalogue's limit): the
       // letter-size exercise the regenerated sample starts with has two.
