@@ -119,7 +119,7 @@ function WM_Fix({ dur }){
         x={960} y={py+ph+230} size={32} color={V.ivory} align="center" width={1200} opacity={head}/>
       <div style={{ position:'absolute', left:0, right:0, top:880, textAlign:'center', opacity:logo }}>
         <div style={{ display:'inline-flex', alignItems:'center', gap:16 }}>
-          <img src="site/assets/vahini-logo.png" alt="" style={{ width:46, height:46, borderRadius:'50%' }}/>
+          <img src="assets/vahini-logo.png" alt="" style={{ width:46, height:46, borderRadius:'50%' }}/>
           <span style={{ fontFamily:V.serif, fontSize:46, fontWeight:600, color:'#fff' }}>Vahini</span>
           <span style={{ fontFamily:V.sans, fontSize:24, color:V.accentLite, marginLeft:8 }}>· See the Pen in Action</span>
         </div>

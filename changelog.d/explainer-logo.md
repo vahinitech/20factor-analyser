@@ -1,0 +1,1 @@
+- The "20 factors" film shows the Vahini logo in its closing scene again: the picture's address pointed at a folder that does not exist. A test now checks every picture the film names.
