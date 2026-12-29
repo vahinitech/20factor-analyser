@@ -1,2 +1,0 @@
-- Check page: the page no longer jumps while it loads on a phone. The menu bar's height is kept free until it arrives, and "Who is checking?" keeps the same rows when the web font loads.
-- Check page: loads faster on a phone. The report fonts are split into small files, so the first view fetches about a fifth of the font data, and the stylesheet that names them no longer waits for another one.

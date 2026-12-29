@@ -1,1 +1,0 @@
-- Letter Spacing leaves out numbers, as Letter Size does. On a page of numbered sentences the space after each number was counted as a gap between two letters.

@@ -1,2 +1,0 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-"""The HTTP service: the API, keys, limits, capacity and stores."""

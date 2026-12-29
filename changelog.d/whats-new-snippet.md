@@ -1,1 +1,0 @@
-- The "What's new" lines at the top of the check page are marked so that search engines do not show a changelog line as the page's description. Nothing on the page moves.

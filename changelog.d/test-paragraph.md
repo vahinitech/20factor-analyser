@@ -1,1 +1,0 @@
-- The check page has a handwriting test paragraph to copy, one for children and one for adults, each with every letter of the alphabet, and a one-minute way to count your own writing speed. The report still does not score speed.

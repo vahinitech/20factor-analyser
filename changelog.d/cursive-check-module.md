@@ -1,2 +1,0 @@
-- Added: the check page has a "Cursive handwriting check" section, in text that ships in the page: what the check tells apart (joined, joined in places, print), what a photo cannot show, and four questions people search for. It comes from a new checks registry (`backend/checks/checks.json`, `frontend/gen_check_modules.py`), and `analyser.html?check=cursive` or the section's button opens the letter styles. The report and the scores do not change (#348).
-- Changed: the check page's list of practice worksheet languages includes Marathi, Bengali and Gujarati.

@@ -1,1 +1,0 @@
-- Agent docs, the report skill and the report rules now say every download links the shop: a file the report or the check page offers links its product on shop.vahinitech.com, never the PDF; moving today's worksheet links waits for the owner (owner, 2026-12-05).
