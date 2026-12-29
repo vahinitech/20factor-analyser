@@ -1199,8 +1199,12 @@ function setWriteLang(value){
 function setupLetterStyle(){
   // The site's "Check your cursive" links end in #letter-style: open the
   // optional row there, so a family who came for cursive sees the styles.
-  if (location.hash === '#letter-style') openLetterStyle();
-  const wanted = new URLSearchParams(location.search).get('style');
+  // ?check=cursive (backend/checks/checks.json) does the same.
+  const params = new URLSearchParams(location.search);
+  if (location.hash === '#letter-style' || params.get('check') === 'cursive') openLetterStyle();
+  // The cursive section's own button, on a page already open.
+  $$('a[href="#letter-style"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); openLetterStyle(); }));
+  const wanted = params.get('style');
   if (!wanted || !/^[a-z0-9-]{2,40}$/.test(wanted)) return;
   const radio = document.querySelector(`input[name="letter-style"][value="${wanted}"]`);
   if (!radio) return;
