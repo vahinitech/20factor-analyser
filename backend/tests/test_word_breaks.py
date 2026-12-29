@@ -54,6 +54,32 @@ class TestWordBreaks(unittest.TestCase):
         got = computer_vision.line_word_breaks(None, line, 2, comps)
         self.assertEqual([g for g, _l, _r in got], [3])
 
+    # "one two three four", each word joined, "one" reaching under "two":
+    # three word breaks, two gaps left.
+    TAIL = [(0, 0, 70, 20), (50, 0, 30, 20), (90, 0, 40, 20), (142, 0, 40, 20)]
+
+    def test_a_tail_under_the_next_word_loses_only_its_own_gap(self):
+        line = {"text": "one two three four", "box": [0, 0, 200, 20]}
+        got = computer_vision.line_word_breaks(
+            None, line, comps=self.TAIL, unit=10
+        )
+        self.assertEqual(got, [(12, 130, 142), (10, 80, 90)])
+        self.assertIsNone(breaks(line["text"], self.TAIL))
+
+    def test_pen_lifts_and_lost_words_are_not_kept_as_word_gaps(self):
+        # Gaps of 0.2, 4 and 1 small letters; five word breaks.
+        comps = [(0, 0, 40, 20), (42, 0, 40, 20), (122, 0, 40, 20)]
+        comps.append((172, 0, 20, 20))
+        line = {"text": "a b c d e f", "box": [0, 0, 200, 20]}
+        got = computer_vision.line_word_breaks(
+            None, line, comps=comps, unit=10
+        )
+        self.assertEqual(got, [(10, 162, 172)])
+        lifts = computer_vision.line_word_breaks(
+            None, line, comps=comps[:2], unit=10
+        )
+        self.assertIsNone(lifts)
+
 
 class TestOwnInk(unittest.TestCase):
     """The ink a line counts follows the line's slope (vahini-web#486)."""

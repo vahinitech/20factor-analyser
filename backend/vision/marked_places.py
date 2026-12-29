@@ -280,7 +280,7 @@ def _gap_places(arr, lines, geo):
     space between two boxes on one row is not a word gap (scoring.py)."""
     gaps = []
     for l, unit in zip(lines, letter_geometry.gap_units(lines, geo)):
-        breaks = computer_vision.line_word_breaks(arr, l)
+        breaks = computer_vision.line_word_breaks(arr, l, unit=unit)
         for px, x0, x1 in breaks or []:
             _x, y, _w, h = l["box"]
             gaps.append((px / unit, l, [x0, y, x1 - x0, h]))
