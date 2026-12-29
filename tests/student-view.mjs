@@ -39,9 +39,16 @@ let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch('http://127.0.0.1:4207/')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
   browser = await chromium.launch();
-  const open = async (query, { width = 1280, lang = 'en' } = {}) => {
+  const open = async (query, { width = 1280, lang = 'en', scores = null } = {}) => {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     await useDesign(page);
+    // Other scores for the sample's skills, before the page renders it.
+    if (scores) await page.addInitScript((s) => {
+      let data;
+      Object.defineProperty(window, 'VAHINI_SAMPLE_REPORT', { configurable: true, get: () => data, set: (d) => {
+        d.analysis.results.forEach((f) => { if (f.n in s) f.score = s[f.n]; }); data = d;
+      } });
+    }, scores);
     const sent = [];
     page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url() + ' ' + (r.postData() || '')); });
     await page.addInitScript((l) => { try { localStorage.setItem('vahini_report_lang', l); } catch {} }, lang);
@@ -56,6 +63,13 @@ try {
     assert.equal(await page.locator('section.page:visible').count(), 2, 'both pages show');
     assert.equal(await page.locator('#report-for').count(), 0, 'no "Report for" beside the report (owner, 2026-10-25)');
     assert.equal(await page.locator('#view-switch').innerText(), en['side.view.student'], 'the link under the report offers the student view');
+    await page.close();
+  }
+
+  // A page with a strong skill shows it, with its proof.
+  {
+    const { page } = await open('&for=student', { scores: { 5: 8.8 } });
+    assert.ok(await page.locator('.stu-greet .stu-proof svg image').count(), 'the strength has its proof');
     await page.close();
   }
 
@@ -74,7 +88,9 @@ try {
       assert.ok(r.proof || r.text.includes(en['stu.noproof']), `skill ${r.n} has its proof, or says it has none`);
     }
     assert.ok(await page.locator('.stu-work .stu-proof svg image').count(), 'the thing to practise has its proof');
-    assert.ok(await page.locator('.stu-greet .stu-proof svg image').count(), 'the strength has its proof');
+    // The sample has no strong skill (#138): the card praises none.
+    assert.equal(await page.locator('.stu-greet .stu-proof').count(), 0, 'no strength is claimed');
+    assert.ok((await page.locator('.stu-greet').innerText()).includes(en['stu.nostrength']), 'it says there is one thing to practise');
     assert.ok(await page.locator('.stu-work .sn-m-gap, .stu-work .sn-m-slope, .stu-work .sn-m-read, .stu-work .sn-m-band').count(), 'its marks are drawn');
     // No score and no skill name: the only numbers are the practice amount
     // and how many things the card lists.
