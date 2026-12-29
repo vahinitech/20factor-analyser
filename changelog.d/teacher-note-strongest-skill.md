@@ -1,0 +1,1 @@
+- When no skill is at Mastering yet, the teacher's note shows "Your strongest skill so far" with one skill under it, instead of an empty "You are a master at" column. English and Telugu (the Telugu wording is a draft for the teacher to check).

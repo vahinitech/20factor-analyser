@@ -579,9 +579,13 @@ function render(host, data){
     :clear&&clear.score>=8.5&&easy&&easy.score>=7?t('vt.open.beautiful')
     :(clear&&clear.score>=7)||(easy&&easy.score>=7)?t('vt.open.nice'):t('vt.open.thanks');
   const praised=mastered.map(f=>t.has('well.'+f.n)?t('well.'+f.n):t('keep.title.'+f.n));
+  // No skill at Mastering yet: name the best of the same five instead of an
+  // empty column. It says which skill is ahead, never that it is mastered.
+  const ahead=praised.length?null:measured.filter(f=>COUNTED.includes(f.n)&&!rowFactors.slice(0,2).includes(f)).sort((a,b)=>b.score-a.score||a.n-b.n)[0];
+  if(ahead) praised.push(t('best.'+ahead.n));
   const improve=rowFactors.slice(0,2).map(goalOf);
   const noteRows=Math.max(praised.length,improve.length);
-  const noteTable=noteRows?`<table class="sn-note-table"><thead><tr><th scope="col">${esc(t('vt.master'))}</th><th scope="col">${esc(t('vt.improve'))}</th></tr></thead>
+  const noteTable=noteRows?`<table class="sn-note-table"><thead><tr><th scope="col">${esc(t(ahead?'vt.best':'vt.master'))}</th><th scope="col">${esc(t('vt.improve'))}</th></tr></thead>
       <tbody>${Array.from({length:noteRows},(_,r)=>`<tr><td>${esc(praised[r]||'')}</td><td>${esc(improve[r]||'')}</td></tr>`).join('')}</tbody></table>`
     :`<p class="sn-grow">${esc(t('vt.grow.none'))}</p>`;
   const keepN=(mastered[0]||best||{}).n;
