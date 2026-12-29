@@ -14,6 +14,7 @@
 // - analyser.html#letter-style (the site's "Check your cursive" links) opens
 //   the row with Not sure still picked and the styles on screen; the closed
 //   row says "Print or cursive" (owner, 2026-11-04);
+// - analyser.html?check=cursive and the cursive section's button do the same;
 // - Telugu hides the picker and sends no style.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -98,6 +99,16 @@ try {
   const looped2 = page.locator('.ls-opt', { has: page.locator('input[value="looped"]') });
   await page.waitForFunction(() => { const r = document.querySelector('input[value="looped"]').closest('.ls-opt').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 3000 });
   assert.equal(await looped2.isVisible(), true, 'with the cursive styles on screen');
+
+  // The cursive check (backend/checks/checks.json): its link and its button.
+  await open('?check=cursive');
+  assert.equal(await page.locator('#page-opts').getAttribute('open'), '', '?check=cursive opens the row');
+  assert.equal(await page.locator('input[name="letter-style"][value="unsure"]').isChecked(), true, 'and picks nothing');
+  await open('?check=nothing');
+  assert.equal(await page.locator('#page-opts').evaluate((d) => d.open), false, 'an unknown check opens nothing');
+  await page.locator('#check-cursive .btn').click();
+  await page.waitForFunction(() => { const r = document.querySelector('input[value="looped"]').closest('.ls-opt').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 3000 });
+  assert.equal(await page.locator('#letter-style').isVisible(), true, "the section's button opens the styles");
 
   await open();
   await page.locator('#page-opts > summary').click();
