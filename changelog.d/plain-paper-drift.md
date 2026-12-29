@@ -1,0 +1,1 @@
+- On plain paper, when the photo shows the top and bottom edges of the sheet, writing that sinks or climbs on every line now lowers Baseline Alignment, as it already does on ruled paper. When the edges are not in the photo nothing changes, because a turned phone looks the same.

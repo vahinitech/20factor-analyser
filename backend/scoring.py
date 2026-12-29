@@ -365,7 +365,7 @@ def build_analysis(arr: np.ndarray, lines, layout) -> AnalysisResult:
         # A notebook's printed lines are not the writer's ink: every
         # letter measurement reads the page without them (web#483).
         page = page_rules.without(arr)
-        fx = _extract_features(page, lines, layout, page_rules.ruling(arr))
+        fx = _extract_features(page, lines, layout, page_rules.page_run(arr))
         step.size(words=fx.get("n_words"), letters=fx.get("n_chars"))
     with perf.stage("scoring", lines=len(lines)):
         return _analysis(arr, page, lines, fx)

@@ -159,17 +159,19 @@ def add_baseline_drift(fx, results):
     # sinking, not just "misaligned". Positive signed angle = the lines
     # descend left-to-right (sinking below the rule). On a page with
     # printed rules they are measured against those, as the score is
-    # (web#478). Without rules a tilted photo shows the same signature, so
-    # the wording carries that caveat.
+    # (web#478), or against the sheet's edges where the photo shows them.
+    # Without either a tilted photo shows the same signature, so the
+    # wording carries that caveat.
     ruled = fx.get("line_drift_deg")
     drift_deg = float(
         fx.get("line_slope_signed_med", 0.0) if ruled is None else ruled
     )
-    caveat = (
-        "(A tilted photo shows the same sign: scan flat to be sure.)"
-        if ruled is None
-        else "(Measured against the printed lines on the page.)"
-    )
+    if ruled is None:
+        caveat = "(A tilted photo shows the same sign: scan flat to be sure.)"
+    elif fx.get("line_drift_basis") == "edges":
+        caveat = "(Measured against the edges of the paper.)"
+    else:
+        caveat = "(Measured against the printed lines on the page.)"
     if drift_deg > 0.8:
         drift_dir = "sinking"
     elif drift_deg < -0.8:

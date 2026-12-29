@@ -1,0 +1,1 @@
+- One neatly written line in Telugu or another script the print check never learned is no longer set aside as printed text on its own. It needs most of the page's lines in that script to look printed, or a printed form around it.

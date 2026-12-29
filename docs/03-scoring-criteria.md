@@ -107,7 +107,12 @@ Line angles for 7, 11 and 12 are measured against the page, not the
 photo's edges: the page's tilt is its lines' median angle, and the part
 of it beyond one degree (`TILT_FREE` in `scoring_parts/features.py`) is
 taken as the camera's and taken out first (#304). Within a degree nothing
-is taken out, so a page of four lines with one sinking still shows it. The report's
+is taken out, so a page of four lines with one sinking still shows it.
+Writing that all sinks looks like a turned photo that way, so the page is
+read from its printed lines where it has them (`page_rules.ruling`), and
+otherwise from the top and bottom edges of the sheet where the photo shows
+both (`paper_edges.py`): the camera then answers for the edges' tilt and at
+most 1.5 degrees more (vahini-web#478). The report's
 slope row and its line marks (`marked_places.py`) measure the same way,
 so a turned photo of level lines is not called sloping beside a high
 score.
@@ -221,8 +226,9 @@ next line while most of the line's ink is free of it; reach =
   split detection also drags Margin Discipline down, since fragments'
   left edges start mid-page. Case 2 in
   [`09-case-studies.md`](09-case-studies.md) shows both sides of this.
-- **Sinking writing vs a tilted photo are indistinguishable** from line
-  geometry alone; the report prints that caveat next to the baseline
+- **Sinking writing vs a tilted photo are indistinguishable** on plain
+  paper when the photo does not show the sheet's top and bottom edges;
+  the report prints that caveat next to the baseline
   drift note, and the margin measurement shares the coupling (audit
   note in [`08-example-report.md`](08-example-report.md)).
 - **Two of the coaches' eight questions are never faked**: posture and

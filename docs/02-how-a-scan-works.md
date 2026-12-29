@@ -128,7 +128,10 @@ re-read is kept when it agrees with Paddle by 0.70 or its own confidence is
    (`classify.font_evidence`). The exceptions are a page where two
    thirds of the lines show a second sign (a printed page), and a label
    of four characters or fewer on a page where a quarter do (a form):
-   there the rules decide alone. Otherwise the line stays handwriting,
+   there the rules decide alone. In a script the line reader never
+   learned, such as Telugu, the rules set a line aside when they call two
+   thirds of the page's lines in it print, two at least, or on a form
+   (vahini-web#490). Otherwise the line stays handwriting,
    and `print_check` in the text classification says why.
 5. Lines shorter than two characters, or with no letters or digits, dropped.
 6. The pieces of each written line joined into one line

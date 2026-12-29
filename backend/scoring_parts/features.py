@@ -14,6 +14,7 @@ from vision.baseline_track import track_rows
 from vision import letter_geometry
 from vision import computer_vision
 from vision import ink_geometry
+from vision import paper_edges
 from vision.geometry import line_angles
 import languages
 from scoring_parts import margin
@@ -121,13 +122,50 @@ def _camera_tilt(tilt_deg):
     return math.copysign(max(0.0, abs(tilt_deg) - TILT_FREE), tilt_deg)
 
 
+def _past_sheet(angle, sheet_deg):
+    """How far an angle is from the sheet's own, 0 where the sheet's edges
+    are not exact enough to tell (paper_edges.FREE)."""
+    off = angle - sheet_deg
+    return off if abs(off) > paper_edges.FREE else 0.0
+
+
+def _drift_basis(paper):
+    """What line_drift_deg is measured against: "rules", "edges" or None."""
+    if paper is None:
+        return None
+    return "edges" if isinstance(paper, paper_edges.PaperEdges) else "rules"
+
+
+def page_drift(angled, tilt_deg, paper):
+    """How far the lines as a whole run from the page, in degrees,
+    positive sinking, or None when only the writing tells how the page
+    lies. angled, tilt_deg and paper as in page_angles."""
+    if paper is None or not angled:
+        return None
+    if isinstance(paper, paper_edges.PaperEdges):
+        return float(
+            np.median(
+                [_past_sheet(tilt_deg, paper.beside(b)) for b, _ in angled]
+            )
+        )
+    return float(np.median([a - paper.beside(box) for box, a in angled]))
+
+
 def page_angles(angled, tilt_deg, paper=None):
     """Each line's angle against the page, in degrees, positive sinking to
     the right. angled: (box, angle in the photo) of each line. paper: the
     page's printed rules (page_rules.ruling), and each line is measured
     against those beside it. Without them the page's angle is told from the
     writing (tilt_deg), where lines that all sink look the same as a turned
-    photo (web#478)."""
+    photo (web#478); the sheet's edges (paper_edges.find), where the photo
+    shows them, limit how much of it can be the camera's."""
+    if isinstance(paper, paper_edges.PaperEdges):
+        camera, free = _camera_tilt(tilt_deg), paper_edges.FREE
+        out = []
+        for box, a in angled:
+            sheet = paper.beside(box)
+            out.append(a - min(max(camera, sheet - free), sheet + free))
+        return out
     if paper is not None:
         return [a - paper.beside(box) for box, a in angled]
     camera = _camera_tilt(tilt_deg)
@@ -170,7 +208,8 @@ def _extract_features(arr: np.ndarray, lines, layout, paper=None):
     # a phone turned 3 degrees cost level writing a median 11.5 points of
     # 100 (#304). The page is its printed rules where it has them
     # (web#478), else its lines' median angle, as Margin Discipline uses,
-    # beyond TILT_FREE.
+    # beyond TILT_FREE and no further from the sheet's edges, where the
+    # photo shows them, than those can be wrong.
     # Lines whose outline gives no angle (none drawn, or one too short to
     # say how the line runs: geometry.line_angles) are skipped entirely,
     # not given a fake 0.0, so they don't silently pull line_slope_abs
@@ -280,13 +319,10 @@ def _extract_features(arr: np.ndarray, lines, layout, paper=None):
             if kf["rows_used"]
             else (float(np.median(signed_slopes)) if signed_slopes else 0.0)
         ),
-        # The same against the printed rules beside each line, or None on a
-        # page without them.
-        "line_drift_deg": (
-            float(np.median(against))
-            if paper is not None and against
-            else None
-        ),
+        # The same against the printed rules beside each line, or the
+        # sheet's edges, or None on a page that shows neither.
+        "line_drift_deg": page_drift(angled, tilt_deg, paper),
+        "line_drift_basis": _drift_basis(paper),
         "baseline_wave_med": (
             float(np.median(kf["waviness"])) if kf["rows_used"] else None
         ),
@@ -321,7 +357,8 @@ def _ink_features(arr, lines, paper=None):
     # Against the page, as for the reader's lines.
     boxes = [l["box"] for l, g in zip(lines, ink["geo"]) if g]
     tilt = float(np.median(ink["signed"])) if ink["signed"] else 0.0
-    against = page_angles(list(zip(boxes, ink["signed"])), tilt, paper)
+    angled = list(zip(boxes, ink["signed"]))
+    against = page_angles(angled, tilt, paper)
     angles = [abs(a) for a in against] or ink["angles"]
     out = {
         "line_slope_abs": mean(angles),
@@ -329,11 +366,7 @@ def _ink_features(arr, lines, paper=None):
         "line_slope_signed_med": (
             float(np.median(ink["signed"])) if ink["signed"] else 0.0
         ),
-        "line_drift_deg": (
-            float(np.median(against))
-            if paper is not None and against
-            else None
-        ),
+        "line_drift_deg": page_drift(angled, tilt, paper),
         "baseline_rows_tracked": 0,
         "baseline_wave_med": None,
         "line_wave": ink["wave"],

@@ -235,6 +235,36 @@ class TestSecondSign(unittest.TestCase):
         self.assertFalse(lines[-1]["printed_hint"])
         self.assertEqual(lines[-1]["print_check"], "kept_no_second_sign")
 
+    def test_one_neat_telugu_line_is_kept(self):
+        # The line reader never learned Telugu, so it has no say; one line
+        # the rules call print is not enough (web#490).
+        neat = "గమనించారు సబ్జెక్టు"
+        rows = hand_rows(range(3), "మేము పార్కు", 0.7)
+        rows.append((hand_line(9), neat, 0.97, READER_UNSURE))
+        lines = classify_page(rows)
+        self.assertGreaterEqual(
+            lines[-1]["printed_prob"], classify.PRINTED_THRESHOLD
+        )
+        self.assertFalse(lines[-1]["printed_hint"])
+        self.assertEqual(lines[-1]["print_check"], "kept_no_second_sign")
+
+    def test_the_same_on_a_page_of_english_handwriting(self):
+        rows = hand_rows(range(3))
+        rows.append((hand_line(9), "हमारा विद्यालय", 0.97, READER_UNSURE))
+        self.assertFalse(classify_page(rows)[-1]["printed_hint"])
+
+    def test_a_printed_telugu_page_is_set_aside(self):
+        rows = hand_rows(range(4), "గమనించారు సబ్జెక్టు", 0.97)
+        for line in classify_page(rows):
+            self.assertTrue(line["printed_hint"])
+            self.assertEqual(line["print_check"], "script_page")
+
+    def test_a_telugu_label_on_a_printed_form_is_set_aside(self):
+        rows = form_rows(2) + hand_rows(range(3))
+        rows.append((hand_line(9), "పాఠశాల పేరు", 0.97, READER_UNSURE))
+        lines = classify_page(rows)
+        self.assertEqual(lines[-1]["print_check"], "script_page")
+
     def test_the_summary_says_why(self):
         lines = classify_page(hand_rows(range(2), "we went to the park", 0.99))
         summary = classify.classification_summary(lines, lines)

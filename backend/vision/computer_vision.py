@@ -532,7 +532,7 @@ def _factor_region_map(arr: np.ndarray, regions, lines=None, page=None):
     # one. A long level line must never displace a shorter tilted line
     # merely because its crop is wider. Only the lines the score counts: a
     # short outline is left out.
-    paper = page_rules.ruling(arr)
+    paper = page_rules.page_run(arr)
     angled = marked_places.angles_on_page(accepted, paper)
     geo = letter_geometry.measure_page(page, accepted)
     # The line that waves most (11), and the one whose upright strokes
@@ -1212,7 +1212,7 @@ def vl_analyze(
         page,
         _accepted_lines(arr, regions, lines),
         read_letters=read_letters,
-        paper=page_rules.ruling(arr),
+        paper=page_rules.page_run(arr),
     )
     return {
         "measurements": measurements,
