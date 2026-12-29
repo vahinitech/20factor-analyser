@@ -1048,6 +1048,10 @@ const FIT_MIN = 0.84;            /* scale floor: below this, spill instead */
    0.838, just under FIT_MIN, so it spilled and printed as 3-4 pages with
    blank ones between. Its pages may shrink a little further instead. */
 const FIT_MIN_FREE = 0.78;
+/* Pro's practice page with the longest spelling and grammar rows and the
+   letter-style box needs a little more than that: at 0.78 it spilled onto a
+   third sheet (2026-12-29, #138). */
+const FIT_MIN_PRO_PRACTICE = 0.76;
 /* Fit to a little less than the sheet. A page that fills the sheet to the
    pixel (sheet 1 measured 1119px against 1118.7px) still tips onto a blank
    extra page in a real print dialog, through rounding. */
@@ -1102,7 +1106,8 @@ function fitPrintPages(host){
   const sheetH = A4_MM.h * pxPerMM - FIT_SLACK_PX;
   host.querySelectorAll('section.page').forEach(pageEl=>{
     pageEl.style.zoom = ''; pageEl.style.width = ''; pageEl.style.minHeight = '';
-    const floor = pageEl.classList.contains('free-report') ? FIT_MIN_FREE : FIT_MIN;
+    const floor = pageEl.classList.contains('practice-pro') ? FIT_MIN_PRO_PRACTICE
+      : pageEl.classList.contains('free-report') ? FIT_MIN_FREE : FIT_MIN;
     /* Width compensation reflows the text, which changes the height, so
        measure the rendered (zoomed) content again after each step and keep
        shrinking until it fits. Two fixed passes were not enough: the second
