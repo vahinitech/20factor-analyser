@@ -173,6 +173,29 @@ class TestLetterGeometry(unittest.TestCase):
         self.assertEqual(marks[0]["direction"], "below")
         self.assertGreaterEqual(planted._covers(marks[0]["bbox"], truth), 0.5)
 
+    def test_a_tail_does_not_take_a_joined_word_off_its_line(self):
+        # Joined, a word is one piece whose lowest ink is its tail; the
+        # letters themselves sit on the line (vahini-web#476).
+        img, lines = joined_page(
+            [
+                "one can learn neat handwriting",
+                "many children enjoy drawing round letters",
+            ]
+        )
+        geo = lg.measure_page(img, lines)
+        for g in geo:
+            for wd in g["words"]:
+                self.assertLess(abs(wd["off"]), lg.WORD_DROP_LOOK)
+        self.assertEqual(
+            [m for m in lg.baseline_marks(lines, geo) if m["kind"] == "word"],
+            [],
+        )
+
+    def test_a_shared_bias_is_not_a_drop(self):
+        words = [{"drop": 5.0}, {"drop": 4.0}, {"drop": 12.0}]
+        lg._drop_from_the_line(words)  # pylint: disable=protected-access
+        self.assertEqual([w["drop"] for w in words], [0.0, -1.0, 7.0])
+
     def test_tall_small_letter_stands_out_most(self):
         # Whether it is marked depends on LETTER_LOOK, set on real writers;
         # the measurement must rank it first either way.
@@ -274,6 +297,22 @@ class TestLetterGeometry(unittest.TestCase):
         geo["words"] = geo["words"][:1]
         self.assertEqual(lg.count_loops(geo, "or oo", bowls), (3, 3))
 
+    def test_capital_letters_are_not_expected_to_close(self):
+        # A capital's hole is outside a small bowl's size and height, and
+        # E and G have none, so "DOG AGE" expects no closed bowl and a
+        # sentence's first capital does not count as an open one.
+        bowls = set("abdegopq")
+        geo = {"words": [{"bbox": [0, 0, 100, 30]}], "bowl_holes": []}
+        self.assertEqual(lg.count_loops(geo, "DOG", bowls), (0, 0))
+        geo = {
+            "words": [{"bbox": [0, 0, 100, 30]}, {"bbox": [120, 0, 100, 30]}],
+            "bowl_holes": [40.0, 70.0, 150.0],
+        }
+        self.assertEqual(lg.count_loops(geo, "Dog Age", bowls), (4, 3))
+        # Words that do not match the text: still as written.
+        geo["words"] = geo["words"][:1]
+        self.assertEqual(lg.count_loops(geo, "Dog Age", bowls), (4, 3))
+
     def test_open_letters_on_a_written_line_are_measured_open(self):
         def line(open_ones):
             img = np.full((140, 700, 3), 245, np.uint8)
@@ -326,10 +365,25 @@ class TestLetterGeometry(unittest.TestCase):
         self.assertEqual(int(level.sum()), mask.size)
         self.assertTrue(level[20:60].all())
 
+    def test_only_lines_near_a_crop_are_asked_about_its_ink(self):
+        above = {"box": [0, 0, 100, 40]}
+        beside = {"box": [0, 90, 100, 40]}
+        below = {"box": [0, 400, 100, 40]}
+        # A sloping outline reaching further than its box.
+        long = {"box": [0, 300, 100, 40], "poly": [[0, 140], [9, 300]]}
+        near = lg._nearby([above, beside, below, long], 100, 150)
+        self.assertEqual(near, [beside, long])
+
     def test_same_page_same_measurements(self):
         a = page("low_word", seed=7)[3]
         b = page("low_word", seed=7)[3]
-        self.assertEqual(a, b)
+        self.assertEqual(len(a), len(b))
+        for one, two in zip(a, b):
+            (x0, y0, mask, comps), again = one.pop("ink"), two.pop("ink")
+            self.assertEqual((x0, y0), again[:2])
+            np.testing.assert_array_equal(mask, again[2])
+            np.testing.assert_equal(comps, again[3])
+            self.assertEqual(one, two)
 
 
 if __name__ == "__main__":

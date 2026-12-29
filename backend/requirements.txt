@@ -11,5 +11,7 @@
 # hybrid mode needs both requirements/trocr.txt and requirements/surya.txt
 # installed (it routes each handwriting line to whichever fits its script).
 # Or just run setup.sh, which creates the venv, installs the tiers you pick
+#
+# Exact versions (Pillow and the lint tools) are pinned in requirements/core.txt.
 -r requirements/core.txt
 -r requirements/paddle.txt

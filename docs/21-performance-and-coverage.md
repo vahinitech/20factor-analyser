@@ -63,7 +63,8 @@ runs; one that finds a real bug gets its own issue.
 
 Built in #229: `backend/server/perf.py`, and `stage_timings` in `/health`. The
 stages are `decode`, `detect` (and `detect.ink` when rows are found from
-the ink), `merge`, `layout`, `recovery`, `printed`, `join`, `ladder` with
+the ink), `merge`, `layout`, `recovery`, `printed`, `rules` (the page's
+printed lines), `join`, `ladder` with
 one `read.<stage id>` per rung, `decode.full` for the crops a rung reads,
 `passage`, `fragments` (the reader's boxes against the ink rows, #277),
 `evidence`, `features`, `scoring`, `language` (spelling and grammar,

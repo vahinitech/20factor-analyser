@@ -31,7 +31,7 @@ const FOCUS = {
   8:['wordspace','the gap between words'],
   9:['letterspace','the gaps between letters'],
   10:['margin','the left margin down the page'],
-  11:['drift','whether the line runs level'],
+  11:['drift','whether the line runs straight'],
   12:['slant','that up-strokes point one way'],
   13:['speed','the steadiness of writing pace'],
   14:['pressure','how evenly the pen presses'],
@@ -524,15 +524,17 @@ function render(host, data){
   const prev=history&&history.date?history:null;
   const prevScore=Object.fromEntries((prev&&Array.isArray(prev.factors)?prev.factors:[]).map(f=>[f.n,f.score]));
   const fmtDay=d=>{const day=new Date(d+'T00:00:00');return Number.isNaN(day.getTime())?d:day.toLocaleDateString(t.locale,{day:'numeric',month:'long'});};
-  // #82: a skill counts as better from +0.3. The same page sent as PNG and
-  // as JPEG moved factor scores by up to 0.2, so a smaller rise can be noise.
-  const BETTER_BY=0.3;
-  const gain=f=>Number.isFinite(prevScore[f.n])?f.score-prevScore[f.n]:null;
-  const improved=measured.filter(f=>gain(f)!==null&&gain(f)>=BETTER_BY-1e-9);
-  // Scores stay internal; the report says how many skills got better
+  // #82: a skill is named from +0.3. The same page sent as PNG and as JPEG
+  // moved factor scores by up to 0.2, so a smaller rise can be noise. Only
+  // when the two checks compare (#368), and as what the pages show, never as
+  // the writer getting better (#369): progress.js, comparability.
+  const HIGHER_BY=0.3;
+  const gain=f=>prev&&prev.comparable===true&&Number.isFinite(prevScore[f.n])?f.score-prevScore[f.n]:null;
+  const improved=measured.filter(f=>gain(f)!==null&&gain(f)>=HIGHER_BY-1e-9);
+  // Scores stay internal; the report says how many skills look stronger
   // (owner, 2026-10-23: no numbers on the report).
   const sinceLine=prev&&improved.length
-    ?`<p class="since-last">${esc(t('sn.since',{date:fmtDay(prev.date)}))} ${esc(t.n('sn.since.better',improved.length))}</p>`:'';
+    ?`<p class="since-last">${esc(t('sn.since',{date:fmtDay(prev.date)}))} ${esc(t.n('sn.since.stronger',improved.length))}</p>`:'';
   const wholePageCrop=c=>{const b=c&&c.bbox,s=c&&c.source_size;
     return Array.isArray(b)&&b.length===4&&Array.isArray(s)&&s.length===2&&b[2]*b[3]>0.8*s[0]*s[1];};
 
@@ -569,7 +571,12 @@ function render(host, data){
     .sort((a,b)=>b.score-a.score||a.n-b.n).slice(0,3);
   const skillOf=n=>measured.find(f=>f.n===n);
   const clear=skillOf(1), easy=skillOf(18);
-  const opening=clear&&clear.score>=8.5&&easy&&easy.score>=7?t('vt.open.beautiful')
+  // Under three lines of writing the server gives no overall: too little to
+  // judge the whole hand by, so the note asks for a longer page and does
+  // not call the handwriting beautiful (vahini-web#480).
+  const shortPage=analysis.overall===null;
+  const opening=shortPage?`${t('vt.open.thanks')} ${t('vt.short')}`
+    :clear&&clear.score>=8.5&&easy&&easy.score>=7?t('vt.open.beautiful')
     :(clear&&clear.score>=7)||(easy&&easy.score>=7)?t('vt.open.nice'):t('vt.open.thanks');
   const praised=mastered.map(f=>t.has('well.'+f.n)?t('well.'+f.n):t('keep.title.'+f.n));
   const improve=rowFactors.slice(0,2).map(goalOf);
@@ -627,7 +634,7 @@ function render(host, data){
      measurement; scores outside its tier are named, not hidden. Estimates,
      blends and the pen skills are labelled as what they are. ------------ */
   const chipHTML=f=>{const band=bandOf(f.score), g=improved.includes(f);
-    return `<div class="sn-chip" data-factor="${f.n}"><span class="sn-ic">${iconSVG(f.n)}</span><span class="sn-cn">${esc(t.has('chip.'+f.n)?t('chip.'+f.n):skillName(f))}</span><b class="band-${band}" data-band="${band}">${esc(stage(band))}${g?`<span class="sn-up" title="${esc(t('sn.chip.better'))}">↑</span>`:''}</b></div>`;};
+    return `<div class="sn-chip" data-factor="${f.n}"><span class="sn-ic">${iconSVG(f.n)}</span><span class="sn-cn">${esc(t.has('chip.'+f.n)?t('chip.'+f.n):skillName(f))}</span><b class="band-${band}" data-band="${band}">${esc(stage(band))}${g?`<span class="sn-up" title="${esc(t('sn.chip.stronger'))}">↑</span>`:''}</b></div>`;};
   // Strongest first, wherever skills are listed (owner, 2026-10-23).
   const byScore=ns=>ns.slice().sort((a,b)=>(live(b)?live(b).score:-1)-(live(a)?live(a).score:-1)||a-b);
   const rowScore=r=>{const v=r.scores.map(live).filter(Boolean).map(f=>f.score);return v.length?v.reduce((x,y)=>x+y,0)/v.length:-1;};
@@ -635,7 +642,7 @@ function render(host, data){
   const live=n=>measured.find(f=>f.n===n);
   const scoreChip=n=>{const f=live(n);
     if(f) return chipHTML(f);
-    return `<div class="sn-lockchip" data-locked="${n}"><span class="sn-cn">${esc(t('chip.'+n))}</span><i>${esc(t(free?'m.full':'m.nophoto'))}</i></div>`;};
+    return `<div class="sn-lockchip" data-locked="${n}"><span class="sn-cn">${esc(t('chip.'+n))}</span><i>${esc(t(free&&!analysis.results.some(r=>r.n===n)?'m.full':PEN_SKILLS.includes(n)?'m.nophoto':'m.unmeasured'))}</i></div>`;};
   // A strip of the photo around one region, with drawings on top in
   // processed-image pixels (the photo is drawn at its own size).
   const strip=(region,draw,cls='')=>{
@@ -675,6 +682,12 @@ function render(host, data){
       return line([x,my],[x+w,my],'sn-m-gap',sw)+line([x,y+h*0.3],[x,y+h*0.7],'sn-m-gap',sw)+line([x+w,y+h*0.3],[x+w,y+h*0.7],'sn-m-gap',sw);}).join('');
     mRows.push({key:'gaps',strip:strip(region,draw),text:t(gaps[0].direction==='narrower'?'m.gaps.narrower':'m.gaps.wider'),scores:[8]});
   }
+  // A page can have too few clear gaps to measure, as when words run
+  // together. The row then says so (owner, 2026-12-25). Letter formation
+  // is measured only on a page the reader could read, so when it is live,
+  // too few gaps is the one reason left; the compact report carries none.
+  const noGaps=!!live(1)&&analysis.results.some(r=>r.n===8&&r.unmeasured);
+  if(noGaps) mRows.push({key:'gaps',strip:'',text:t('m.gaps.none'),how:shortPage?'':t('m.gaps.none.how'),scores:[8]});
   // 2. How each line sits: the steepest line's fitted baseline in red,
   //    against a dashed level line from the same start.
   if(ms.slope&&ms.slope.line){
@@ -683,7 +696,7 @@ function render(host, data){
     // Written as a teacher would say it: nearly straight below 3 degrees
     // on average; the red line climbs when its right end is higher.
     const lean=t(ms.slope.mean_deg<3?'m.slope.flat':'m.slope.tilt')+' '+t(q[1]<p[1]?'m.slope.up':'m.slope.down');
-    mRows.push({key:'slope',strip:strip(pad(L.bbox,0.04,0.35),draw),text:lean,scores:[7,11,12,17]});
+    mRows.push({key:'slope',strip:strip(pad(L.bbox,0.04,0.35),draw),text:lean,scores:[7]});
   }
   // 3. How tall the small letters are: the line's small-letter band.
   if(ms.size&&ms.size.line){
@@ -716,19 +729,22 @@ function render(host, data){
   const mRow=r=>`<div class="sn-m" data-measure="${r.key}">${r.strip||'<div class="sn-m-strip sn-m-none"></div>'}<div class="sn-m-what"><h4>${esc(t('m.'+r.key+'.h'))}</h4><p>${esc(r.text)} <small>${esc(r.how||t('m.'+r.key+'.how'))}</small></p></div><div class="sn-m-scores">${byScore(r.scores).map(scoreChip).join('')}</div></div>`;
   const group=(label,ns)=>`<div class="sn-m-group"><b>${esc(label)}</b><div class="sn-m-scores sn-m-row">${byScore(ns).map(scoreChip).join('')}</div></div>`;
   const counts=data.pipeline||{};
-  const mSub=t('m.sub',{lines:ms.lines||counts.nLines||0,words:counts.nWords||0,letters:counts.nChars||0});
+  const mSub=t.n('m.sub',ms.lines||counts.nLines||0,{words:counts.nWords||0,letters:counts.nChars||0});
   const pen=`<div class="sn-m-pen"><p>${PENCIL}<span><b>${esc(t('m.pen'))}</b> ${esc(t('m.pen.text'))}</span></p><div class="sn-m-scores sn-m-row">${PEN_SKILLS.map(n=>live(n)?chipHTML(live(n)):`<span class="sn-pen-skill">${esc(t('chip.'+n))}</span>`).join('')}</div></div>`;
   // The whole map, measurement by measurement, on screen only: what we
   // measure, the scores built from it, and whether a page can show it.
-  const TABLE=[['height',[5,6],'yes'],['angle',[7,11],'yes'],['spread',[12,17],'no'],['gaps',[8],'exact'],['edges',[10],'yes'],['confidence',[1,19],'line'],['widths',[9],'no'],['loops',[3],'no'],['blends',[18,20],'no'],['pen',PEN_SKILLS,'pen']];
+  const TABLE=[['height',[5,6],'yes'],['angle',[7],'yes'],['wave',[11],'no'],['lean',[12,17],'no'],['gaps',[8],'exact'],['edges',[10],'yes'],['confidence',[1,19],'line'],['widths',[9],'no'],['loops',[3],'no'],['blends',[18,20],'no'],['pen',PEN_SKILLS,'pen']];
   const howTable=`<details class="sn-m-how screen-only" data-html2canvas-ignore="true"><summary>${esc(t('m.table.title'))}</summary><table><thead><tr><th>${esc(t('m.table.what'))}</th><th>${esc(t('m.table.scores'))}</th><th>${esc(t('m.table.shown'))}</th></tr></thead><tbody>${TABLE.map(([k,ns,shown])=>`<tr data-measure="${k}"><td>${esc(t('m.t.'+k))}</td><td>${ns.map(n=>esc(t('chip.'+n))).join(', ')}</td><td>${esc(t('m.shown.'+shown))}</td></tr>`).join('')}</tbody></table></details>`;
   // A score whose measurement row could not be drawn (no photo, or too
   // little to measure) is still shown, never dropped.
-  const shownN=new Set([...mRows.flatMap(r=>r.scores),18,20,2,9,4,3,13,14,15,16]);
-  const leftover=measured.filter(f=>!shownN.has(f.n)).map(f=>f.n).sort((a,b)=>a-b);
+  // The waves and the lean of the lines have no row of their own, so
+  // their three scores are always named here (Free: as the full review's).
+  const NO_ROW=[11,12,17];
+  const shownN=new Set([...mRows.flatMap(r=>r.scores),...NO_ROW,18,20,2,9,4,3,13,14,15,16]);
+  const leftover=[...NO_ROW,...measured.filter(f=>!shownN.has(f.n)).map(f=>f.n)].sort((a,b)=>a-b);
   const measuredHTML=`<div class="sn-h3row"><h3 class="sn-h3">${esc(t('m.title'))}</h3><small>${esc(t('sn.chips.note'))}</small></div>
       <div class="sn-subrow"><p class="sn-m-sub">${esc(mSub)}</p>${langLine}</div>${mRows.slice().sort((a,b)=>rowScore(b)-rowScore(a)).map(mRow).join('')}
-      ${leftover.length?group(t('m.other'),leftover):''}${group(t('m.built'),[18,20])}${group(t('m.est'),[9,3])}${pen}${howTable}`;
+      ${group(t('m.other'),leftover)}${group(t('m.built'),[18,20])}${group(t('m.est'),[9,3])}${pen}${howTable}`;
   // The first practice: its steps, its example to trace between two guide
   // lines, its self-check and a QR code for the full practice sheet.
   const firstSheet=worksheetFor(first)||rowFactors.map(worksheetFor).find(Boolean)||null;
@@ -950,7 +966,8 @@ function render(host, data){
     const proofBox=pr=>pr?`<div class="stu-proof">${pr.strip}</div>`:'';
     const greet=writer?t('stu.greet.name',{name:writer}):t('stu.greet');
     const greetCard=`<div class="stu-card stu-greet"><div class="stu-who">${artImg('teacher','stu-art')}<p class="stu-say">${esc(greet)}</p></div>
-      ${shown?`<p>${esc(t(shown[1].say))}</p>${proofBox(shown[1])}`:`<p>${esc(t(now?'stu.nostrength':'stu.allgood'))}</p>`}</div>`;
+      ${shown?`<p>${esc(t(shown[1].say))}</p>${proofBox(shown[1])}`:`<p>${esc(t(now?'stu.nostrength':'stu.allgood'))}</p>`}
+      ${shortPage?`<p class="stu-short">${esc(t('vt.short'))}</p>`:''}</div>`;
     let workCard='';
     if(now){
       const pr=proofOf(now,'look'), d=dose(bandOf(now.score)), sheet=worksheetFor(now);
@@ -967,7 +984,7 @@ function render(host, data){
     const rowsOf=live5.slice().sort((a,b)=>order[state(a)]-order[state(b)]||(state(a)==='keep'?b.score-a.score:a.score-b.score)||a.n-b.n);
     const fiveRows=rowsOf.map(f=>{const st=state(f), pr=proofOf(f,st==='keep'?'keep':'look');
       return `<li class="stu-row stu-row-${st}" data-factor="${f.n}" data-state="${st}">${mark(st,false)}<div class="stu-row-body"><p>${esc(t(pr?pr.say:'stu.noproof'))} ${mark(st,true)}</p>${proofBox(pr)}</div></li>`;}).join('');
-    const fiveCard=`<div class="stu-card stu-five"><h2>${esc(t.n('stu.five',live5.length))}</h2><ul>${fiveRows}</ul></div>`;
+    const fiveCard=`<div class="stu-card stu-five"><h2>${esc(t.n('stu.five',live5.length))}</h2><ul>${fiveRows}</ul>${noGaps&&!shortPage?`<p class="stu-short" data-unmeasured="8">${esc(t('m.gaps.none'))} ${esc(t('m.gaps.none.how'))}</p>`:''}</div>`;
     // Words and sentences to check (#317), first on the screen (owner,
     // 2026-10-24): only what the server's
     // language check found, each shown as the child's own ink at its

@@ -22,10 +22,12 @@ Two tracks share the registry, split by ``kind``:
 
 * ``"coach"`` (default) - real coaching, competes for the report's few
   coaching slots.
-* ``"fun"``   - entertainment cards (old-school graphology lore),
-  clearly labelled, English-gated, never using or touching a score,
-  and selected on their OWN single slot so fun can never displace
-  coaching. The disclaimer lives inside the card text itself.
+* ``"fun"``   - light cards about the letters on the page, clearly
+  labelled, English-gated, never using or touching a score, and
+  selected on their OWN single slot so fun can never displace
+  coaching. Like every card they describe the writing, never the
+  writer: no card reads character or personality from handwriting
+  (terms of use; test_coach_tips checks the whole library).
 
 Adding a tip = appending one registry entry. Nothing else changes.
 """
@@ -107,7 +109,7 @@ def _avg_present(ctx):
 PILLARS = ("technique", "interest", "practice")
 
 # Which measured factors evidence each pillar. Technique = the craft
-# of the forms (Letter Formation F1, Consistency F3, Stroke Continuity
+# of the forms (Letter Formation F1, Loop Closure F3, Stroke Continuity
 # F15, t-bar craft F16); Practice = automaticity under time (Speed
 # Consistency F13).
 _PILLAR_FACTORS = {"technique": (1, 3, 15, 16), "practice": (13,)}
@@ -120,7 +122,10 @@ def pillar_summary(ctx):
     Each pillar carries measured (bool) and score (worst measured
     factor of that pillar, or None). focus is the weaker measured
     pillar - technique wins ties, because a technique fault is usually
-    the cheapest to fix. Interest is never scored from a photo."""
+    the cheapest to fix. It is None unless two pillars were measured:
+    with one there is nothing to compare, and a photo, which cannot show
+    practice, always answered "technique" (vahini-web#492). Interest is
+    never scored from a photo."""
     scores = ctx.get("scores", {}) or {}
     pillars = {}
     for pillar, ns in _PILLAR_FACTORS.items():
@@ -139,7 +144,7 @@ def pillar_summary(ctx):
     }
     focus = (
         min(measured, key=lambda p: (measured[p], p != "technique"))
-        if measured
+        if len(measured) >= 2
         else None
     )
     return {
@@ -204,13 +209,13 @@ TIP_LIBRARY = [
             "Three habits that build real speed. One: when copying or "
             "making notes, do not write word-by-word with your eyes on "
             "the source - read the whole sentence, then write it from "
-            "memory without looking back; this trains the mind-to-"
-            "fingers link that speed comes from. Two: set a timer for "
+            "memory without looking back, so your hand keeps moving "
+            "instead of stopping after every word. Two: set a timer for "
             "5, 10 or 15 minutes and write as fast as you can for just "
             "that window - short daily sprints make speed a habit. "
-            "Three: read as many books as you can; words you have seen "
-            "often live in your mind as pictures, and a word you can "
-            "picture is a word your hand writes without hesitating."
+            "Three: read as many books as you can; a word you have "
+            "seen many times is a word you can spell without stopping "
+            "to think, so your hand keeps going."
         ),
         "why": lambda ctx: (
             "shown because Speed Consistency scored "
@@ -368,8 +373,8 @@ TIP_LIBRARY = [
         "priority": lambda ctx: 2.0
         + (10.0 - min(_score(ctx, 1), _score(ctx, 13))) * 0.5,
         "text": lambda ctx: (
-            "The lowercase z takes more wrong turns than almost any "
-            "letter. The easy build: think of the number 3, drawn as "
+            "The lowercase z has more turns to remember than almost "
+            "any letter. The easy build: think of the number 3, drawn as "
             "two reverse c curves - make the first one small and "
             "compact, the second a little wider - then finish with a "
             "descending tail that ends the way g, j and y do. On "
@@ -459,50 +464,49 @@ TIP_LIBRARY = [
         "relevant": lambda ctx: _score(ctx, 1) < 6.0,
         "priority": lambda ctx: 2.0 + (10.0 - _score(ctx, 1)) * 0.2,
         "text": lambda ctx: (
-            "One reason many young children struggle with letterforms "
-            "today is that writing slates fell out of use. The old "
-            "method still works: an adult writes the letter on a "
-            "slate in chalk, and the child traces over it again and "
-            "again with a slate pencil - absorbing not just the shape "
-            "but the hand of the person who wrote it. Then the second "
-            "trick: trace the chalk letter with a small damp piece of "
-            "cotton. The mark fades as the child traces, and when the "
-            "letter has completely vanished, it is truly learned. Ten "
-            "minutes of tracing beats an hour of correcting."
+            "Writing slates have mostly left the classroom, but the "
+            "old way of using them is worth a try: an adult writes "
+            "the letter on a slate in chalk, and the child traces over "
+            "it again and again with a slate pencil, following the "
+            "shape a person actually wrote. Then the second trick: "
+            "trace the chalk letter with a small damp piece of cotton. "
+            "The mark fades as the child traces; when it has vanished, "
+            "the child writes the letter once on their own. Ten "
+            "minutes is plenty."
         ),
         "why": lambda ctx: (
             "shown because Letter Formation scored "
-            f"{_score(ctx, 1):.1f}/10 - tracing is the fastest way "
-            "to rebuild a letterform"
+            f"{_score(ctx, 1):.1f}/10 - tracing a model is a gentle "
+            "way to practise a letter's shape"
         ),
         "examples": lambda ctx: [
             "chalk letter - trace - trace again",
-            "damp cotton: when it vanishes, it is learned",
+            "damp cotton: trace until it fades, then write it",
         ],
     },
     {
         "id": "handwriting-vs-typing",
         "pillar": "interest",
         "title": "Long live handwriting: what typing cannot give you",
-        # The motivation card from the research lesson. Claims kept to
-        # what the studies actually showed (stronger activation, better
-        # retention when writing by hand); no personality claims.
+        # The motivation card. Claims kept to the one the evidence
+        # supports: young children who write letters by hand learn to
+        # recognise them better than children who type them (Longcamp
+        # and colleagues, 2005). No brain, memory or personality claims,
+        # and nothing about the writer.
         "relevant": lambda ctx: True,
         "priority": lambda ctx: 1.65,
         "text": lambda ctx: (
-            "Brain-imaging studies of young children learning letters "
-            "found far stronger brain activation when they wrote the "
-            "letters by hand than when they typed them - writing by "
-            "hand makes the brain process each shape deeply, which is "
-            "also why handwritten notes are remembered better than "
-            "typed ones. Typing is fine when it is necessary. But "
-            "every message, list or note you choose to write by hand "
-            "is free practice and a memory boost in one. Whenever you "
-            "get the chance, take the pen. Long live handwriting."
+            "In studies of young children learning their letters, the "
+            "children who wrote the letters by hand recognised them "
+            "better afterwards than the children who typed them. "
+            "Typing is fine when it is needed. But every message, list "
+            "or note you choose to write by hand is free practice. "
+            "Whenever you get the chance, take the pen. Long live "
+            "handwriting."
         ),
         "why": lambda ctx: (
-            "shown because every handwritten page is practice - and "
-            "memory - that typing can never replace"
+            "shown because every handwritten page is practice that "
+            "typing does not give"
         ),
         "examples": lambda ctx: [
             "write one note by hand today",
@@ -603,33 +607,30 @@ TIP_LIBRARY = [
         ],
     },
     {
-        "id": "graphology-n",
+        "id": "letter-n-tops",
         "pillar": "interest",
         "kind": "fun",
-        "title": "Just for fun: what an old graphologist would read "
-        "in your letter n",
-        # Entertainment only: English pages with enough n's. Never
-        # score-driven, never score-affecting; the honesty note is in
-        # the card itself.
+        "title": "Just for fun: the tops of your n",
+        # English pages with enough n's. Never score-driven, never
+        # score-affecting. It replaced an old graphology card (a
+        # personality reading of the letter n), which went against the
+        # promise that the check describes the writing, not the writer.
         "relevant": lambda ctx: _latin_share(ctx) >= MIN_LATIN_SHARE
         and _count_letter(ctx, "n") >= 5,
         "priority": lambda ctx: 1.0,
         "text": lambda ctx: (
-            "Old-school graphology claimed the letter n shows how you "
-            "decide: sharp, pointed n's were read as a quick, decisive "
-            "thinker; flat-topped or rounded n's as someone who "
-            "gathers every fact before choosing. A fun mirror to hold "
-            "up to your page - and only that: graphology is folklore, "
-            "not science. None of your scores use it; the 20 factors "
-            "measure the writing, never the writer. Enjoy it like a "
-            "fortune cookie."
+            "Look at the n's on your page. Some writers give n a "
+            "pointed top and some a round one, and both are fine. What "
+            "makes a page look even is that every n has the same top. "
+            "Find the n you like best and use it as your model next "
+            "time: the same top helps m and h too."
         ),
         "why": lambda ctx: (
             f"your page has {_count_letter(ctx, 'n')} letter n's - "
-            "this card is for curiosity, not coaching"
+            "this card is something to look for, not a score"
         ),
         "examples": lambda ctx: [
-            "n with sharp peaks - n with round tops",
+            "n with a pointed top - n with a round top",
         ],
     },
 ]

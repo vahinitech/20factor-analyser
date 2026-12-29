@@ -231,13 +231,14 @@ class RegressionFunctionalTests(unittest.TestCase):
         self.assertIsInstance(a.get("results"), list)
         self.assertIsInstance(a.get("sections"), list)
         self.assertEqual(len(a.get("results", [])), 20)
-        self.assertGreaterEqual(int(a.get("overall", 0)), 0)
-        self.assertLessEqual(int(a.get("overall", 100)), 100)
+        # Under three lines of writing there is no overall
+        # (vahini-web#480).
+        self.assertIsNone(a["overall"])
         self.assertEqual(a.get("source"), "python")
         # 2, 4 and 13 to 16 need the sensor pen, and the fixture holds
-        # fewer than three lines, so Margin Discipline is not measured
-        # (#201).
-        self.assertEqual(int(a.get("measuredCount", 0)), 13)
+        # fewer than three lines, so neither Margin Discipline (#201) nor
+        # Vertical Alignment (vahini-web#492) is measured.
+        self.assertEqual(int(a.get("measuredCount", 0)), 12)
 
         # Renderer-completeness: the browser is render-only now, so every factor
         # must arrive with the rendering extras (drill group, target band, tip)
@@ -390,7 +391,9 @@ class RegressionFunctionalTests(unittest.TestCase):
         fmap = self.mod.computer_vision._factor_region_map(arr, regions)
 
         # Preview-only callers still receive encoded crops with coordinates.
-        self.assertEqual(fmap["10"]["bbox"], [340, 160, 30, 18])
+        # The start furthest from the usual one of those the margin counts:
+        # 260 and 340 stand too far right to be line starts.
+        self.assertEqual(fmap["10"]["bbox"], [5, 10, 60, 24])
         self.assertEqual(fmap["3"]["status"], "context")
         for n in ("18", "20"):
             self.assertEqual(fmap[n]["bbox"], [0, 0, 640, 220])

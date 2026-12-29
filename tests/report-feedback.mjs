@@ -9,6 +9,9 @@
 // - once a day in this browser; never for "Try a sample"; never after a print
 //   or a share; it waits while the print popup, the feedback form or Pihu's
 //   guide is open;
+// - Pihu's guide cannot hold it back for good (vahini-web#472): a stop left
+//   unanswered for twenty seconds steps aside, and on a phone the guide
+//   leaves the page where it is, so the question comes at ten seconds;
 // - without the site script an answer does nothing and breaks nothing;
 // - never printed; Pihu comes only from the host and is cut to the drawing.
 // SHOT=<dir> also writes desktop and phone screenshots of the card without
@@ -169,6 +172,35 @@ try {
   assert.equal(await shown(page), true, 'shown once the guide closes');
   await context.close();
 
+  // A guide nobody answers does not hold the question back for good: twenty
+  // seconds on one stop and it steps aside, as seen (vahini-web#472).
+  ({ context, page, errors } = await openPage({ guide: true }));
+  await page.evaluate(() => { try { localStorage.setItem('vahini_guide_check', '1'); } catch {} });
+  await check(page);
+  await page.clock.runFor(2000);
+  assert.equal(await page.locator('#pihu-guide.on').count(), 1, "Pihu's guide is on the report");
+  await page.clock.runFor(15000);
+  assert.equal(await shown(page), false, 'the guide has its twenty seconds');
+  await page.click('.pg-next');
+  await page.clock.runFor(15000);
+  assert.deepEqual([await shown(page), await page.locator('#pihu-guide.on').count()], [false, 1], 'and twenty more for the next stop');
+  await page.clock.runFor(6000);
+  assert.deepEqual([await shown(page), await page.locator('#pihu-guide').count()], [true, 0], 'then it steps aside for the question');
+  assert.equal(await page.evaluate(() => localStorage.getItem('vahini_guide_report')), '1', 'and counts as seen');
+  assert.deepEqual(errors, [], 'no page errors');
+  await context.close();
+
+  // On a phone Print is under the report. The guide waits there instead of
+  // scrolling to it, so a first report gets the question at ten seconds.
+  ({ context, page, errors } = await openPage({ guide: true, viewport: { width: 390, height: 844 } }));
+  await page.evaluate(() => { try { localStorage.setItem('vahini_guide_check', '1'); } catch {} });
+  await check(page);
+  await page.clock.runFor(10500);
+  assert.deepEqual([await page.locator('#pihu-guide').count(), await page.evaluate(() => Math.round(scrollY))], [0, 0], 'no guide, and the page has not moved');
+  assert.equal(await shown(page), true, 'a first report on a phone is asked at ten seconds');
+  assert.deepEqual(errors, [], 'no page errors');
+  await context.close();
+
   // Never for "Try a sample".
   ({ context, page, errors } = await openPage());
   await check(page, { sample: true });
@@ -206,7 +238,7 @@ try {
   assert.deepEqual(errors, [], 'no page errors without VahiniInsights');
   await context.close();
 
-  console.log(`report-feedback: asks ten seconds after the report, sends one of ${ANSWERS.length} fixed codes, once a day, never for the sample, after a print or on top of another popup, never printed`);
+  console.log(`report-feedback: asks ten seconds after the report, sends one of ${ANSWERS.length} fixed codes, once a day, never for the sample, after a print or on top of another popup, not held back for good by Pihu's guide, never printed`);
 } finally {
   if (browser) await browser.close();
   server.kill();

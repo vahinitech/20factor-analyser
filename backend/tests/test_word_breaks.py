@@ -9,6 +9,7 @@ otherwise the widest gaps are the word breaks, as before."""
 import os
 import sys
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -52,6 +53,53 @@ class TestWordBreaks(unittest.TestCase):
         comps = letters(0, 14, 27, 41)
         got = computer_vision.line_word_breaks(None, line, 2, comps)
         self.assertEqual([g for g, _l, _r in got], [3])
+
+
+class TestOwnInk(unittest.TestCase):
+    """The ink a line counts follows the line's slope (vahini-web#486)."""
+
+    # Four words on a line climbing 40 px over 400, 30 px tall.
+    LINE = {
+        "text": "one two three four",
+        "box": [0, 0, 400, 70],
+        "poly": [[0, 40], [400, 0], [400, 30], [0, 70]],
+    }
+
+    def own(self, line, *blobs):
+        with mock.patch.object(
+            computer_vision, "_line_ink_components", return_value=list(blobs)
+        ):
+            return computer_vision._own_ink_components(None, line)
+
+    def test_a_climbing_line_keeps_the_words_at_its_ends(self):
+        words = [
+            (10, 45, 60, 18),
+            (110, 35, 60, 18),
+            (220, 24, 60, 18),
+            (330, 13, 60, 18),
+        ]
+        self.assertEqual(self.own(self.LINE, *words), words)
+        box = {"text": self.LINE["text"], "box": self.LINE["box"]}
+        self.assertNotIn(words[3], self.own(dict(box), (330, 0, 60, 18)))
+
+    def test_ink_of_the_next_line_is_left_out(self):
+        # Under the high end: inside the box, below the line's outline.
+        self.assertEqual(self.own(self.LINE, (330, 34, 60, 18)), [])
+
+    def test_a_hanging_letter_is_the_lines_own(self):
+        # A j whose middle sits at 0.90 of the outline.
+        j = (200, 37, 10, 20)
+        self.assertEqual(self.own(self.LINE, j), [j])
+
+    def test_a_speck_as_low_is_the_next_lines(self):
+        # The top of a tall letter below, in a gap between two words.
+        speck = (200, 43, 5, 8)
+        self.assertEqual(self.own(self.LINE, speck), [])
+
+    def test_a_line_without_an_outline_uses_its_box(self):
+        line = {"text": "a b", "box": [0, 0, 400, 100]}
+        inside, tail = (0, 40, 10, 20), (50, 86, 10, 14)
+        self.assertEqual(self.own(line, inside, tail), [inside])
 
 
 if __name__ == "__main__":

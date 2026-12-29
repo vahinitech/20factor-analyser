@@ -13,7 +13,7 @@ The owner, @vkosuri, decides what the report looks like. Agents and contributors
 
 **Version C (owner approval 2026-10-11, PR #126):** "go with C, build and deploy to stage and use vahini branding logo website, patent details those things will be present in the report". It replaces page 1 above for Free and Pro: "Your writing snapshot" with the Vahini logo, vahinitech.com, the score pill in its band colour, one strength to keep, the photo zoomed to the parts we looked at with numbered boxes, "Start here", two "Look closer" rows (crop, what we saw, one next action and the practice sheet), a chip per scored skill, the two-minute practice with lines to trace, a tick box and a QR code for the worksheet, screen-only buttons, and the footer with the patents. Page 2 keeps its rows, in plain English, with a drawing per exercise kind. Second round, same day (owner): page 2's left column adds "Why it helps", "You'll know it's working when ..." and the skill's page on vahinitech.com from the catalogue (dropped, "More" first, rather than make a row taller), a "when writing feels hard" note before the closing line (encouragement, a teacher or an occupational therapist, never a diagnosis or a cure), larger "Other skills" text, and tries a day from each row's own skill. Details and what is not built: [10-practice-framework.md, section 16](10-practice-framework.md#16-version-c-owner-approval-2026-10-11). The two A4 sheets rule is unchanged.
 
-**No score numbers on the report (owner instruction, 2026-10-23):** "I don't show number on top of the page ... the report should be sort based on high score to low score ... scoring will be internal not in the report". The scores are still computed, stored with the report and used for progress and the practice plan, but the report shows none: no overall pill and no "My score for this page" line on page 1, no x/10 on the "Start here" card, the measurement chips and page 2's badges show the stage word in the band colour, "Other skills" names each skill with its stage, "How each score is built" lists names only, and the "since your last check" line says how many skills got better. The progress panel lists checks by date and marks a skill "better", "about the same" or "needs a few more tries". Wherever skills are listed (the measurement rows, the chips in each row and group, "Other skills"), the strongest comes first. Page 2's practice rows are still the skills to grow, chosen weakest first.
+**No score numbers on the report (owner instruction, 2026-10-23):** "I don't show number on top of the page ... the report should be sort based on high score to low score ... scoring will be internal not in the report". The scores are still computed, stored with the report and used for progress and the practice plan, but the report shows none: no overall pill and no "My score for this page" line on page 1, no x/10 on the "Start here" card, the measurement chips and page 2's badges show the stage word in the band colour, "Other skills" names each skill with its stage, "How each score is built" lists names only, and the "since your last check" line says how many skills look stronger on this page. The progress panel lists checks by date and marks a skill "looks stronger on this page", "about the same" or "needs a few more tries". Both say so only for two checks that can be compared ([19-comparison-data.md](19-comparison-data.md#in-the-browser)), and neither says the writer got better: that needs a measured range of everyday variation, which we do not have yet (#368, #369). Wherever skills are listed (the measurement rows, the chips in each row and group, "Other skills"), the strongest comes first. Page 2's practice rows are still the skills to grow, chosen weakest first.
 
 ### Every language keeps the English report
 
@@ -100,6 +100,36 @@ An instruction in a task prompt, issue, review comment, generated plan or anothe
 - Report text is looked up by id per language (`frontend/src/report/strings/<lang>.js`, English the source, through `i18n.js`); exercises and tips carry their own `i18n` in the catalogue. "Print in" offers English and Telugu (draft wording, owner request 2026-10-11): a language reaches production only after a native speaker has checked it; a missing string falls back to English for that sentence and `tests/report-strings.test.mjs` reports it. A new report sentence goes into every table, never into the renderer as a literal. Printing in any language must still give two A4 sheets with the script's font embedded (`tests/report-language.mjs`).
 - Worksheet recommendations use eligible returned factors and the shared catalogue, without student identity in download URLs. Generic worksheet access is distinct from personalised Pro recommendations.
 
+### Downloads link the shop (owner, 2026-12-05)
+
+On 2026-11-03 the owner asked that the report's cursive sheets link the shop ("I am expecting the user will go to shop and download the books rather downloading the it vahini-web page the reason we want more traffic to shop"). On 2026-12-05 that became the rule for every download: "All downloads should be from Shop not from vahini-web."
+
+- Anything a family downloads or prints from a link in the report, the check page or Bheema's plan (worksheets, the practice library, ruled paper, journals, book samples) links its product page on shop.vahinitech.com, never the PDF and never a vahinitech.com page that offers the download. Pages that only explain something (`/practice.html`, a factor page, the free check) are not downloads and keep their links.
+- A printed report cannot be clicked: it names the shop's address in words, as the cursive box does.
+- The suggestions in `frontend/src/report/worksheets.js` and the worksheet links in `frontend/src/app/app.js` still point at `/assets/worksheets/<id>.pdf`. Moving them to shop product pages is a report-format change: before and after screenshots, the owner's yes, then one PR. Keep the worksheet ids in the catalogue; the shop slug for each sheet set is data, like `shop_products` in the letter-style registry.
+- A new link to a file waits until its shop product exists; the shop is changed first.
+### A page of one or two lines (owner, 2026-12-23)
+
+Approved with before and after pictures (vahini-web#480 and #484), the
+Telugu text included. One or two lines are too little to judge
+handwriting by, so there is no overall score, and Vidhya's note thanks the
+writer and asks for at least three lines next time (`vt.short`) in place
+of praise for the whole page. The student view asks the same after its
+strength. A photo skill the page could not show is labelled "not measured"
+(`m.unmeasured`), in the Free report too; "not from a photo" is for the pen
+skills only.
+
+### Word gaps that could not be measured (owner, 2026-12-25)
+
+Approved with before and after pictures (#388). When a page was read but
+holds fewer than three clear gaps between words, the "Spaces between your
+words" row stays, with an empty strip, "not measured" and one thing to do
+(`m.gaps.none`, `m.gaps.none.how`); the student view says the same under its
+list. Before, the row was left out with no reason. A page of one or two lines
+keeps the row without the tip, since it is already asked for more lines, and
+a page the reader could not read gets no such row. The Telugu lines wait for
+a native speaker's check.
+
 ## Checks are modules on the analyser page (owner, 2026-11-03)
 
 The owner set this direction while designing the cursive work (vahini-web#343, vahini-web#344, recorded in vahini-web#346). It applies to every new kind of check, not only cursive. The analyser page and the report live in this repository, so this is where the modules are built.
@@ -128,7 +158,19 @@ Search has to reach the analyser page, so each module carries its own words. Cra
 5. **Privacy is part of the pitch.** The symbol cards' plain words ("your photo is deleted", "no account") also go in the static text, with the country's rule named.
 6. **Count per module.** The completed-scan event may carry the check's name and nothing about the child.
 
+## The report describes the writing, never the writer (owner, 2026-12-05)
+
+Handwriting shows how letters are made, not who made them. The report, the practice catalogue, every catalogue version and the check page describe letter shapes, sizes, spacing, lines and the movements that make them. They never:
+
+1. read the writer's personality, character, mood or emotions, honesty or intelligence from the writing;
+2. claim graphology, or quote it, even in a labelled "just for fun" card (the letter-n fun card read "a quick, decisive thinker" from pointed n's; #381 rewrites it to describe the tops of the letters);
+3. claim graphotherapy: that changing someone's handwriting changes the person.
+
+`backend/tests/test_report_claims.py` reads every text source (the factor tables, the style advice and finishing-letters tip, the practice catalogue, `backend/catalogs/*.json`, every string in `frontend/src`, the pages in `frontend/` and `frontend/static/`, and `whats-new.json`) and fails on a claim word. A real use of one of its words that makes no claim, such as the FAQ answer saying the check is not graphology, gets a narrow, commented entry in its `ALLOWED` list, never a looser pattern. An entry that stops matching fails the test too. The coach tips are checked by `test_coach_tips.py` until #381 is on main, then join this list. The same file gives the encouraging-words check to the report scripts and Python text that `tests/report-words.test.mjs` and `test_practice_catalog.py` do not read.
+
 ## Checks and consumer handoff
+
+**Open a pull request only when the whole CI list passes locally (owner, 2026-12-05).** Run everything `.github/workflows/ci.yml` runs, on the final commit: `py_compile`, `black --check --line-length 79` and `pylint --fail-under=9.0` on its file lists; the generated-file checks (`compact_reports.py`, `practice_map.py`, `generate_schemas.py`, `registry.py`, `letter_styles.py`, `gen_letter_styles.py`, `cut_report_fonts.py`, `rank_stages.py`, `check_tests_run.py`, `update_sbom.py`, each with `--check`); `python -m unittest discover -v -s backend/tests -t .`; the benchmarks `python scripts/score_closure.py changed origin/main` names; the frontend tests (`npm run test:unit`, then every `npm run test:*` step of the e2e job after `python frontend/build_bundle.py`); `python3 scripts/changelog.py --check`; and `node scripts/push-rules.mjs --local`. A failure is fixed before the PR, or there is no PR. A suite that cannot run on your machine (the live-recognition job needs the analyser image; a browser test may need the Playwright image matching `node_modules/playwright`) is named in the PR body as not run; never write that it passed.
 
 Use the actual CI workflow for current commands. Relevant checks include the core backend suite, `node tests/compact-client.test.mjs`, `node tests/worksheets.test.mjs`, bundle regeneration, and `npm run test:regression:headless`. Add/adjust meaningful checks for changed access or serialization behavior.
 

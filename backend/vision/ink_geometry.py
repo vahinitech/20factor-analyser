@@ -7,6 +7,8 @@ handwriting PP-OCRv5's detector found 7 of 80 written lines
 (docs/18-benchmark.md), so nothing was measured that a parent could
 trust. The geometry of the writing does not need the words read:
 
+0. Printed rules are painted out first (page_rules.py): one joins every
+   letter standing on it into a blob as wide as the page.
 1. Rows (find_rows). The page's letter-sized ink blobs, counted row by
    row, give the row middles; every blob, small strokes included, goes
    to the nearest middle. A line sinking across the page stays one row,
@@ -41,11 +43,17 @@ except ImportError:  # pragma: no cover - cv2 ships in core
     cv2 = None
 
 from vision import computer_vision
+from vision import letter_geometry
+from vision import page_rules
+from vision.geometry import line_band
 from reading import detector
 from vision.letter_geometry import _theil_sen
 
 ROW_MIN_WIDTH = 0.15  # of the page width
 ROW_SPACING = 0.7  # line heights between two row middles, at least
+# Ink above the first row or below the last joins it from no further than
+# the rows are apart; on a page of one row, than this many line heights.
+EDGE_REACH = 1.5
 WORD_GAP_SPLIT = 1.4  # the step between the two groups of gaps
 MIN_WORD_SHARE = 0.1
 MAX_WORD_SHARE = 0.6
@@ -116,6 +124,7 @@ def _page_ink(arr):
     mean the same blobs in both."""
     if cv2 is None:
         return None
+    arr = page_rules.without(arr)
     line_h = _line_height(arr)
     if not line_h or line_h < 8:
         return None
@@ -135,6 +144,8 @@ def find_rows(arr):
     nearest its own: a line sinking across the page stays one row as
     long as it drops less than half the space between rows, and a
     consonant written below the line (a vattu) stays with its letter.
+    Ink further above the first row or below the last than the rows are
+    apart (a page number, a mark at the foot) belongs to neither.
     Each row's outline is the smallest rotated rectangle around its ink.
     """
     page = _page_ink(arr)
@@ -159,9 +170,15 @@ def find_rows(arr):
     peaks = _peaks(profile, int(round(ROW_SPACING * line_h)))
     if not peaks:
         return []
+    # Between two rows a blob is within half their distance of one of them;
+    # only above the first and below the last can it be further than that.
+    apart = np.diff(peaks) if len(peaks) > 1 else [EDGE_REACH * line_h]
+    reach = max(line_h, float(np.median(apart)))
     groups = {p: [] for p in peaks}
     for i in blobs:
         cy = stats[i, cv2.CC_STAT_TOP] + stats[i, cv2.CC_STAT_HEIGHT] / 2.0
+        if not peaks[0] - reach <= cy <= peaks[-1] + reach:
+            continue
         groups[min(peaks, key=lambda p, cy=cy: abs(p - cy))].append(i)
     out = []
     for peak in peaks:
@@ -281,6 +298,9 @@ def measure_row(page, row):
         "angle": abs(math.degrees(math.atan(slope))),
         "signed_angle": math.degrees(math.atan(slope)),
         "letter_height": letter_h,
+        "wave": letter_geometry.wander(
+            [(y - (slope * x + icpt)) / letter_h for x, y in zip(xs, ys)]
+        ),
         "letters": [
             {
                 "x": float(stats[i, 0] + stats[i, 2] / 2.0),
@@ -423,6 +443,7 @@ def page_features(arr, rows):
     bodies = [h for g in geo if g for h in letter_groups(g)]
     angles = [g["angle"] for g in geo if g]
     signed = [g["signed_angle"] for g in geo if g]
+    waves = [g["wave"] for g in geo if g and g["wave"] is not None]
     gaps = [gp["gap"] for g in geo if g for gp in g["gaps"]]
     words = sum(len(g["words"]) for g in geo if g) if all(known) else 0
     return {
@@ -431,6 +452,7 @@ def page_features(arr, rows):
         "bodies": bodies,
         "angles": angles,
         "signed": signed,
+        "wave": max(waves) if waves else None,
         "gaps": gaps if all(known) else [],
     }
 
@@ -439,7 +461,7 @@ def _centre(line):
     return line["box"][1] + line["box"][3] / 2.0
 
 
-def reader_rows(arr, lines, printed=()):
+def reader_rows(arr, lines, printed=(), ruling=None):
     """The reader's lines as whole rows, widened to the ink on each row,
     and how much of each row the reader read: (rows, cover).
 
@@ -453,7 +475,10 @@ def reader_rows(arr, lines, printed=()):
     narrower than ROW_MIN_WIDTH of the page. A row is shaped like a
     reader line: the box and outline of its ink and its lines, its
     lines' text left to right and their mean confidence, so it is
-    measured as any read line is.
+    measured as any read line is. ruling: the page's printed rules
+    (page_rules.ruling): lines and ink are then compared at the height
+    they would have on a flat page (_flat), so on a notebook page that
+    bows several rows are not taken for one (#417).
 
     cover: {"rows", "pieces", "cover", "per_row", "short"}. cover is the
     share of the rows' ink width the reader's boxes span; per_row the
@@ -468,22 +493,23 @@ def reader_rows(arr, lines, printed=()):
     # on a page read only as specks ("." and ","), the ink's.
     lettered = [l for l in read if _letters(l) >= 2]
     floor = 0.0 if lettered else page["line_h"]
-    groups, line_h = _reader_groups(read, floor)
+    groups, line_h = _reader_groups(read, floor, ruling)
     if lettered:
         line_h = float(np.median([l["box"][3] for l in lettered]))
     else:
         line_h = max(page["line_h"], line_h)
     page_w = page["labels"].shape[1]
-    middles = [float(np.median([_centre(l) for l in g])) for g in groups]
+    middles = [float(np.median([_flat(l, ruling) for l in g])) for g in groups]
     stats = page["stats"]
     ink = [[] for _ in groups]
     for i in _blobs(page):
         cy = stats[i, cv2.CC_STAT_TOP] + stats[i, cv2.CC_STAT_HEIGHT] / 2.0
         cx = stats[i, cv2.CC_STAT_LEFT] + stats[i, cv2.CC_STAT_WIDTH] / 2.0
+        flat = cy - (ruling.drop([cx, cy, 0, 0]) if ruling else 0.0)
         if any(_inside(cx, cy, l["box"]) for l in printed if _has_size(l)):
             continue
-        k = int(np.argmin([abs(m - cy) for m in middles]))
-        if abs(middles[k] - cy) <= ROW_REACH * line_h:
+        k = int(np.argmin([abs(m - flat) for m in middles]))
+        if abs(middles[k] - flat) <= ROW_REACH * line_h:
             ink[k].append(i)
     rows, total, covered, short = [], 0.0, 0.0, 0
     for ids, group in zip(ink, (sorted(g, key=_left) for g in groups)):
@@ -520,17 +546,36 @@ def reader_rows(arr, lines, printed=()):
     }
 
 
-def _reader_groups(read, floor=0.0):
+def _flat(line, ruling=None):
+    """The height of a line's middle, on a page with printed rules as it
+    would be if the page did not bow (page_rules.Ruling.drop)."""
+    return _centre(line) - (ruling.drop(line["box"]) if ruling else 0.0)
+
+
+def _thick(line, ruling=None):
+    """How tall a line is: its box, or on a page with printed rules its
+    outline at the middle. The box of a line that climbs with a bowed page
+    is as tall as two rows and overlaps the rows beside it."""
+    x, _y, wide, tall = [float(v) for v in line["box"][:4]]
+    if ruling is None:
+        return tall
+    top, bottom = line_band(line, x + wide / 2.0)
+    return bottom - top if bottom > top else tall
+
+
+def _reader_groups(read, floor=0.0, ruling=None):
     """(rows, line height): top to bottom, a reader's line joins the row
     above when they overlap in height by ROW_OVERLAP of the shorter (a
     capital's flourish read on its own sits half a line higher); a line
     height is the lines' median height. A line counts as at least floor
-    tall, about its middle."""
+    tall, about its middle. ruling: see reader_rows."""
     line_h = float(np.median([l["box"][3] for l in read]))
     groups, bands = [], []
-    for line in sorted(read, key=_centre):
-        h = max(float(line["box"][3]), floor)
-        y0 = _centre(line) - h / 2.0
+    flat = sorted(((_flat(l, ruling), i) for i, l in enumerate(read)))
+    for middle, i in flat:
+        line = read[i]
+        h = max(_thick(line, ruling), floor)
+        y0 = middle - h / 2.0
         if bands:
             top, bottom = bands[-1]
             shared = min(bottom, y0 + h) - max(top, y0)
@@ -627,7 +672,8 @@ def fragment_rows(arr, lines, printed=()):
     handwriting lines or more is a form or a printed page written on:
     its unread ink is mostly print, so it is not read in pieces."""
     read = [l for l in lines if _has_size(l)]
-    groups = _reader_groups(read)[0] if read else []
+    ruling = page_rules.ruling(arr) if read else None
+    groups = _reader_groups(read, 0.0, ruling)[0] if read else []
     page_w = arr.shape[1]
     form = len(printed) >= len(read)
     if (
@@ -637,7 +683,7 @@ def fragment_rows(arr, lines, printed=()):
     ):
         cover = {**_NO_ROWS, "rows": len(groups), "pieces": len(read)}
         return [], {**cover, "fragments": False, "looked": False}
-    rows, cover = reader_rows(arr, lines, printed)
+    rows, cover = reader_rows(arr, lines, printed, ruling)
     cover["fragments"] = read_in_fragments(cover)
     cover["looked"] = True
     return (rows if cover["fragments"] else []), cover

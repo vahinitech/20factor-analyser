@@ -97,5 +97,8 @@ const [y, m, d] = items[0].date.split('-');
 const month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[+m - 1];
 assert.ok(block.includes(`Updated ${+d} ${month} ${y}.`), `"Updated ${+d} ${month} ${y}" in the list`);
 assert.ok(!/[—]/.test(block), 'no em dashes in the block');
+// Search showed "Updated 24 Oct 2026..." where the page's description belongs
+// (vahini-web#501).
+assert.ok(/^\s*<div data-nosnippet>[\s\S]*<\/div>\s*$/.test(block), 'search engines are told not to quote the block');
 
 console.log(`whats-new: ${items.length} lines, newest ${items[0].date}; ${dated} dated against git history`);

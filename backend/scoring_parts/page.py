@@ -10,6 +10,7 @@ import math
 import numpy as np
 
 from scoring_parts.stats import mean
+from vision.geometry import line_angles
 
 
 def _page_tilt_degrees(lines):
@@ -19,14 +20,8 @@ def _page_tilt_degrees(lines):
     median the way it could skew a mean. Returns 0.0 when fewer than one
     usable line angle exists (e.g. a very sparse page), which makes the
     tilt correction that reads this a safe no-op rather than a guess."""
-    angles = []
-    for l in lines:
-        poly = l.get("poly") or []
-        if len(poly) >= 2:
-            x0, y0 = float(poly[0][0]), float(poly[0][1])
-            x1, y1 = float(poly[1][0]), float(poly[1][1])
-            dx = max(1e-6, x1 - x0)
-            angles.append(math.degrees(math.atan2(y1 - y0, dx)))
+    # Short outlines (a date, a heading) are left out: geometry.line_angles.
+    angles = [a for _, a in line_angles(lines)]
     if not angles:
         return 0.0
     return float(np.median(angles))
@@ -49,6 +44,31 @@ def _detilted_left_x(box, tilt_deg, w, h):
     dx, dy = lx - cx, ly - cy
     cos_t, sin_t = math.cos(rad), math.sin(rad)
     return cx + dx * cos_t - dy * sin_t
+
+
+def _beside(a, b):
+    """Whether two boxes are pieces of one written line: at the same
+    height and side by side."""
+    across = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+    down = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    return across < 0.3 * min(a[2], b[2]) and down > 0.4 * min(a[3], b[3])
+
+
+def written_lines(lines):
+    """How many lines of writing the page holds: a line read in pieces
+    counts once. _group_lines_by_rows joins closely written lines (four
+    lines of a benchmark page made two rows), so it cannot count them."""
+    groups = []
+    boxes = [[float(v) for v in l["box"]] for l in lines if l.get("box")]
+    for box in sorted(boxes, key=lambda b: b[1] + b[3] / 2.0):
+        home = next(
+            (g for g in groups if any(_beside(box, b) for b in g)), None
+        )
+        if home is None:
+            groups.append([box])
+        else:
+            home.append(box)
+    return len(groups)
 
 
 def _group_lines_by_rows(lines):

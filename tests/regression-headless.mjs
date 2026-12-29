@@ -108,6 +108,7 @@ async function runHeadlessChecks() {
         measured:[...host.querySelectorAll('.sn-m')].map(r=>r.dataset.measure),
         strips:host.querySelectorAll('.sn-m svg image').length,
         locked:host.querySelectorAll('.sn-lockchip').length,
+        noRow:[11,12,17].every(n=>host.querySelector(`[data-locked="${n}"],.sn-m-group [data-factor="${n}"]`)),
         chipColours:[...host.querySelectorAll('.sn-chip b')].every(b=>getComputedStyle(b).backgroundColor===rgb(getComputedStyle(b).getPropertyValue('--sn-'+b.dataset.band).trim())),
         steps:host.querySelectorAll('.sn-steps li').length,
         trace:!!host.querySelector('.sn-guide .md-hand') && host.querySelectorAll('.sn-guide').length===2,
@@ -140,7 +141,7 @@ async function runHeadlessChecks() {
       const host = document.createElement('div');
       document.body.append(host);
       VahiniReport.render(host, { analysis, intake: {}, crops: {}, detURL: null, history: {
-        date: '2026-09-30', overall: (analysis.overallMeasured ?? analysis.overall) - 4,
+        date: '2026-09-30', comparable: true, overall: (analysis.overallMeasured ?? analysis.overall) - 4,
         factors: [{ n: 5, score: score(5) - 0.8 }, { n: 8, score: score(8) - 0.4 }, { n: 7, score: score(7) - 0.1 }] } });
       const out = {
         badges: [...host.querySelectorAll('.sn-chip')].filter(c => c.querySelector('.sn-up')).map(c => c.dataset.factor).sort(),
@@ -170,7 +171,7 @@ async function runHeadlessChecks() {
       {ok:freeReport.photo && freeReport.marks===0, name:'Page 1: the photo is shown whole, without numbered boxes (the rows below draw each measurement)', detail:JSON.stringify({photo:freeReport.photo,marks:freeReport.marks})},
       // Strongest first on the regenerated sample (#316): reading (1),
       // gaps (8) and slope (7) tie at 5.8 and keep page order, size (5).
-      {ok:JSON.stringify(freeReport.measured)==='["read","gaps","slope","size","margin"]' && freeReport.look.length===0 && freeReport.strips===5 && freeReport.locked>0, name:'Page 1: what we measured, strongest first, each row drawn on the photo, with the scores outside Free named', detail:JSON.stringify({measured:freeReport.measured,strips:freeReport.strips,locked:freeReport.locked})},
+      {ok:JSON.stringify(freeReport.measured)==='["read","gaps","slope","size","margin"]' && freeReport.look.length===0 && freeReport.strips===5 && freeReport.locked>0 && freeReport.noRow, name:'Page 1: what we measured, strongest first, each row drawn on the photo, with the scores outside Free named', detail:JSON.stringify({measured:freeReport.measured,strips:freeReport.strips,locked:freeReport.locked})},
       {ok:JSON.stringify(freeReport.chips.slice().sort((a,b)=>a-b))==='["1","5","7","8","18"]' && freeReport.chipColours, name:'Page 1: a chip per scored skill, its score in its band colour', detail:JSON.stringify(freeReport.chips)},
       // A step list of one to three steps (the catalogue's limit): the
       // letter-size exercise the regenerated sample starts with has two.
@@ -179,7 +180,7 @@ async function runHeadlessChecks() {
       {ok:freeReport.practiceFactors.includes(freeReport.start) && freeReport.look.every(l=>freeReport.practiceFactors.includes(l.f)), name:'Free report pairs each skill to grow with practice space', detail:JSON.stringify({start:freeReport.start,practice:freeReport.practiceFactors})},
       {ok:/Pro checks 15 more skills/.test(freeReport.pro) && !/₹|price/i.test(freeReport.pro), name:'Free report explains what Pro adds, with no price'},
       {ok:sheets.cards>0 && sheets.linked===sheets.cards, name:'Each practice card links its skill worksheet', detail:JSON.stringify(sheets)},
-      {ok:JSON.stringify(better.badges)==='["5","8"]' && /2 skills got better/.test(better.text), name:'Skills that rose by 0.3 or more get an up arrow', detail:JSON.stringify(better)}
+      {ok:JSON.stringify(better.badges)==='["5","8"]' && /2 skills look stronger on this page/.test(better.text), name:'Skills that rose by 0.3 or more get an up arrow', detail:JSON.stringify(better)}
     );
     result.total=result.results.length;
     result.passed=result.results.filter(r=>r.ok).length;

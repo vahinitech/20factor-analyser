@@ -3,9 +3,9 @@
   "dataLicense": "CC0-1.0",
   "SPDXID": "SPDXRef-DOCUMENT",
   "name": "Vahini-20-Factor-Handwriting-Analyser-SBOM",
-  "documentNamespace": "https://vahinitech.com/spdx/vahini-analyser-b51fa8eb1b6abbe16076",
+  "documentNamespace": "https://vahinitech.com/spdx/vahini-analyser-546433fda85144e1d235",
   "creationInfo": {
-    "created": "2026-11-21T09:50:19Z",
+    "created": "2026-12-29T01:51:51Z",
     "creators": [
       "Organization: Vahini Technologies",
       "Tool: backend/tools/update_sbom.py"
@@ -201,6 +201,40 @@
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
     },
     {
+      "SPDXID": "SPDXRef-LocalFont-Caveat-latin",
+      "name": "Caveat-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "1204ffc90f2deff05c31eb1a25b7aa156ae3b3cf52d0938b0e3b36c93e8ebf17"
+        }
+      ],
+      "comment": "Cut from Caveat.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-Caveat-rest",
+      "name": "Caveat-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "208713903e73d63c3ef868fd9856b6c454f246eca3eaec54c01024c1f3788dd2"
+        }
+      ],
+      "comment": "Cut from Caveat.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
       "SPDXID": "SPDXRef-LocalFont-EduSABeginner",
       "name": "EduSABeginner.ttf",
       "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/edusabeginner/EduSABeginner%5Bwght%5D.ttf",
@@ -218,6 +252,40 @@
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
     },
     {
+      "SPDXID": "SPDXRef-LocalFont-EduSABeginner-latin",
+      "name": "EduSABeginner-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/edusabeginner/EduSABeginner%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "9571ee00eb2d50d245e7a2772db3c3ca96e4ab4416b1b4ae8cc83cb3484682df"
+        }
+      ],
+      "comment": "Cut from EduSABeginner.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-EduSABeginner-rest",
+      "name": "EduSABeginner-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/edusabeginner/EduSABeginner%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "44548d416a4ca128e9891fe83d7652c424614c1e0939ae52b0e88bed7ab0247f"
+        }
+      ],
+      "comment": "Cut from EduSABeginner.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
       "SPDXID": "SPDXRef-LocalFont-HankenGrotesk",
       "name": "HankenGrotesk.ttf",
       "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
@@ -233,6 +301,40 @@
         }
       ],
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-HankenGrotesk-latin",
+      "name": "HankenGrotesk-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d41e5c09859c0c06fe5f5a27856d6d5ded261b23c7ab9a3d98c54c9f465c37c1"
+        }
+      ],
+      "comment": "Cut from HankenGrotesk.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-HankenGrotesk-rest",
+      "name": "HankenGrotesk-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/hankengrotesk/HankenGrotesk%5Bwght%5D.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d5974e60c910e13ab96720c02ce27f75b10edf749cc34c95ac485261310ef827"
+        }
+      ],
+      "comment": "Cut from HankenGrotesk.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
     },
     {
       "SPDXID": "SPDXRef-LocalFont-NotoSansTelugu-Bold",
@@ -460,6 +562,40 @@
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
     },
     {
+      "SPDXID": "SPDXRef-LocalFont-Spectral-Regular-latin",
+      "name": "Spectral-Regular-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-Regular.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "76620c921fd4850b887b88d2866d599ed173d978d36dd6ff0af37e32f6dfc202"
+        }
+      ],
+      "comment": "Cut from Spectral-Regular.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-Spectral-Regular-rest",
+      "name": "Spectral-Regular-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-Regular.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "d69aa9f6911d688659f2181e49e98c856ce0c388897d05c1d446753f9e6b3d2e"
+        }
+      ],
+      "comment": "Cut from Spectral-Regular.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
       "SPDXID": "SPDXRef-LocalFont-Spectral-SemiBold",
       "name": "Spectral-SemiBold.ttf",
       "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-SemiBold.ttf",
@@ -475,6 +611,40 @@
         }
       ],
       "comment": "Locally served report font. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-Spectral-SemiBold-latin",
+      "name": "Spectral-SemiBold-latin.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-SemiBold.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "3916c24eb2c8b4d989c14579900701fce4e2d3b151b9e2479bb39c74dff5a49b"
+        }
+      ],
+      "comment": "Cut from Spectral-SemiBold.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
+    },
+    {
+      "SPDXID": "SPDXRef-LocalFont-Spectral-SemiBold-rest",
+      "name": "Spectral-SemiBold-rest.woff2",
+      "downloadLocation": "https://raw.githubusercontent.com/google/fonts/main/ofl/spectral/Spectral-SemiBold.ttf",
+      "filesAnalyzed": false,
+      "licenseConcluded": "OFL-1.1",
+      "licenseDeclared": "OFL-1.1",
+      "copyrightText": "NOASSERTION",
+      "primaryPackagePurpose": "OTHER",
+      "checksums": [
+        {
+          "algorithm": "SHA256",
+          "checksumValue": "f5c3d633e217a282da6a6c326291670349c3bf34f2393a55de2d3b681da20586"
+        }
+      ],
+      "comment": "Cut from Spectral-SemiBold.ttf by frontend/cut_report_fonts.py. Original license and source manifest in frontend/assets/fonts/."
     },
     {
       "SPDXID": "SPDXRef-Model-PrintHand",
@@ -1073,8 +1243,8 @@
     {
       "SPDXID": "SPDXRef-npm-node-modules--isaacs-nonrecursive-glob-match",
       "name": "@isaacs/nonrecursive-glob-match",
-      "versionInfo": "1.0.3",
-      "downloadLocation": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.0.3.tgz",
+      "versionInfo": "1.1.13",
+      "downloadLocation": "https://registry.npmjs.org/@isaacs/nonrecursive-glob-match/-/nonrecursive-glob-match-1.1.13.tgz",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "BlueOak-1.0.0",
@@ -1083,14 +1253,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.0.3"
+          "referenceLocator": "pkg:npm/%40isaacs/nonrecursive-glob-match@1.1.13"
         }
       ],
       "comment": "Generated from package-lock.json: node_modules/@isaacs/nonrecursive-glob-match. Includes transitive dependencies.",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "488ee4c8a1eae175c3468cf0fabf4695166489ad59905ae92d6f7caf6202d81a6bf18905184ddfbe3ce6c421b4c7bf00fbeebd1e60cdac3bd23180599871a928"
+          "checksumValue": "6a9d877456111953adbe5116728e14eabae8286f1e1488d50993e081b081cdcb4643f6ff53a005a5f62241acc4929a3b687c5fe9eeeb2638ee46db5b7200b295"
         }
       ]
     },
@@ -1337,8 +1507,8 @@
     {
       "SPDXID": "SPDXRef-npm-node-modules-brace-expansion",
       "name": "brace-expansion",
-      "versionInfo": "5.0.12",
-      "downloadLocation": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.0.12.tgz",
+      "versionInfo": "5.1.6",
+      "downloadLocation": "https://registry.npmjs.org/brace-expansion/-/brace-expansion-5.1.6.tgz",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "MIT",
@@ -1347,14 +1517,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/brace-expansion@5.0.12"
+          "referenceLocator": "pkg:npm/brace-expansion@5.1.6"
         }
       ],
       "comment": "Generated from package-lock.json: node_modules/brace-expansion. Includes transitive dependencies.",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "628bd0debce168b308ac38cd0cc90d4b4d6d79af77aa11211b9c72f1febe47497e770dca8bee6c0a822823de368ae2d94c75a881692d830543854d3d88d12299"
+          "checksumValue": "e6510543e974c9cc329d191cedff429f2df63dedad981bc4d86eeab655d1f9b168dbbd23f4dd2fe69503b89403cdbcc53f05631048a3b3bd0531e027bf86ec4b"
         }
       ]
     },
@@ -1601,8 +1771,8 @@
     {
       "SPDXID": "SPDXRef-npm-node-modules-cross-spawn",
       "name": "cross-spawn",
-      "versionInfo": "7.0.6",
-      "downloadLocation": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+      "versionInfo": "7.1.2",
+      "downloadLocation": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.2.tgz",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "MIT",
@@ -1611,14 +1781,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/cross-spawn@7.0.6"
+          "referenceLocator": "pkg:npm/cross-spawn@7.1.2"
         }
       ],
       "comment": "Generated from package-lock.json: node_modules/cross-spawn. Includes transitive dependencies.",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "b95d903963f69d6ceccb668ca7c69189b862f5d9731791e0879487681f4e893184c834e2249cb1d2ecb9d505ddc966ed00736e6b85c9cd429c6b73b3294777bc"
+          "checksumValue": "f013cadabfac2960bcb038a74702f0ac532ada55d3041c33618101f4b882ce77ccbab3a2e053af41f96add738b186f873dd3125697be93fb3debe02d0c43a03e"
         }
       ]
     },
@@ -2009,8 +2179,8 @@
     {
       "SPDXID": "SPDXRef-npm-node-modules-glob",
       "name": "glob",
-      "versionInfo": "14.0.3",
-      "downloadLocation": "https://registry.npmjs.org/glob/-/glob-14.0.3.tgz",
+      "versionInfo": "14.0.9",
+      "downloadLocation": "https://registry.npmjs.org/glob/-/glob-14.0.9.tgz",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "BlueOak-1.0.0",
@@ -2019,14 +2189,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/glob@14.0.3"
+          "referenceLocator": "pkg:npm/glob@14.0.9"
         }
       ],
       "comment": "Generated from package-lock.json: node_modules/glob. Includes transitive dependencies.",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "035be32300b7aa9742b28e39230d76ee09e9eec3e1aa063c9544210eb02b22cf866e67da6953c5ba8cb2ed6c8b4fd10f642459ee3eda2ddc1485098759eb04a3"
+          "checksumValue": "6ffe969e9e3861a0d612382c51db8f78eab65ffd7f66f851a523b0288e7e4290ad2ca1a90b274c5ee4037268aa14e568b133a823e83bbd7c19ae6a73f5b53d2f"
         }
       ]
     },
@@ -2489,8 +2659,8 @@
     {
       "SPDXID": "SPDXRef-npm-node-modules-minimatch",
       "name": "minimatch",
-      "versionInfo": "11.0.4",
-      "downloadLocation": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.4.tgz",
+      "versionInfo": "11.0.28",
+      "downloadLocation": "https://registry.npmjs.org/minimatch/-/minimatch-11.0.28.tgz",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "BlueOak-1.0.0",
@@ -2499,14 +2669,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/minimatch@11.0.4"
+          "referenceLocator": "pkg:npm/minimatch@11.0.28"
         }
       ],
       "comment": "Generated from package-lock.json: node_modules/minimatch. Includes transitive dependencies.",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "fd4275744a154138cf34387a486954a3eb9e2cc9a81d36ace2afbcc9a011ff9b7a9cb0088810c9b68614876d086257a2c7b7a18909207336fce0f137bb31e4c6"
+          "checksumValue": "8ed5c6fdc46b23546811b06a6db3182c0ffead7939daf15bb1ba39c16e3e6270675308501db553d3f98f81d7f04e52aada6d8c191ad62842d8fd4a2601a2f455"
         }
       ]
     },
@@ -2945,8 +3115,8 @@
     {
       "SPDXID": "SPDXRef-npm-node-modules-semver",
       "name": "semver",
-      "versionInfo": "7.8.5",
-      "downloadLocation": "https://registry.npmjs.org/semver/-/semver-7.8.5.tgz",
+      "versionInfo": "7.8.6",
+      "downloadLocation": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
       "licenseDeclared": "ISC",
@@ -2955,14 +3125,14 @@
         {
           "referenceCategory": "PACKAGE-MANAGER",
           "referenceType": "purl",
-          "referenceLocator": "pkg:npm/semver@7.8.5"
+          "referenceLocator": "pkg:npm/semver@7.8.6"
         }
       ],
       "comment": "Generated from package-lock.json: node_modules/semver. Includes transitive dependencies.",
       "checksums": [
         {
           "algorithm": "SHA512",
-          "checksumValue": "63bfca0ec6fc2e3a28669c1aa86cae94ee8342592c8029dc7211c693eb19218e1206f52870c044147e54af57c8e1d57e26f974c3a723bee71a222e34a6e462a0"
+          "checksumValue": "f65a52494e0c972de6aedaeec0bb3578b2bafa0cdbcea78117044d8c88c4fbd2ee0e959d61cb6b4254377a3d489608bb8249e9b134673e82cff03a421ea1c827"
         }
       ]
     },
@@ -3687,12 +3857,42 @@
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
       "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Caveat-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Caveat-rest"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-LocalFont-EduSABeginner"
     },
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
       "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-EduSABeginner-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-EduSABeginner-rest"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-LocalFont-HankenGrotesk"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-HankenGrotesk-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-HankenGrotesk-rest"
     },
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
@@ -3762,7 +3962,27 @@
     {
       "spdxElementId": "SPDXRef-Package-Vahini",
       "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-Regular-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-Regular-rest"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
       "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-SemiBold"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-SemiBold-latin"
+    },
+    {
+      "spdxElementId": "SPDXRef-Package-Vahini",
+      "relationshipType": "DEPENDS_ON",
+      "relatedSpdxElement": "SPDXRef-LocalFont-Spectral-SemiBold-rest"
     },
     {
       "spdxElementId": "SPDXRef-Package-Vahini",

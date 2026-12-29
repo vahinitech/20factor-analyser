@@ -20,6 +20,8 @@ from reading import classify  # noqa: E402
 from reading import detector  # noqa: E402
 from reading import line_recovery  # noqa: E402
 from reading import recognizer  # noqa: E402
+from vision import ink_geometry  # noqa: E402
+from vision import page_rules  # noqa: E402
 
 
 def line(text, box, score=0.9, **extra):
@@ -210,6 +212,96 @@ class TestJoinPieces(unittest.TestCase):
         )
         self.assertEqual(len(out), 1)
         self.assertLessEqual(out[0]["box"][3], 80 * 1.5 + 1)
+
+
+class TestJoinPiecesOnACurvedPage(unittest.TestCase):
+    """Rules that climb steeply to the right: a row's right end is as high
+    as the left end of the row above (#417)."""
+
+    CLIMB = 0.08  # pixels up for each pixel right
+    ROW = 70
+
+    def _ruling(self):
+        cols = np.arange(0, 1500)
+        rules = [
+            (cols, 300.0 + self.ROW * k - self.CLIMB * cols) for k in range(9)
+        ]
+        return page_rules.Ruling(rules, 1500)
+
+    def _piece(self, text, row, x, wide):
+        """A level box, as the reader draws it, standing on its rule."""
+        foot = 300 + self.ROW * row - self.CLIMB * (x + wide / 2)
+        return line(text, [x, foot - 55, wide, 60])
+
+    def _page(self):
+        out = []
+        for row, word in enumerate(["one", "two", "three", "four", "five"], 1):
+            out.append(self._piece(word + " left", row, 100, 380))
+            out.append(self._piece(word + " right", row, 520, 700))
+        return out
+
+    def test_each_row_keeps_its_own_words(self):
+        out = detector.join_row_pieces(self._page(), self._ruling())
+        self.assertEqual(
+            [l["text"] for l in out],
+            [
+                f"{word} left {word} right"
+                for word in ("one", "two", "three", "four", "five")
+            ],
+        )
+        for joined in out:
+            self.assertNotIn("whole", joined)
+            self.assertEqual(joined["box"][0], 100)
+            (x0, y0), (x1, y1) = joined["poly"][:2]
+            self.assertLess((y1 - y0) / (x1 - x0), -self.CLIMB / 2)
+
+    def test_whole_climbing_lines_are_each_a_row_of_their_own(self):
+        # Their boxes are as tall as two rows and overlap, so the page was
+        # taken as read in pieces and measured with six rows as one.
+        climb = 0.14
+        cols = np.arange(0, 1500)
+        ruling = page_rules.Ruling(
+            [(cols, 400.0 + self.ROW * k - climb * cols) for k in range(9)],
+            1500,
+        )
+        lines = []
+        for row in range(1, 6):
+            left = 340.0 + self.ROW * row - climb * 100
+            right = left - climb * 1100
+            one = line("a whole row", [100, right, 1100, left - right + 55])
+            one["poly"] = [
+                [100, left],
+                [1200, right],
+                [1200, right + 55],
+                [100, left + 55],
+            ]
+            lines.append(one)
+        together, _h = ink_geometry._reader_groups(lines)
+        self.assertLess(len(together), 5)
+        apart, _h = ink_geometry._reader_groups(lines, 0.0, ruling)
+        self.assertEqual([len(g) for g in apart], [1] * 5)
+
+    def test_a_line_with_nothing_to_join_is_returned_as_it_was(self):
+        alone = self._piece("alone", 2, 200, 600)
+        out = detector.join_row_pieces([alone], self._ruling())
+        self.assertIs(out[0], alone)
+
+    def test_on_a_flat_page_the_rules_change_nothing(self):
+        cols = np.arange(0, 1500)
+        flat = page_rules.Ruling(
+            [(cols, np.full(1500, 100.0 + 70 * k)) for k in range(9)], 1500
+        )
+        pieces = [
+            line("the quick brown", [78, 143, 600, 80]),
+            line("fox jumps", [720, 150, 400, 74]),
+        ]
+        plain = detector.join_row_pieces([dict(p) for p in pieces])
+        ruled = detector.join_row_pieces([dict(p) for p in pieces], flat)
+        self.assertEqual(ruled[0]["text"], plain[0]["text"])
+        np.testing.assert_allclose(ruled[0]["box"], plain[0]["box"], atol=0.01)
+        np.testing.assert_allclose(
+            ruled[0]["poly"], plain[0]["poly"], atol=0.01
+        )
 
 
 def page_with_lines(rows, width=1200, height=520):

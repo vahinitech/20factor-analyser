@@ -9,6 +9,7 @@
 //   two A4 pages with the card left out;
 // - the "Student view" / "Parent report" link under the report switches
 //   without a new scan, and the choice is never sent anywhere;
+// - word gaps that could not be measured are said, never left out;
 // - nothing runs off a phone screen, in English or in Telugu.
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -138,6 +139,52 @@ try {
     const pdf = (await page.pdf({ format: 'A4', printBackground: true })).toString('latin1');
     assert.equal((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length, 2, 'printed without the print hook, still two A4 pages');
     await page.close();
+  }
+
+  // Too few clear gaps between words (vahini-web tester page, #388): the
+  // report says so where it used to leave Word Spacing out. Not on a page
+  // nobody could read, and no spacing tip on a page of one or two lines.
+  {
+    const sample = async (query, change, lang = 'en') => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      await useDesign(page);
+      await page.addInitScript(({ l, change }) => {
+        try { localStorage.setItem('vahini_report_lang', l); } catch {}
+        let data;
+        Object.defineProperty(window, 'VAHINI_SAMPLE_REPORT', { configurable: true, get: () => data, set: (d) => {
+          const drop = (n) => { const f = d.analysis.results.find((r) => r.n === n); f.unmeasured = true; f.score = null; if (d.factor_regions) delete d.factor_regions[n]; };
+          change.drop.forEach(drop);
+          if (change.short) d.analysis.overall = null;
+          data = d;
+        } });
+      }, { l: lang, change });
+      await page.goto(`http://127.0.0.1:4207/frontend/sample-report.html?example=free${query}`, { waitUntil: 'networkidle' });
+      return page;
+    };
+    for (const [lang, table] of [['en', en], ['te', te]]) {
+      const page = await sample('', { drop: [8] }, lang);
+      const row = page.locator('.sn-m[data-measure=gaps]');
+      assert.equal(await row.count(), 1, `${lang}: the word gaps keep their row`);
+      const text = await row.innerText();
+      for (const id of ['m.gaps.none', 'm.gaps.none.how', 'm.unmeasured']) assert.ok(text.toLowerCase().includes(table[id].toLowerCase()), `${lang}: the row says ${id}`);
+      await page.emulateMedia({ media: 'print' });
+      const pdf = (await page.pdf({ format: 'A4', printBackground: true })).toString('latin1');
+      assert.equal((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length, 2, `${lang}: still two A4 pages`);
+      await page.close();
+    }
+    const cases = [
+      ['words run together', { drop: [8] }, 1],
+      ['a page of one or two lines', { drop: [8], short: true }, 0],
+      ['a page nobody could read', { drop: [1, 8, 18, 19] }, 0],
+      ['a page with its gaps measured', { drop: [] }, 0],
+    ];
+    for (const [name, change, want] of cases) {
+      const page = await sample('&for=student', change);
+      assert.equal(await page.locator('.stu').count(), 1, `${name}: the student card is there`);
+      assert.equal(await page.locator('.stu [data-unmeasured="8"]').count(), want, `${name}: the student view`);
+      assert.equal((await page.content()).includes(en['m.gaps.none.how']), want === 1, `${name}: the tip`);
+      await page.close();
+    }
   }
 
   // A phone, in English and in Telugu.

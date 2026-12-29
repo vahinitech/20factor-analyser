@@ -1,0 +1,1 @@
+- Fixed: capital letters no longer count against Closed letters. Only letters written small are expected to close; a capital A, D, O, P or Q is not a small letter's bowl, and E and G have no hole. A heading in capitals used to pull the score down. Three benchmark pages move by 0.1 on factor 3 (vahini-web#489).

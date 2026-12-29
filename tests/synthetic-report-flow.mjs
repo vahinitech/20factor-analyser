@@ -116,6 +116,11 @@ async function assertReport(state, tier) {
   assert.match(await page.locator('#report-host .sn-m-pen').innerText(), /sensor pen/i);
   assert.equal(await page.locator('#report-host .page').count(), 2, 'the existing two report sections remain');
   assert.equal(await page.locator('#report-host .sn-m svg image').count(), 5, 'all five synthetic measurement strips reach the renderer');
+  // The free ruled paper, below the worksheet link. A new tab: the report is
+  // not saved, so leaving this page would lose it.
+  const ruled = page.locator('#next-steps #ns-ruled-link');
+  assert.equal(await ruled.isVisible(), true, 'Your next step offers the ruled paper');
+  assert.deepEqual(await ruled.evaluate(a => [a.href, a.target, a.rel]), ['https://shop.vahinitech.com/products/ruled-practice-paper/', '_blank', 'noopener'], 'it opens the shop product in a new tab');
   const facts = await page.evaluate(() => window.VAHINI_CHECK_FACTS);
   assert.deepEqual(facts.factors.map(f => f.n), tier === 'pro' ? ALL_FACTORS : FREE_FACTORS);
   for (const n of SENSOR_FACTORS) {

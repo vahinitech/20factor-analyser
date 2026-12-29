@@ -13,10 +13,18 @@
 // - Pihu is the host's cut layers when the host maps them, the whole bird
 //   otherwise; the wings beat only while flying, and with motion off Pihu
 //   appears beside each button without flying;
+// - a visitor who moves on ends it: a click somewhere else on the page, or
+//   the lit button scrolled off the screen (not a click on the note or on
+//   the lit button itself);
+// - on the first report it shows Print and the other view without taking
+//   the page away: where Print is under the report (a phone) it waits until
+//   the visitor has scrolled there (vahini-web#472);
 // - nothing is sent.
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
+import { useDesign } from './design-route.mjs';
 
 const server = spawn('./node_modules/.bin/http-server', ['.', '-p', '4231', '-c-1', '--silent']);
 const URL = 'http://127.0.0.1:4231/frontend/analyser.html';
@@ -180,7 +188,81 @@ try {
     assert.equal(await page.evaluate(() => localStorage.getItem('vahini_guide_check')), null, 'and the tour waits for the next visit');
     await ctx.close();
   }
-  console.log('pihu-guide: five stops at 390 and 1440 px (four for Telugu), once per browser, Show me around, Skip, Escape; layers, no flight with motion off; none on a #letter-style visit');
+  // A visitor who moves on ends it. A click on the note or the lit button
+  // does not; a click anywhere else does, and it counts as seen.
+  {
+    const { page, ctx } = await open({ width: 1280, height: 900 });
+    await guide(page).waitFor({ timeout: 3000 });
+    await page.click('#pg-title');
+    await page.check('input[name="check-who"][value="teacher"]');
+    assert.equal(await guide(page).count(), 1, 'a click on the note or the lit button keeps it');
+    await page.click('h1');
+    assert.equal(await page.locator('#pihu-guide').count(), 0, 'a click somewhere else ends it');
+    assert.equal(await page.evaluate(() => localStorage.getItem('vahini_guide_check')), '1', 'and it is remembered');
+    await page.click('#guide-again');
+    await guide(page).waitFor();
+    assert.equal(await page.locator('.pg-n').innerText(), '1 of 5', '"Show me around" is not taken for a click somewhere else');
+    await ctx.close();
+  }
+
+  // The first report, with the check stubbed. Print and the other view,
+  // without taking the page away from the report.
+  const version = readdirSync('backend/catalogs').find((f) => f.endsWith('.json')).replace(/\.json$/, '');
+  const catalog = readFileSync(`backend/catalogs/${version}.json`);
+  const REPORT = { schema_version: '2.1', format: 'compact', catalog_version: version, ok: true, access: { tier: 'free' },
+    summary: { score: 60 }, factors: [1, 5, 7, 8, 18].map((n) => ({ n, s: 6, st: 'e' })) };
+  const firstReport = async (viewport) => {
+    const ctx = await browser.newContext({ viewport, hasTouch: viewport.width < 500 });
+    await ctx.addInitScript(() => { try { localStorage.setItem('vahini_guide_check', '1'); } catch {} window.print = () => {}; });
+    const page = await ctx.newPage();
+    await useDesign(page);
+    await page.route('**/health', (r) => r.fulfill({ json: { ok: true } }));
+    await page.route('**/api/v2/me', (r) => r.fulfill({ json: { access: { tier: 'free' } } }));
+    await page.route('**/api/v2/catalog/**', (r) => r.fulfill({ contentType: 'application/json', body: catalog }));
+    await page.route('**/api/v2/reports?**', (r) => r.fulfill({ json: REPORT }));
+    await page.route('**/persist/**', (r) => r.fulfill({ json: { ok: true } }));
+    await page.goto(URL, { waitUntil: 'load' });
+    await page.setInputFiles('#file-input', 'tests/fixtures/handwriting-sample.jpg');
+    await page.locator('#go-process:enabled').waitFor({ timeout: 10000 });
+    await page.check('input[name="check-who"][value="parent"]'); await page.click('#go-process');
+    await page.locator('#screen-report.on').waitFor({ timeout: 30000 });
+    return { page, ctx };
+  };
+  const onScreen = (page, sel, h) => page.locator(sel).boundingBox().then((b) => !!b && b.y >= 0 && b.y + b.height <= h);
+  {
+    // A computer: Print is beside the report, so the guide starts there.
+    const { page, ctx } = await firstReport({ width: 1280, height: 900 });
+    await guide(page).waitFor({ timeout: 4000 });
+    assert.equal(await page.locator('#pg-title').innerText(), 'Your report is ready');
+    assert.ok(await lit(page, '#print-report'), 'Print is lit');
+    await ctx.close();
+  }
+  {
+    // A phone: Print is under the report. The page stays at the top.
+    const { page, ctx } = await firstReport({ width: 390, height: 844 });
+    await page.waitForTimeout(3000);
+    assert.equal(await page.locator('#pihu-guide').count(), 0, 'no guide while Print is off the screen');
+    assert.ok(await page.evaluate(() => scrollY) < 50, 'and the page has not been scrolled away from the report');
+    assert.equal(await page.evaluate(() => localStorage.getItem('vahini_guide_report')), null, 'it is still to come');
+    // The visitor reads down to Print: now Pihu shows it.
+    await page.evaluate(() => document.getElementById('print-report').scrollIntoView({ block: 'center' }));
+    await guide(page).waitFor({ timeout: 3000 });
+    assert.equal(await page.locator('#pg-title').innerText(), 'Your report is ready');
+    assert.ok(await lit(page, '#print-report'), 'Print is lit');
+    assert.ok(await onScreen(page, '.pg-say', 844), 'with the note on the screen');
+    // They scroll back up the report: the guide does not stay open behind them.
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.locator('#pihu-guide').waitFor({ state: 'detached', timeout: 3000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem('vahini_guide_report')), '1', 'scrolled away from: seen');
+    await page.evaluate(() => document.getElementById('print-report').scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(1200);
+    assert.equal(await page.locator('#pihu-guide').count(), 0, 'once per browser');
+    await page.click('#guide-again-report');
+    await guide(page).waitFor();
+    assert.equal(await page.locator('.pg-n').innerText(), '1 of 2', '"Show me around" brings it back');
+    await ctx.close();
+  }
+  console.log('pihu-guide: five stops at 390 and 1440 px (four for Telugu), once per browser, Show me around, Skip, Escape, a click elsewhere or the button scrolled away; the report tour waits at Print on a phone; layers, no flight with motion off; none on a #letter-style visit');
 } finally {
   if (browser) await browser.close();
   server.kill();

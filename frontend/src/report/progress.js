@@ -18,7 +18,10 @@
 const KEY = 'vahini_history';
 const MAX_ENTRIES = 60;
 const SHOWN = 10;
-const BETTER_BY = 0.3;   /* #82: smaller moves can be photo noise */
+const HIGHER_BY = 0.3;   /* #82: smaller moves can be photo noise */
+/* Two pages differ too much in length under this share of the longer one:
+   the server's rule too (backend/server/report_store.py, LENGTH_RATIO). */
+const LENGTH_RATIO = 0.75;
 const FILE_FORMAT = 'vahini-progress';
 const FILE_VERSION = 1;
 const SECTION_IDS = ['structure', 'spatial', 'dynamics', 'style'];
@@ -42,14 +45,41 @@ function store(entries){
   catch(_e){ return false; }
 }
 function forName(name){ const k = keyOf(name); return load().filter(e=>keyOf(e && e.name)===k); }
+
+/* The same photo always gets the same scores, so a check with exactly the
+   scores of an earlier one is that photo again (#389): it is not a new
+   check. It stays in the store, with its receipt, so "forget" still deletes
+   its stored report; the list and the comparison leave it out. A page with
+   under three scores says too little to tell. */
+const scoresOf = e=>JSON.stringify([e.overall, e.factors.map(f=>[f.n, f.score]).sort((a,b)=>a[0]-b[0])]);
+/* Checked again after the scoring changed is a new check, whatever it scored
+   (#368). A check with no facts cannot tell, so its scores decide. */
+const otherRules = (a, b)=>!!a.facts && !!b.facts && (a.facts.catalog !== b.facts.catalog || a.facts.ruleset !== b.facts.ruleset);
+const samePhoto = (a, b)=>a.factors.length >= 3 && scoresOf(a) === scoresOf(b) && !otherRules(a, b);
+function checks(name){
+  return forName(name).map(clean).filter(Boolean)
+    .reduce((kept, e)=>kept.some(k=>samePhoto(k, e)) ? kept : kept.concat(e), []);
+}
+/* The check to compare a new one with: the last one, or for a photo checked
+   before, the one before its first check. The report then says what it said
+   the first time, exercises included. */
+function previous(name, overall, results, analysis){
+  const mine = checks(name);
+  const now = clean({ name:'', date:'2026-01-01', overall:Number.isFinite(overall) ? overall : null, factors:scored(results), facts:factsFrom(analysis) });
+  const at = now ? mine.findIndex(e=>samePhoto(e, now)) : -1;
+  const earlier = mine[(at < 0 ? mine.length : at) - 1];
+  // The report names stronger skills only when the two pages compare.
+  return earlier ? { ...earlier, comparable:comparability(now, earlier).state === 'comparable' } : null;
+}
 function last(name){ const mine = forName(name); return mine.length ? mine[mine.length-1] : null; }
+const scored = results=>(results||[]).filter(f=>!f.unmeasured && Number.isFinite(f.score)).map(f=>({n:f.n, score:f.score}));
 
 /* One saved check, from the report: scores, and the exercise and tip ids
    the report printed so the next one moves on. No text, no photo. */
 let pending = null;
 /* The receipt of the check just made (engine/ocr.js), for entryFrom. */
 function receiptFor(receipt){ pending = cleanReceipt(receipt); }
-function entryFrom(name, overall, sections, results, practice){
+function entryFrom(name, overall, sections, results, practice, analysis){
   const receipt = pending; pending = null;
   return clean({
     receipt: receipt || undefined,
@@ -57,8 +87,9 @@ function entryFrom(name, overall, sections, results, practice){
     overall: Number.isFinite(overall) ? overall : null,
     sections: (sections||[]).filter(s=>s && SECTION_IDS.includes(s.id))
       .map(s=>({id:s.id, avg100:Number.isFinite(s.avg100) ? s.avg100 : null})),
-    factors: (results||[]).filter(f=>!f.unmeasured && Number.isFinite(f.score)).map(f=>({n:f.n, score:f.score})),
+    factors: scored(results),
     practice: practice || undefined,
+    facts: factsFrom(analysis),
   });
 }
 function save(entry){
@@ -86,6 +117,41 @@ function cleanReceipt(r){
   const out = { id:r.id, token:r.token };
   if (typeof r.expires === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.expires)) out.expires = r.expires;
   return out;
+}
+/* What a fair comparison needs to know about a check (#368): which scoring
+   rules made it, and counts and labels of the page from the report's
+   `comparability` (docs/19-comparison-data.md). No text, no photo. */
+const PAGES = ['handwriting', 'handwriting_with_print'];
+const SOURCES = ['camera', 'pen'];
+function cleanFacts(f){
+  if (!f || typeof f !== 'object' || Array.isArray(f)) return null;
+  if (typeof f.catalog !== 'string' || !/^[a-f0-9]{20}$/.test(f.catalog)) return null;
+  if (typeof f.ruleset !== 'string' || !/^[a-f0-9]{8,64}$/.test(f.ruleset)) return null;
+  if (typeof f.script !== 'string' || !/^[a-z]{2,20}$/.test(f.script)) return null;
+  if (!Number.isInteger(f.words) || f.words < 1 || f.words > 100000) return null;
+  if (!PAGES.includes(f.page) || !SOURCES.includes(f.source)) return null;
+  return { catalog:f.catalog, ruleset:f.ruleset, script:f.script, words:f.words, page:f.page, source:f.source };
+}
+/* From the report just made, or undefined when it does not say enough. */
+function factsFrom(analysis){
+  const c = analysis && analysis.comparability;
+  if (!c) return undefined;
+  const pen = (analysis.results || []).some(f=>f && f.imuMeasured);
+  return cleanFacts({ catalog:analysis.catalogVersion, ruleset:c.ruleset, script:c.script, words:c.words, page:c.page, source:pen ? 'pen' : 'camera' }) || undefined;
+}
+/* Can these two checks be compared? 'comparable', 'incompatible' with the
+   reasons, or 'unknown' when either was saved without its facts (every check
+   from before they were kept). */
+function comparability(now, earlier){
+  const a = now && now.facts, b = earlier && earlier.facts;
+  if (!a || !b) return { state:'unknown', reasons:[] };
+  const reasons = [];
+  if (a.catalog !== b.catalog || a.ruleset !== b.ruleset) reasons.push('rules');
+  if (a.source !== b.source) reasons.push('source');
+  if (a.script !== b.script) reasons.push('script');
+  if (a.page !== b.page) reasons.push('print');
+  if (Math.min(a.words, b.words) / Math.max(a.words, b.words) < LENGTH_RATIO) reasons.push('length');
+  return { state:reasons.length ? 'incompatible' : 'comparable', reasons };
 }
 /* A valid entry rebuilt from known fields only, or null. */
 function clean(e){
@@ -122,9 +188,14 @@ function clean(e){
     if (!exercises || !tips) return null;
     out.practice = { exercises, tips };
   }
+  if (e.facts !== undefined){
+    const facts = cleanFacts(e.facts);
+    if (!facts) return null;
+    out.facts = facts;
+  }
   return out;
 }
-const sameCheck = (a, b)=>JSON.stringify([keyOf(a.name), a.date, a.overall, a.factors]) === JSON.stringify([keyOf(b.name), b.date, b.overall, b.factors]);
+const sameCheck = (a, b)=>JSON.stringify([keyOf(a.name), a.date, a.overall, a.factors]) === JSON.stringify([keyOf(b.name), b.date, b.overall, b.factors]) && !otherRules(a, b);
 
 /* ---- the progress file -------------------------------------------------- */
 function exportFile(name){
@@ -182,16 +253,19 @@ function renew(endpoint){
 }
 
 /* ---- comparison ----------------------------------------------------------
-   Up arrows only: a rise of 0.3 or more is named, anything smaller is about
-   the same, and a fall is "needs a few more tries", never red or a down
-   arrow. */
+   Only for two checks that compare (comparability above). It describes the
+   two pages and never says the writer got better (#369): how much a child's
+   scores move from one ordinary page to the next is not measured yet
+   (docs/19-comparison-data.md). Up arrows only: a rise of 0.3 or more is
+   named, anything smaller is about the same, and a fall is "needs a few more
+   tries", never red or a down arrow. */
 function compare(now, earlier){
   const t = tr();
   const before = Object.fromEntries((earlier && earlier.factors || []).map(f=>[f.n, f.score]));
   return (now && now.factors || []).filter(f=>Number.isFinite(before[f.n])).map(f=>{
     const d = Math.round((f.score - before[f.n]) * 10) / 10;
     return { n:f.n, name:t('name.'+f.n), was:before[f.n], now:f.score,
-      kind: d >= BETTER_BY - 1e-9 ? 'up' : d <= -BETTER_BY + 1e-9 ? 'tries' : 'same', change:d };
+      kind: d >= HIGHER_BY - 1e-9 ? 'up' : d <= -HIGHER_BY + 1e-9 ? 'tries' : 'same', change:d };
   });
 }
 
@@ -218,22 +292,28 @@ function mount(after, opts){
   let compareWith = null;
   const day = d=>fmtDay(d, t.locale);
   const draw = (status)=>{
-    const mine = forName(name).map(clean).filter(Boolean);
-    const now = current && mine.find(e=>sameCheck(e, current)) || mine[mine.length-1] || null;
-    const earlier = mine.filter(e=>e!==now).reverse();
+    const mine = checks(name);
+    const now = current && (mine.find(e=>sameCheck(e, current)) || mine.find(e=>samePhoto(e, current))) || mine[mine.length-1] || null;
+    // A photo checked before: only what came before it is earlier.
+    const again = !!now && forName(name).map(clean).filter(e=>e && samePhoto(e, now)).length > 1;
+    const earlier = mine.filter((e,i)=>e!==now && !(again && i > mine.indexOf(now))).reverse();
     if (!compareWith || !earlier.some(e=>sameCheck(e, compareWith))) compareWith = earlier[0] || null;
     const shown = mine.slice().reverse().slice(0, SHOWN);
-    const rows = compareWith && now ? compare(now, compareWith) : [];
+    const fair = compareWith && now ? comparability(now, compareWith) : null;
+    const rows = fair && fair.state === 'comparable' ? compare(now, compareWith) : [];
+    const why = !fair ? [] : fair.state === 'comparable' ? [t('pp.fair')]
+      : (fair.state === 'unknown' ? [t('pp.unknown')] : fair.reasons.map(r=>t('pp.why.'+r))).concat(t('pp.look'));
     // Scores stay internal (owner, 2026-10-23): checks by date, skills by
-    // whether they got better.
-    const word = r=>r.kind==='up' ? `<span class="pp-up">↑ ${esc(t('pp.better'))}</span>`
+    // which page looks stronger.
+    const word = r=>r.kind==='up' ? `<span class="pp-up">↑ ${esc(t('pp.stronger'))}</span>`
       : r.kind==='same' ? `<span class="pp-same">${esc(t('pp.same'))}</span>` : `<span class="pp-tries">${esc(t('pp.tries'))}</span>`;
     panel.innerHTML = `<h2 id="pp-title">${esc(t('pp.title'))}</h2>
-      <p>${esc(now ? t('pp.saved.now') : t('pp.saved.none'))} ${esc(t('pp.private'))}</p>
+      <p>${esc(again ? t('pp.saved.again') : now ? t('pp.saved.now') : t('pp.saved.none'))} ${esc(t('pp.private'))}</p>
       ${shown.length ? `<ol class="pp-list">${shown.map(e=>`<li>${esc(day(e.date))}${e===now?` <b>${esc(t('pp.list.this'))}</b>`:''}</li>`).join('')}</ol>`
         : `<p class="pp-empty">${esc(t('pp.empty'))}</p>`}
       ${earlier.length ? `<label class="pp-pick">${esc(t('pp.compare'))} <select id="pp-compare">${earlier.map((e,i)=>`<option value="${i}"${sameCheck(e, compareWith)?' selected':''}>${esc(day(e.date))}</option>`).join('')}</select></label>
-        <ul class="pp-compare">${rows.map(r=>`<li data-factor="${r.n}" data-kind="${r.kind}"><span class="pp-name">${esc(r.name)}</span> ${word(r)}</li>`).join('')}</ul>`
+        ${rows.length ? `<ul class="pp-compare">${rows.map(r=>`<li data-factor="${r.n}" data-kind="${r.kind}"><span class="pp-name">${esc(r.name)}</span> ${word(r)}</li>`).join('')}</ul>` : ''}
+        <p class="pp-fair" data-state="${fair ? fair.state : ''}">${why.map(esc).join(' ')}</p>`
         : now ? `<p class="pp-first">${esc(t('pp.first',{who}))}</p>` : ''}
       <p class="pp-keep">${esc(t('pp.keep'))} <a href="/progress.html">${esc(t('pp.keep.link'))}</a></p>
       <div class="pp-actions">
@@ -278,5 +358,5 @@ function remount(){
   return mount(lastMount.after, lastMount.opts);
 }
 
-global.VahiniProgress = { load, forName, last, entryFrom, save, clean, readFile, merge, forget, exportFile, compare, mount, remount, receiptFor, renew, MAX_ENTRIES };
+global.VahiniProgress = { load, forName, checks, previous, last, entryFrom, save, clean, readFile, merge, forget, exportFile, compare, comparability, mount, remount, receiptFor, renew, MAX_ENTRIES };
 })(window);

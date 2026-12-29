@@ -1,0 +1,1 @@
+- Fixed: joined writing on ruled notebook paper is measured in whole rows. When the reader returns joined writing in pieces, the rows are taken from the ink, and a printed rule joined every letter standing on it into one mark that was then thrown away. Rules are now taken out first, on tilted photos too. Dashed and very faint rules are not found yet (vahini-web#483).

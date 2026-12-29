@@ -100,3 +100,89 @@ const sections = [{ id: 'structure', avg100: 70 }, { id: 'other', avg100: 10 }];
   assert.equal(cmp[0].kind, 'up');
   console.log('PASS a progress file carries receipts and merges without repeats');
 }
+
+// The same photo checked again is not a new check (#389).
+{
+  const { P, calls, items } = page();
+  const pageOf = (...s) => [1, 5, 7, 8, 18].map((n, i) => ({ n, score: s[i] }));
+  const check = (overall, results, day, practice, id) => {
+    const history = P.previous('Asha', overall, results);
+    P.receiptFor({ id: id.repeat(32), token: TOKEN });
+    const entry = P.entryFrom('Asha', overall, [], results, practice);
+    entry.date = day; P.save(entry);
+    return history;
+  };
+  const first = pageOf(5, 4, 7, 5, 6), second = pageOf(7.2, 4.4, 7.1, 5.6, 6.3);
+  const ex = id => ({ exercises: { 5: [id] }, tips: {} });
+  assert.equal(check(60, first, '2026-12-14', ex('size.one'), 'a'), null);
+  assert.equal(check(66, second, '2026-12-16', ex('size.two'), 'b').date, '2026-12-14');
+  // Again as another role, the same day and a day later: the same comparison
+  // and the same last exercises as the first time.
+  for (const [day, id] of [['2026-12-16', 'c'], ['2026-12-17', 'd']]) {
+    const h = check(66, second.slice().reverse(), day, ex('size.two'), id);
+    assert.equal(h.date, '2026-12-14');
+    eq(h.practice.exercises, { 5: ['size.one'] });
+  }
+  eq(P.checks('asha').map(e => e.date), ['2026-12-14', '2026-12-16']);
+  // An old photo again is not compared with a page written after it.
+  assert.equal(P.previous('Asha', 60, first), null);
+  // One score a tenth apart is another page, and so is another writer's.
+  assert.equal(P.previous('Asha', 66, pageOf(7.2, 4.4, 7.1, 5.6, 6.4)).date, '2026-12-16');
+  assert.equal(P.previous('Ravi', 66, second), null);
+  // Every check keeps its receipt, so forgetting deletes every stored report.
+  assert.equal(JSON.parse(items.get('vahini_history')).length, 4);
+  P.forget('Asha');
+  assert.equal(calls.filter(c => c.opts.method === 'DELETE').length, 4);
+  // Two scores are too few to call a photo the same.
+  const { P: Q } = page();
+  for (let i = 0; i < 2; i++) Q.save(Q.entryFrom('', null, [], first.slice(0, 2), null));
+  assert.equal(Q.checks('').length, 2);
+  console.log('PASS the same photo again is not a new check, and is still forgotten');
+}
+
+// Two checks compare only when both kept their facts and the facts agree
+// (#368); a check from before the facts were kept is unknown, not equal.
+{
+  const { P } = page();
+  const analysis = (over = {}, more = {}) => ({ catalogVersion: 'a'.repeat(20), results: [], ...more,
+    comparability: { ruleset: 'b'.repeat(64), script: 'latin', words: 40, page: 'handwriting', lines: 6, ...over } });
+  const five = [1, 5, 7].map(n => ({ n, score: 6 }));
+  const entry = (a, scores = five) => P.entryFrom('Asha', 60, [], scores, null, a);
+  const first = entry(analysis());
+  eq(first.facts, { catalog: 'a'.repeat(20), ruleset: 'b'.repeat(64), script: 'latin', words: 40, page: 'handwriting', source: 'camera' });
+  eq(P.comparability(entry(analysis({ words: 31 })), first), { state: 'comparable', reasons: [] });
+  for (const [reason, a] of [
+    ['rules', analysis({}, { catalogVersion: 'c'.repeat(20) })],
+    ['rules', analysis({ ruleset: 'd'.repeat(64) })],
+    ['script', analysis({ script: 'telugu' })],
+    ['print', analysis({ page: 'handwriting_with_print' })],
+    ['length', analysis({ words: 29 })],
+    ['source', analysis({}, { results: [{ n: 13, imuMeasured: true }] })],
+  ]) eq(P.comparability(entry(a), first), { state: 'incompatible', reasons: [reason] });
+  // Nothing is guessed: no facts, or any one missing, is unknown.
+  for (const a of [undefined, {}, analysis({ words: null }), analysis({ script: null }), analysis({ ruleset: null }), analysis({}, { catalogVersion: undefined })]) {
+    const e = entry(a);
+    assert.equal(e.facts, undefined);
+    eq(P.comparability(e, first), { state: 'unknown', reasons: [] });
+    eq(P.comparability(first, e), { state: 'unknown', reasons: [] });
+  }
+  // The facts survive saving and the progress file; an old file still loads and stays unknown.
+  P.save(first);
+  const file = P.exportFile('Asha');
+  const { P: other } = page();
+  eq(other.readFile(JSON.stringify(file))[0].facts, first.facts);
+  delete file.checks[0].facts;
+  const old = other.readFile(JSON.stringify(file))[0];
+  assert.equal(P.comparability(first, old).state, 'unknown');
+  assert.equal(P.clean({ ...first, facts: { ...first.facts, script: 'Not a label' } }), null);
+  assert.ok(!('note' in P.clean({ ...first, facts: { ...first.facts, note: 'dropped' } }).facts));
+  // What the report reads: compare only a fair pair.
+  const higher = [1, 5, 7].map(n => ({ n, score: 7 }));
+  assert.equal(P.previous('Asha', 70, higher, analysis()).comparable, true);
+  assert.equal(P.previous('Asha', 70, higher, analysis({ script: 'telugu' })).comparable, false);
+  assert.equal(P.previous('Asha', 70, higher).comparable, false);
+  // The same scores under other rules are a new check, not the same photo.
+  assert.equal(P.previous('Asha', 60, five, analysis()), null);
+  assert.equal(P.previous('Asha', 60, five, analysis({ ruleset: 'd'.repeat(64) })).comparable, false);
+  console.log('PASS only checks made the same way, on like pages, are compared');
+}
