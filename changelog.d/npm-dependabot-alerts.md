@@ -1,0 +1,1 @@
+- Test tooling: cross-spawn, glob, minimatch and semver raised to fixed releases for the open npm Dependabot alerts and `npm audit`. They reach the repository through c8 only and are not in the served image.
