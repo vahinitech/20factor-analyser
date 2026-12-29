@@ -499,13 +499,15 @@ def _reader_hand(ln):
 def _second_sign(arr, ln):
     """The sign of print that does not come from the rules (#202): the
     line reader sees print ("reader") or the ink repeats like a font
-    ("font_ink"); "rules" where the reader has no say (no OpenCV, a
-    script it never learned), so the rules decide alone as before;
-    None when neither sees print. Kept on the line while classifying."""
+    ("font_ink"); "rules" where there is no reader (no OpenCV), so the
+    rules decide alone; None when neither sees print, or when the line is
+    in a script the reader never learned and the ink does not repeat: the
+    page decides then (_script_page, web#490). Kept on the line while
+    classifying."""
     if "_sign" not in ln:
-        if not _reader_has_say(ln):
+        if ln.get("_model") is None:
             sign = "rules"
-        elif ln["_model"] >= READER_PRINT_FROM:
+        elif _reader_has_say(ln) and ln["_model"] >= READER_PRINT_FROM:
             sign = "reader"
         elif font_evidence(_crop(arr, ln.get("box")))["verdict"] == "font":
             sign = "font_ink"
@@ -513,6 +515,24 @@ def _second_sign(arr, ln):
             sign = None
         ln["_sign"] = sign
     return ln["_sign"]
+
+
+def _other_script(ln):
+    """Whether the line reader is there but never learned the script."""
+    return ln.get("_model") is not None and not _reader_has_say(ln)
+
+
+def _script_page(lines):
+    """Whether the page's lines in a script the reader never learned are
+    print. It has no say there and font_evidence misses most printed Telugu
+    and all printed Hindi, so one line the rules call print proves nothing:
+    a neatly written one passes them too (web#490). Print fills the page:
+    the rules must call at least PAGE_PRINT_MIN_LINES of those lines
+    print, and PAGE_SECOND_SIGN_SHARE of them."""
+    own = [ln["printed_hint"] for ln in lines if _other_script(ln)]
+    return sum(own) >= max(
+        PAGE_PRINT_MIN_LINES, PAGE_SECOND_SIGN_SHARE * len(own)
+    )
 
 
 def _clean_share(text):
@@ -641,6 +661,10 @@ def classify_lines(arr, lines, threshold=None):
 
         ln["printed_prob"] = round(prob, 3)
         ln["printed_hint"] = bool(prob >= threshold)
+
+    script_page = _script_page(lines)
+    for ln in lines:
+        text = str(ln.get("text", "") or "").strip()
         if ln["printed_hint"]:
             # The rules lean on what neat handwriting shares with print:
             # even strokes, even letters, a confident reading. On 173
@@ -658,6 +682,11 @@ def classify_lines(arr, lines, threshold=None):
                 _second_sign(arr, ln)
                 or ("printed_page" if printed_page else None)
                 or ("short_on_form" if short and form_page else None)
+                or (
+                    "script_page"
+                    if (script_page or form_page) and _other_script(ln)
+                    else None
+                )
             )
             ln["printed_hint"] = sign is not None
             ln["print_check"] = sign or "kept_no_second_sign"
@@ -703,8 +732,8 @@ def classification_summary(lines, hand_lines=None):
                 "printed_score": float(score) if classified else None,
                 # Set when the rules called the line printed: the sign
                 # that agreed ("reader", "font_ink", "printed_page",
-                # "short_on_form", "rules"), or "kept_no_second_sign"
-                # when none did (#202).
+                # "short_on_form", "script_page", "rules"), or
+                # "kept_no_second_sign" when none did (#202).
                 "print_check": line.get("print_check"),
                 "included_in_scoring": id(line) in included,
             }

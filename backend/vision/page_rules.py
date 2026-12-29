@@ -37,6 +37,8 @@ import threading
 
 import numpy as np
 
+from vision import paper_edges
+
 try:
     import cv2
 except ImportError:  # pragma: no cover - cv2 ships in core
@@ -337,6 +339,13 @@ def ruling(arr):
     if not rules or len(rules) < PAPER_RULES:
         return None
     return Ruling(rules, arr.shape[1])
+
+
+def page_run(arr):
+    """How the page runs in the photo, for measuring line angles against
+    it: its printed rules (ruling), else the edges of the sheet
+    (paper_edges.find), else None."""
+    return ruling(arr) or paper_edges.find(arr)
 
 
 class Ruling:
