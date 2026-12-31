@@ -111,8 +111,8 @@ For report/API changes, read [docs/12-report-rules.md](docs/12-report-rules.md) 
   mixed PR (docs + code) still runs everything — the filter only fires
   when every changed file is docs.
 
-- **Shared chrome comes from vahini-web.** The nav, footer, cookie card
-  and feedback button are injected by vahinitech.com's `site.js`, which
+- **Shared chrome comes from vahini-web.** The nav, footer and cookie card
+  are injected by vahinitech.com's `site.js`, which
   `analyser.html` loads from `../site/site.js`. Never add a footer, legal
   links, patent numbers or a status link to this repository's pages: the
   site changes them once for every service. Error-screen pictures come

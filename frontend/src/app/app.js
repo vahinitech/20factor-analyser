@@ -510,7 +510,7 @@ function onLocalHost(){
 function serverDownTips(devTips){
   return onLocalHost() ? devTips : [
     'Wait a minute, then try again',
-    'If it keeps failing, tell us with the Feedback button',
+    'If it keeps failing, <a href="/reach.html?topic=handwriting">ask our team</a>',
   ];
 }
 
@@ -927,7 +927,7 @@ async function runPipeline(){
       detail: 'Several people are checking their handwriting at the same moment, so yours could not start yet. Your photo is fine.',
       tips: [
         'Wait about ' + (pyReport.retry_after || 20) + ' seconds, then upload the photo again',
-        'If it keeps happening, tell us with the Feedback button',
+        'If it keeps happening, <a href="/reach.html?topic=handwriting">ask our team</a>',
       ],
     });
     return;
@@ -939,7 +939,7 @@ async function runPipeline(){
       detail: 'The part of the analyser that reads handwriting did not respond, so we did not score this page. Your photo is fine, and this did not use up one of your free checks.',
       tips: [
         'Wait a minute, then upload the photo again',
-        'If it keeps happening, tell us with the Feedback button',
+        'If it keeps happening, <a href="/reach.html?topic=handwriting">ask our team</a>',
       ],
     });
     return;
@@ -1244,7 +1244,7 @@ function setupPageOpts(){
 /* Once a photo is in, the terms line and Analyse stick to the bottom of the
    screen (CSS, keyed on the button being enabled) until the visitor
    scrolls to their place. The marker after the bar tells us when it is
-   stuck, for the shadow and to lift the site's Feedback button above it. */
+   stuck, for the shadow. */
 function setupRunBar(){
   const bar = $('#run-bar'), end = $('#run-bar-end');
   if (!bar || !end || !('IntersectionObserver' in window)) return;

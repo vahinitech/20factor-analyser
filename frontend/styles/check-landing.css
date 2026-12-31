@@ -255,5 +255,3 @@ html:has(#go-process:not(:disabled)) { scroll-padding-bottom:calc(var(--run-bar-
 @keyframes sk-blur { 0%, 30% { filter:blur(1.2px); } 70%, 100% { filter:none; } }
 @keyframes sk-gap { 0%, 65% { opacity:0; } 80%, 100% { opacity:1; } }
 @media (prefers-reduced-motion: reduce) { .benefit-list li.is-on .sk text, .benefit-list li.is-on .sk-gap { animation:none; } .sk .sk-gap { opacity:1; } }
-/* Lift the site's Feedback button above the stuck Analyse bar (as site.css does for the cookie card). */
-body:has(#go-process:not(:disabled)):has(.run-bar.is-stuck) .vfb-launch { bottom:calc(12px + var(--run-bar-h, 0px) + var(--cc-h, 0px)) !important; }
