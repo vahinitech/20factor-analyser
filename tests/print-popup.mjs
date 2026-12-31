@@ -8,7 +8,7 @@
 // "Email me practice tips" box is ticked, as a "report_pdf_lead" with no
 // name and no price. Rupees for a browser in India, dollars elsewhere;
 // vahini-web's Friday report counts the same values.
-// Also: the "See all 20 skills" card links to Request Pro, tagged
+// Also: the "See 14 skills" card links to Request Pro, tagged
 // ?from=report so the Friday report can count it.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
@@ -186,8 +186,8 @@ try {
       const el = document.getElementById('ns-pro-link');
       return el && { href: el.getAttribute('href'), text: el.textContent, title: el.closest('.ns-card').querySelector('h3').textContent };
     });
-    add(card && card.href === '/reach.html?topic=pro&from=report' && card.text === 'Request Pro' && /all 20 skills/.test(card.title),
-      'The "See all 20 skills" card links to Request Pro, tagged from=report', card);
+    add(card && card.href === '/reach.html?topic=pro&from=report' && card.text === 'Request Pro' && /See 14 skills/.test(card.title),
+      'The "See 14 skills" card links to Request Pro, tagged from=report', card);
     await context.close();
   }
   await browser.close();

@@ -1,0 +1,1 @@
+- Changed: the pen card beside the report lists the six skills a photo cannot score and leads to the sensor pen sign-up. It no longer says "Pre-order", which was never offered, and the Pro step and print popup say 14 skills instead of 20, because six need the pen (vahini-web#504).

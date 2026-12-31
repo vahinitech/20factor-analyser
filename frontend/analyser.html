@@ -178,6 +178,10 @@
   .ns-cards p{ margin:0; font-size:13.5px; line-height:1.5; color:var(--v-text-2); }
   .ns-cards .ns-link{ margin-top:4px; }
   .ns-cards a{ color:var(--v-accent-text); font-weight:var(--v-weight-semibold); }
+  .ns-pen{ list-style:none; margin:6px 0 0; padding:0; font-size:13.5px; line-height:1.5; color:var(--v-text-2); }
+  .ns-pen li{ padding:3px 0; }
+  .ns-pen b{ color:var(--v-text); font-weight:var(--v-weight-semibold); }
+  .ns-cards a.ns-pen-go{ margin-top:6px; color:var(--v-on-accent); text-decoration:none; }
   @media print{ .next-steps{ display:none !important; } }
   /* about the check: what you get, steps, questions (under the tool) */
   /* upload page: upload beside the video, then what you get | steps | questions */
@@ -804,8 +808,17 @@
         <div class="ns-cards">
           <div class="ns-card"><h3 id="ns-practice-title">1. Practise one thing</h3><p id="ns-practice-text">Start with your first priority, a few minutes a day for a week.</p><p class="ns-link"><a id="ns-practice-link" href="/practice.html">Open the practice worksheets</a></p><p class="ns-link"><a id="ns-ruled-link" href="https://shop.vahinitech.com/products/ruled-practice-paper/" target="_blank" rel="noopener">Get free ruled paper in the shop</a></p></div>
           <div class="ns-card"><h3 id="ns-again-title">2. Check again in a week</h3><p>Same pen, same paper, the same kind of page. Then compare the two reports.</p><p class="ns-link"><a id="ns-calendar" href="#" download="handwriting-check-again.ics">Add a reminder to your calendar</a></p></div>
-          <div class="ns-card"><h3>3. What a photo cannot see</h3><p>A photo cannot establish stroke order, speed or pressure. The Vahini pen, in development, records how the page was written.</p><p class="ns-link"><a href="/product.html?from=free-check">What the pen adds</a> · <a href="/reach.html?from=free-check">Pre-order</a></p></div>
-          <div class="ns-card" id="ns-pro"><h3>4. See all 20 skills</h3><p>This free report shows five skills. Pro shows all 20, with a practice plan for each.</p><p class="ns-link"><a id="ns-pro-link" href="/reach.html?topic=pro&amp;from=report">Request Pro</a></p></div>
+          <div class="ns-card" id="ns-pen"><h3>3. Six skills a photo cannot see</h3><p>They happen while you write. The Vahini sensor pen, in development, records them on ordinary paper:</p>
+            <ul class="ns-pen">
+              <li><b>Stroke order</b>: which line you drew first</li>
+              <li><b>Line quality</b>: how smoothly the pen moved</li>
+              <li><b>Speed</b>: where you hurried or slowed down</li>
+              <li><b>Pressure</b>: how hard the tip pressed</li>
+              <li><b>Stroke continuity</b>: a lift, or dry ink</li>
+              <li><b>Pen lifts</b>: how often the pen left the paper</li>
+            </ul>
+            <p class="ns-link"><a class="btn btn-primary ns-pen-go" href="/product.html?from=free-check#waitlist">Tell me when the pen is ready</a></p><p class="ns-link"><a href="/product.html?from=free-check">What the pen adds</a></p></div>
+          <div class="ns-card" id="ns-pro"><h3>4. See 14 skills</h3><p>This free report shows five skills. Pro shows 14, with a practice plan for each.</p><p class="ns-link"><a id="ns-pro-link" href="/reach.html?topic=pro&amp;from=report">Request Pro</a></p></div>
         </div>
       </section>
       <div class="side-card side-progress" id="side-progress" hidden></div>
@@ -1051,7 +1064,7 @@
         </select>
       </div>
       <div class="fld">
-        <label for="vg-price">A report with all 20 skills and a practice plan for each: what would it be worth to you?</label>
+        <label for="vg-price">A report with 14 skills and a practice plan for each: what would it be worth to you?</label>
         <select id="vg-price"><option value="">Choose one…</option></select>
       </div>
       <div class="vgate__tips">

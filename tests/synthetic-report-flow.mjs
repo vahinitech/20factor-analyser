@@ -121,6 +121,19 @@ async function assertReport(state, tier) {
   const ruled = page.locator('#next-steps #ns-ruled-link');
   assert.equal(await ruled.isVisible(), true, 'Your next step offers the ruled paper');
   assert.deepEqual(await ruled.evaluate(a => [a.href, a.target, a.rel]), ['https://shop.vahinitech.com/products/ruled-practice-paper/', '_blank', 'noopener'], 'it opens the shop product in a new tab');
+  // The pen card names the six skills a photo cannot score and leads to the
+  // sign-up (owner, option B, 2026-12-31). It is beside the report, never in
+  // it or on paper, and it offers no order: the pen is still in development.
+  const pen = page.locator('#next-steps #ns-pen');
+  assert.equal(await pen.locator('.ns-pen li').count(), SENSOR_FACTORS.length, 'one line for each skill that needs the pen');
+  assert.equal(await pen.locator('a.ns-pen-go').getAttribute('href'), '/product.html?from=free-check#waitlist', 'the button opens the pen sign-up');
+  assert.match(await pen.innerText(), /in development/);
+  assert.doesNotMatch(await page.locator('#next-steps').innerText(), /pre-?order|all 20/i, 'no order and no 20-skill promise');
+  assert.equal(await page.locator('#ns-pro').isVisible(), tier !== 'pro', 'the Pro step shows on a free report only');
+  if (tier !== 'pro') assert.ok((await page.locator('#ns-pro').innerText()).includes(`Pro shows ${ALL_FACTORS.length - SENSOR_FACTORS.length},`), 'Pro promises only what a photo can score');
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await pen.isVisible(), false, 'the pen card is not printed');
+  await page.emulateMedia({ media: null });
   const facts = await page.evaluate(() => window.VAHINI_CHECK_FACTS);
   assert.deepEqual(facts.factors.map(f => f.n), tier === 'pro' ? ALL_FACTORS : FREE_FACTORS);
   for (const n of SENSOR_FACTORS) {
