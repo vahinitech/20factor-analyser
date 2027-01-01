@@ -408,6 +408,7 @@ function showSample(img, url){
 
 function handleSample(file){
   if (!file || serviceUp === false) return;
+  if (window.VahiniStart) VahiniStart.photoIn();   // a notice about the file has to be in sight
   window.VAHINI_SAMPLE_RUN = false;
   keepForSample(false);
   setDzStatus(''); clearDzNotice();

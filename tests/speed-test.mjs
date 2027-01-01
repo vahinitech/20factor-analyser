@@ -109,6 +109,14 @@ try {
     await context.close();
   }
 
+  {
+    const { context, page } = await openPage();
+    await page.setInputFiles('#file-input', { name: 'page.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a photo') });
+    await page.locator('#dz-notice:not([hidden])').waitFor({ timeout: 5000 });
+    assert.equal(await visible(page, '#dz-notice'), true, 'a file that cannot be opened says so');
+    await context.close();
+  }
+
   // Write neater: today's check without the options.
   const neat = await openPage();
   await neat.page.click('[data-choose="neat"]');

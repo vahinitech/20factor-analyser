@@ -64,7 +64,7 @@ async function openPage({ insights = true, art = ART, viewport = { width: 1280, 
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__vis });
   }, { insights, art, guide });
   await page.clock.install();
-  await page.goto(BASE + '/frontend/analyser.html', { waitUntil: 'load' });
+  await page.goto(BASE + '/frontend/analyser.html?options=all', { waitUntil: 'load' });
   return { context, page, errors };
 }
 // Runs a check to its report; the clock moves only as far as the check needs.
