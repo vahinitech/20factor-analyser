@@ -230,6 +230,17 @@ html:has(#go-process:not(:disabled)) { scroll-padding-bottom:calc(var(--run-bar-
 /* Only the look changes when it sticks, never its size, so nothing jumps
    when it reaches its place. */
 .cl-upload:has(#go-process:not(:disabled)) .run-bar.is-stuck { background:var(--v-surface); border-top-color:var(--v-border); box-shadow:0 -10px 24px color-mix(in srgb, var(--v-dark) 14%, transparent); }
+/* "Who is checking?" beside the finger that pressed Analyse. */
+.run-who { margin:0 0 10px; }
+.run-who-q { margin:0 0 8px; font-size:16px; font-weight:700; color:var(--v-text); }
+.run-who-opts { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.run-who-opts[hidden], .run-who-yes[hidden], .run-who .run-who-back[hidden], .run-who[hidden] { display:none; }
+.run-who button { min-height:46px; padding:8px 12px; border:1.5px solid var(--v-accent); border-radius:var(--v-radius-md); background:var(--v-surface); color:var(--v-accent-text); font:600 15px/1.25 var(--sans); cursor:pointer; }
+.run-who button:hover { background:var(--v-accent-soft); }
+.run-who button:focus-visible { outline:2px solid var(--v-accent); outline-offset:2px; }
+.run-who-yes { width:100%; }
+.run-who .run-who-back { display:block; min-height:44px; margin:2px auto -6px; border-color:transparent; background:none; text-decoration:underline; }
+.run-bar:has(.run-who:not([hidden])) .actions { display:none; }
 .run-bar .run-consent { margin:0 0 10px; }
 .run-bar .actions { margin-top:0 !important; }
 .run-bar-end { display:block; height:1px; }
