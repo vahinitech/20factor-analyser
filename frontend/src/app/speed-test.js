@@ -67,7 +67,7 @@ function countWords(text){
     else if (best[i + 1][j] >= best[i][j + 1]) i++;
     else j++;
   }
-  if (pairs.length < 3 || pairs.length < R * 0.5) return null;
+  if (pairs.length < 3 || pairs.length <= R * 0.5) return null;
   let count = 0, at = -1;
   pairs.forEach(([, j]) => { const gap = j - at - 1; count += 1 + (gap < 3 ? gap : 0); at = j; });
   // Words read after the last match: the end of the page, read less surely.
