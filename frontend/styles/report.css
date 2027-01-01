@@ -1259,6 +1259,23 @@ body.has-bar .page:first-of-type{ margin-top:74px; }
 /* The style's name in its own cursive face (frontend/styles/letter-style-fonts.css). */
 .free-report.compact-report .p2-cursive .p2-style-name{ font-size:13.5px; font-weight:400; color:var(--v-text); }
 /* When writing feels hard: a calm note before the closing line. */
+.free-report.compact-report .p2-ease{ margin:2px 0 8px; padding:7px 11px; border:1px solid var(--v-border); border-radius:10px; background:var(--v-accent-soft); color:var(--v-text); }
+.free-report.compact-report .p2-ease p{ margin:0; font:500 12px/1.4 var(--sans); }
+.free-report.compact-report .p2-ease .p2-ease-h b{ display:block; font:700 15px/1.3 var(--serif); }
+.free-report.compact-report .p2-ease ol{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; list-style:none; margin:5px 0; padding:0; }
+.free-report.compact-report .p2-ease li{ margin:0; font:500 12px/1.4 var(--sans); }
+.free-report.compact-report .p2-ease li b{ display:block; }
+.free-report.compact-report .p2-ease .p2-ease-hurt, .free-report.compact-report .p2-ease .p2-ease-more{ margin-top:3px; }
+.free-report.compact-report .p2-ease a{ color:var(--v-accent-text); font-weight:600; overflow-wrap:anywhere; }
+.free-report.compact-report .sn-ease{ margin:4px 0; font:600 12.5px/1.4 var(--sans); color:var(--v-text); }
+@media print{
+  .free-report.compact-report .p2-ease[data-trim="more"]{ margin:0 0 4px; padding:4px 10px; }
+  .free-report.compact-report .p2-ease[data-trim="more"] ol{ margin:0; }
+  .free-report.compact-report .p2-ease[data-trim="more"] p, .free-report.compact-report .p2-ease[data-trim="more"] .p2-ease-hurt{ margin:0; line-height:1.3; }
+  .p2-sub:has(+ .p2-ease[data-trim="more"]){ display:none; }
+  .p2-ease[data-trim] li span, .p2-ease[data-trim] .p2-ease-h, .free-report.compact-report .p2-ease[data-trim="more"] .p2-ease-more{ display:none; }
+}
+@media screen and (max-width:640px){ .free-report.compact-report .p2-ease ol{ grid-template-columns:1fr; gap:6px; } }
 .free-report.compact-report .p2-hard{ margin:4px 0 0; padding:6px 10px; border-radius:10px; background:var(--v-accent-soft); color:var(--v-text); }
 .free-report.compact-report .p2-hard p{ margin:0; font:500 11.5px/1.4 var(--sans); }
 .free-report.compact-report .p2-hard b{ font:700 13px/1.3 var(--serif); }
