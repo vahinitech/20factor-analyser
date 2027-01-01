@@ -17,8 +17,9 @@
    The test: the visitor starts the minute, so the speed is theirs and not
    something the photo shows. After the check, the words read from the page
    are lined up with the paragraph here in the browser; the student can
-   correct the count. The paragraph, the choice and the count are never
-   sent, saved or logged, and the request is the same as for any photo.
+   correct the count, and the report shows the confirmed number. The
+   paragraph, the choice and the count are never sent, saved or logged, and
+   the request is the same as for any photo.
    ========================================================================= */
 (function (global) {
 'use strict';
@@ -201,6 +202,8 @@ const FASTER = ['One sentence, three times.', 'Each time a little quicker, if it
 const HOLD = ['Hold the pencil gently.', 'Rest often. Stop if it hurts.'];
 function result(){
   const n = last.count, left = WORDS.length - n;
+  // The confirmed count, for step 3 of the report's ease box. It stays in the open page.
+  if (global.VahiniReport && global.VahiniReport.setSpeedTest) global.VahiniReport.setSpeedTest({ written: n, left });
   $('speed-written').textContent = String(n);
   $('speed-written-label').textContent = n === 1 ? 'word written' : 'words written';
   $('speed-left').textContent = String(left);
