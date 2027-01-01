@@ -1,0 +1,1 @@
+- Added: the free report can show how to hold a pencil with each hand and six hand exercises, with a caution to ask a teacher, a parent or a doctor first. The pictures come from the host page; without them the report is unchanged (#442).
