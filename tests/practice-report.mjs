@@ -96,10 +96,12 @@ const RENDER = `window.__render = (opts) => {
     hard: host.querySelector('.p2-hard') ? host.querySelector('.p2-hard').textContent : '',
     hardLink: host.querySelector('.p2-hard a') ? host.querySelector('.p2-hard a').getAttribute('href') : '',
     hardText: host.querySelector('.p2-hard a') ? host.querySelector('.p2-hard a').textContent : '',
-    hardBeforeClose: !!host.querySelector('.p2-hard + .p2-close'),
+    hardBeforeClose: !!host.querySelector('.p2-hard ~ .p2-close'),
     cursive: [...host.querySelectorAll('[data-cursive-sheets] a')].map(a => [a.getAttribute('href'), a.textContent]),
     cursiveText: host.querySelector('[data-cursive-sheets]') ? host.querySelector('[data-cursive-sheets]').textContent : '',
     cursiveBeforeHard: !!host.querySelector('[data-cursive-sheets] + .p2-hard'),
+    shop: [...host.querySelectorAll('.p2-hard + [data-shop-sheets] a')].map(a => a.getAttribute('href')),
+    shopText: host.querySelector('[data-shop-sheets]') ? host.querySelector('[data-shop-sheets]').textContent : '',
     art: [...host.querySelectorAll('img.rp-art')].map(i => i.getAttribute('src')),
     text: host.textContent,
   };
@@ -220,9 +222,9 @@ try {
   // in places, links the three free cursive sheets on their shop pages,
   // never the PDFs; a printed page or a page in another script gets none.
   const SHOP_CURSIVE = [
-    'https://shop.vahinitech.com/products/cursive-lesson-1-basic-strokes/',
-    'https://shop.vahinitech.com/products/cursive-handwriting-worksheets/',
-    'https://shop.vahinitech.com/products/cursive-connecting-letters-worksheets/',
+    'https://shop.vahinitech.com/products/cursive-lesson-1-basic-strokes/?from=report',
+    'https://shop.vahinitech.com/products/cursive-handwriting-worksheets/?from=report',
+    'https://shop.vahinitech.com/products/cursive-connecting-letters-worksheets/?from=report',
   ];
   for (const tier of ['free', 'pro']) {
     const joined = await page.evaluate(o => window.__render(o), { free: tier === 'free', style: 'cursive' });
@@ -243,6 +245,22 @@ try {
   const teluguJoined = await page.evaluate(() => window.__render({ style: 'cursive', text: 'అమ్మ ఆవు ఇల్లు ఈగ ఉడుత' }));
   add(!printedPage.cursive.length && !teluguJoined.cursive.length && !/joined writing/i.test(printedPage.text),
     'A printed page and a page in another script get no cursive sheets', { printed: printedPage.cursive, telugu: teluguJoined.cursive, sample: noStyle.cursive });
+  // Every other English page gets one line to the free practice sheets on
+  // the shop (owner, 2027-01-01), never beside the cursive box.
+  for (const tier of ['free', 'pro']) {
+    const plain = await page.evaluate(o => window.__render(o), { free: tier === 'free', style: 'print' });
+    add(JSON.stringify(plain.shop) === JSON.stringify(['https://shop.vahinitech.com/products/english-handwriting-worksheets/?from=report'])
+      && /^More free practice sheets: English handwriting practice sheets\. Download them from our shop: shop\.vahinitech\.com$/.test(plain.shopText.trim()),
+      tier + ': a printed page gets one line to the free sheets on the shop, after the "writing feels hard" note', plain.shopText);
+    await page.emulateMedia({ media: 'print' });
+    const tall = await page.evaluate(() => { const host = document.getElementById('report-host'); VahiniReport.fitPrintPages(host);
+      return [...host.querySelectorAll('.free-report')].map(p => Math.round(p.getBoundingClientRect().height)); });
+    await page.evaluate(() => VahiniReport.unfitPrintPages(document.getElementById('report-host')));
+    await page.emulateMedia({ media: 'screen' });
+    add(tall.length === 2 && tall.every(h => h <= 1120), tier + ': with the shop line the report still prints on two A4 pages', tall);
+  }
+  const joinedOnly = await page.evaluate(() => window.__render({ free: true, style: 'cursive' }));
+  add(!joinedOnly.shopText && !teluguJoined.shopText, 'No shop line beside the cursive box or on a page in another script');
   // The letter style picked on the check page (owner, 2026-11-04) leads
   // the box: its name in its own face, what the page looks like, and its
   // own sheets. A style with no sheets yet says so and points to our team,
