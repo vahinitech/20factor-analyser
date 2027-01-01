@@ -509,6 +509,18 @@
     <!-- The terms line and Analyse travel together: once a photo is in they
          stick to the bottom of the screen until they reach this place. -->
     <div class="run-bar" id="run-bar">
+    <!-- Analyse pressed with nobody chosen: the question comes to the button,
+         and the answer starts the check (src/report/report-share.js). -->
+    <div class="run-who" id="run-who" role="group" aria-labelledby="run-who-q" hidden>
+      <p class="run-who-q" id="run-who-q" aria-live="polite"></p>
+      <div class="run-who-opts">
+        <button type="button" data-who="parent">Parent or guardian</button>
+        <button type="button" data-who="student">Student</button>
+        <button type="button" data-who="teacher">Teacher</button>
+        <button type="button" data-who="self">Myself, 18 or over</button>
+      </div>
+      <button type="button" class="run-who-yes" data-who-yes hidden>Yes, a grown-up says yes</button>
+    </div>
     <p class="run-consent" id="run-consent">By running the check you agree to the <a href="/terms.html#analyser-terms">terms of the check</a>. If the writer is under 18, a parent, guardian or teacher says yes first. It describes the page and does not diagnose anything.</p>
     <div class="actions">
       <button class="btn btn-primary" id="go-process" disabled>Analyse my handwriting<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>

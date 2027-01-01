@@ -858,12 +858,12 @@ function sampleCounts(pyReport){
    the answer is missing, after showing the "Who is checking?" row with
    what to do. Every way into a check asks it first. force: the server
    refused the answer sent (422 who_required). */
-function whoAsked(force){
+function whoAsked(force, start){
   const W = window.VahiniWho;
   if (!W || (!force && W.forCheck())) return false;
   const up = $('#screen-upload');
   if (up && !up.classList.contains('on')) go('upload');
-  W.missing(force);
+  W.missing(force, start);
   return true;
 }
 
@@ -880,6 +880,7 @@ function startWaitNote(){
   note.textContent = WAIT_NOTE;
   waitTimer = setTimeout(()=>{ note.textContent = WAIT_LONGER; }, 20000);
 }
+function startCheck(){ if (!keepEmailMissing()) runPipeline(); }
 async function runPipeline(){
   window.VAHINI_CHECK_FACTS = null;   // facts belong to one report; a new run starts with none
   keepStatus('');
@@ -933,7 +934,7 @@ async function runPipeline(){
     // The sample page is not the sentence the visitor typed.
     pyReport = await VahiniOCR.serverPythonReport(blob, window.VAHINI_SAMPLE_RUN ? '' : (state.expected || ''));
   }
-  if (pyReport && pyReport.error_code === 'who_required'){ if (checkStep) checkStep = 'pressed'; whoAsked(true); return; }
+  if (pyReport && pyReport.error_code === 'who_required'){ if (checkStep) checkStep = 'pressed'; whoAsked(true, startCheck); return; }
   if (pyReport && pyReport.error_code === 'busy'){
     showReject({
       outcome: 'busy',
@@ -1659,7 +1660,7 @@ function init(){
   if (document.body.hasAttribute('data-case-studies')){ renderCaseStudies(); return; }
   setupUploadDrop(); setupKeepPages(); setupWriteLang(); setupPageOpts(); setupLetterStyle(); setupRunBar(); setupSkillTiles(); setupPassages(); setupLogo();
   // upload is step 1: straight to analysis
-  const goProcess = $('#go-process'); if(goProcess) goProcess.addEventListener('click', ()=>{ if (checkStep) checkStep = 'pressed'; if (whoAsked()) return; if (!keepEmailMissing()) runPipeline(); });
+  const goProcess = $('#go-process'); if(goProcess) goProcess.addEventListener('click', ()=>{ if (checkStep) checkStep = 'pressed'; if (whoAsked(false, startCheck)) return; startCheck(); });
   window.addEventListener('pagehide', reportLeft);
   // optional: capture live with the sensor pen instead
   const usePen = $('#use-pen'); if(usePen) usePen.addEventListener('click', e=>{ e.preventDefault(); if (serviceUp === false) return; if (whoAsked()) return; collectIntake(); startIMU(); });
