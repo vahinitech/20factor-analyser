@@ -93,14 +93,19 @@ const RENDER = `window.__render = (opts) => {
     others: [...host.querySelectorAll('.other-skills [data-factor]')].map(e => e.dataset.factor),
     proNote: host.querySelector('.pro-note') ? host.querySelector('.pro-note').textContent : '',
     closing: host.querySelector('.p2-close') ? host.querySelector('.p2-close').textContent : '',
-    hard: host.querySelector('.p2-hard') ? host.querySelector('.p2-hard').textContent : '',
-    hardLink: host.querySelector('.p2-hard a') ? host.querySelector('.p2-hard a').getAttribute('href') : '',
-    hardText: host.querySelector('.p2-hard a') ? host.querySelector('.p2-hard a').textContent : '',
-    hardBeforeClose: !!host.querySelector('.p2-hard ~ .p2-close'),
+    hard: host.querySelector('.p2-hard, .p2-ease') ? host.querySelector('.p2-hard, .p2-ease').textContent : '',
+    hardLink: host.querySelector('.p2-hard a, .p2-ease a') ? host.querySelector('.p2-hard a, .p2-ease a').getAttribute('href') : '',
+    hardText: host.querySelector('.p2-hard a, .p2-ease a') ? host.querySelector('.p2-hard a, .p2-ease a').textContent : '',
+    ease: host.querySelector('.p2-ease') ? host.querySelector('.p2-ease').textContent : '',
+    easeStep2: host.querySelector('.p2-ease li:nth-child(2)') ? host.querySelector('.p2-ease li:nth-child(2)').textContent : '',
+    easeFirst: !!host.querySelector('.p2-ease + .practice-wrap'),
+    easePointer: !!host.querySelector('.snapshot-page .sn-ease.screen-only'),
+    firstExercise: host.querySelector('.practice-row .pr-ex-title b') ? host.querySelector('.practice-row .pr-ex-title b').textContent : '',
+    hardBeforeClose: !!host.querySelector('.p2-hard ~ .p2-close, .p2-ease ~ .p2-close'),
     cursive: [...host.querySelectorAll('[data-cursive-sheets] a')].map(a => [a.getAttribute('href'), a.textContent]),
     cursiveText: host.querySelector('[data-cursive-sheets]') ? host.querySelector('[data-cursive-sheets]').textContent : '',
-    cursiveBeforeHard: !!host.querySelector('[data-cursive-sheets] + .p2-hard'),
-    shop: [...host.querySelectorAll('.p2-hard + [data-shop-sheets] a')].map(a => a.getAttribute('href')),
+    cursiveBeforeHard: !!host.querySelector('[data-cursive-sheets] + .p2-hard, .p2-ease ~ [data-cursive-sheets]'),
+    shop: [...host.querySelectorAll('.p2-hard + [data-shop-sheets] a, .p2-ease ~ [data-shop-sheets] a')].map(a => a.getAttribute('href')),
     shopText: host.querySelector('[data-shop-sheets]') ? host.querySelector('[data-shop-sheets]').textContent : '',
     art: [...host.querySelectorAll('img.rp-art')].map(i => i.getAttribute('src')),
     text: host.textContent,
@@ -176,6 +181,16 @@ try {
     && free.hardLink === 'https://vahinitech.com/signs-child-needs-handwriting-help.html' && free.hardText === 'vahinitech.com/signs-child-needs-handwriting-help' && free.hardBeforeClose
     && !/\b(cur(e|es|ed|ing)|overcom\w*|disorder\w*|diagnos\w*|dyslexi\w*|dysgraphi\w*)\b/i.test(free.text),
     'Page 2 has the "when writing feels hard" note with its link, before the closing line, and no diagnosis words', { hard: free.hard, link: free.hardLink });
+  // Ease and speed (owner, 2027-01-01, #443): Free only, above the rows,
+  // naming this page's first exercise. It says what a photo cannot show,
+  // gives a daily limit, and never ties pain to a waiting time.
+  add(free.easeFirst && free.easePointer && free.firstExercise && free.easeStep2.includes(`"${free.firstExercise}"`)
+    && /A photo cannot show your speed or a tired hand\./.test(free.ease) && /Stop after 15 minutes a day/.test(free.ease)
+    && /Does your hand hurt\? Stop and rest\. Tell a parent or teacher\./.test(free.ease) && !/painful/.test(free.text),
+    'Free page 2 opens with the ease and speed steps, the daily limit and what to do when a hand hurts', { ease: free.ease, first: free.firstExercise });
+  const proEase = await page.evaluate(() => window.__render({}));
+  add(!proEase.ease && !proEase.easePointer && /Every child learns/.test(proEase.hard), 'Pro keeps its page 2 without the ease steps', { ease: proEase.ease });
+  await page.evaluate(() => window.__render({ free: true }));
   add(catalogue.factors.every(f => typeof f.why === 'string' && (bundled.factors[String(f.n)] || {}).why === f.why && (bundled.factors[String(f.n)] || {}).page === f.page),
     'The bundle and the served catalogue carry each skill\'s why, win and page');
   add(/Your handwriting is nice to read\./.test(free.keep) && /Your words sit nicely on the line\./.test(free.master) && /You are getting better with every page!/.test(free.closing),
@@ -230,7 +245,7 @@ try {
     const joined = await page.evaluate(o => window.__render(o), { free: tier === 'free', style: 'cursive' });
     add(JSON.stringify(joined.cursive.map(l => l[0])) === JSON.stringify(SHOP_CURSIVE) && joined.cursiveBeforeHard
       && /Free sheets for joined writing:/.test(joined.cursiveText) && /shop\.vahinitech\.com$/.test(joined.cursiveText.trim()) && !/\.pdf/.test(joined.cursiveText),
-      tier + ': a joined page links the three cursive sheets on the shop, before the "writing feels hard" note', joined.cursive);
+      tier + ': a joined page links the three cursive sheets on the shop', joined.cursive);
     await page.emulateMedia({ media: 'print' });
     const heights = await page.evaluate(() => { const host = document.getElementById('report-host'); VahiniReport.fitPrintPages(host);
       return [...host.querySelectorAll('.free-report')].map(p => Math.round(p.getBoundingClientRect().height)); });
@@ -251,7 +266,7 @@ try {
     const plain = await page.evaluate(o => window.__render(o), { free: tier === 'free', style: 'print' });
     add(JSON.stringify(plain.shop) === JSON.stringify(['https://shop.vahinitech.com/products/english-handwriting-worksheets/?from=report'])
       && /^More free practice sheets: English handwriting practice sheets\. Download them from our shop: shop\.vahinitech\.com$/.test(plain.shopText.trim()),
-      tier + ': a printed page gets one line to the free sheets on the shop, after the "writing feels hard" note', plain.shopText);
+      tier + ': a printed page gets one line to the free sheets on the shop', plain.shopText);
     await page.emulateMedia({ media: 'print' });
     const tall = await page.evaluate(() => { const host = document.getElementById('report-host'); VahiniReport.fitPrintPages(host);
       return [...host.querySelectorAll('.free-report')].map(p => Math.round(p.getBoundingClientRect().height)); });

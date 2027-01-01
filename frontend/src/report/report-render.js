@@ -761,7 +761,7 @@ function render(host, data){
   const page1Note=[t('sn.note'),rec.printed_lines>0?t.n('note.printed',rec.printed_lines):''].filter(Boolean).join(' ');
   const page1=`<section class="page free-report compact-report snapshot-page snapshot-${tier}" data-screen-label="Your review">
       <div class="sn-top">${brand}<div class="sn-right"><span class="sn-eyebrow">${esc(t('sn.eyebrow'))}</span>${writer?`<span class="sn-writer">${esc(writer)}</span>`:''}</div></div>
-      ${teacherNote}${sinceLine}
+      ${teacherNote}${free&&firstEx?`<p class="sn-ease screen-only" data-html2canvas-ignore="true">${esc(t('ease.page1'))}</p>`:''}${sinceLine}
       ${measured.length?`
       <div class="sn-mid${det?'':' no-photo'}">${zoom()}${startCard}</div>
       ${measuredHTML}
@@ -875,6 +875,13 @@ function render(host, data){
   // When writing feels hard: encouragement and where to read more, never a
   // diagnosis or a promise (owner, 2026-10-11).
   const hardURL=`${sheetBase()}/signs-child-needs-handwriting-help.html`;
+  // Ease and speed: the Free report's answer to a tired hand and running out
+  // of time. It measures nothing and says so; step 2 names this page's first
+  // exercise.
+  const easeNote=free&&firstEx?`<div class="p2-ease"><p class="p2-ease-h"><b>${esc(t('ease.title'))}</b> ${esc(t('ease.intro'))}</p>
+      <ol>${[1,2,3].map(k=>`<li><b>${k}. ${esc(t(`ease.${k}.h`))}</b> <span>${esc(t(`ease.${k}`,{exercise:firstEx.title}))}</span></li>`).join('')}</ol>
+      <p>${esc(t('ease.rest'))}</p><p class="p2-ease-hurt"><b>${esc(t('ease.hurt'))}</b> ${esc(t('ease.hurt.text'))}</p>
+      <p class="p2-ease-more"><b>${esc(t('hard.title'))}</b> ${esc(t('hard.text.free'))} ${esc(t('hard.more'))} <a href="${esc(hardURL)}" target="_blank" rel="noopener">${SITE}/signs-child-needs-handwriting-help</a></p></div>`:'';
   const hardNote=`<div class="p2-hard"><p><b>${esc(t('hard.title'))}</b> ${esc(t('hard.text'))} ${esc(t('hard.more'))} <a href="${esc(hardURL)}" target="_blank" rel="noopener">${SITE}/signs-child-needs-handwriting-help</a></p></div>`;
   // Cursive sheets (owner, 2026-11-03, 2026-11-04): the letter style the
   // family picked on the check page leads; on Not sure, a page written
@@ -915,8 +922,8 @@ function render(host, data){
     ?`<div class="p2-cursive" data-shop-sheets><p><b>${esc(t('sheets.more'))}</b> ${shopLink('english-handwriting-worksheets')}. ${esc(t('cursive.where'))} ${SHOP}</p></div>`:'';
   const closing=`<div class="p2-close">${artImg('encourage','rp-art-encourage')}<p><b>${esc(t('close.cheer'))}</b> ${esc(t('close.next'))}</p></div>`;
   const page2=`<section class="page free-report compact-report practice-page practice-${tier}" data-screen-label="Practise and improve">${head(t('head.page2'))}
-      <h2>${esc(t('p2.title'))}</h2><p class="p2-sub">${esc(t('p2.sub'))}</p>
-      ${rows?`<div class="practice-wrap"><div class="pr-cols" aria-hidden="true"><span>${esc(t('p2.cols.skill'))}</span><span>${esc(t('p2.cols.how'))}</span></div><div class="practice-table">${rows}</div></div>${otherBox}${cursiveNote}${hardNote}${sheetsLine}${closing}`:empty}
+      <h2>${esc(t('p2.title'))}</h2><p class="p2-sub">${esc(t('p2.sub'))}</p>${rows?easeNote:''}
+      ${rows?`<div class="practice-wrap"><div class="pr-cols" aria-hidden="true"><span>${esc(t('p2.cols.skill'))}</span><span>${esc(t('p2.cols.how'))}</span></div><div class="practice-table">${rows}</div></div>${otherBox}${cursiveNote}${easeNote?'':hardNote}${sheetsLine}${closing}`:empty}
       ${foot(2)}</section>`;
   /* ---- the student view (owner, 2026-10-23, option A) ------------------
      One screen above the two pages, for a student reading alone: one
@@ -1126,6 +1133,12 @@ function fitPrintPages(host){
        (width compensation) often saves the lines it needs. A report printed
        in Telugu, and Pro's practice page with the host's fonts, came out at
        0.72 to 0.76 by the first measure and fit at the floor (2026-10-11). */
+    /* The longest free page (three skills, spelling and grammar) has no room
+       for the whole ease block: it then prints the step names only, then
+       without the "few weeks" line, before a page may spill. The rest and
+       "does your hand hurt" lines always print. */
+    const ease = pageEl.querySelector('.p2-ease');
+    if (ease) delete ease.dataset.trim;
     let z = 1;
     for (let i=0; i<6; i++){
       const minH = pageEl.style.minHeight;
@@ -1135,6 +1148,10 @@ function fitPrintPages(host){
       if (h <= sheetH + 1) break;
       if (z <= floor + 0.001){            /* too tall even at the floor */
         pageEl.style.zoom=''; pageEl.style.width=''; pageEl.style.minHeight='';
+        if (ease && ease.dataset.trim !== 'more'){
+          ease.dataset.trim = ease.dataset.trim ? 'more' : 'steps';
+          z = 1; i = -1; continue;
+        }
         break;
       }
       const next = Math.max(floor, z * sheetH / h);

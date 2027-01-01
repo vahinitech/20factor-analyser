@@ -128,6 +128,15 @@ export async function checkPracticePrint(browser, baseUrl){
       add(art?shape.art==='encourage,teacher,tip'&&shape.alt:shape.art==='',label+': pictures come only from the host map',JSON.stringify(shape));
       await page.emulateMedia({media:'print'});
       add(await pdfPages(page)===2,label+': prints on exactly two A4 pages');
+      // The longest free page shortens the ease steps rather than spill, and
+      // always keeps the rest and "does your hand hurt" lines (#443).
+      const ease=await page.evaluate(()=>{
+        VahiniReport.fitPrintPages(document.getElementById('report-host'));
+        const box=document.querySelector('.p2-ease');
+        const seen=e=>e.getClientRects().length>0;
+        return box&&{trim:box.dataset.trim||'',rest:[...box.querySelectorAll(':scope > p:not([class])')].filter(seen).length,hurt:seen(box.querySelector('.p2-ease-hurt')),steps:[...box.querySelectorAll('li b')].every(seen)};
+      });
+      add(pro?ease===null:!!ease&&ease.rest===1&&ease.hurt&&ease.steps,label+': the ease steps keep the rest and sore-hand lines in print',JSON.stringify(ease));
       // Page 2's left column (why, win, More) never makes a row taller than
       // its practice: printed, every row's skill side fits beside it.
       const cols=await page.evaluate(()=>{

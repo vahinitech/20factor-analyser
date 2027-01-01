@@ -44,7 +44,7 @@ const snapshot = () => {
     return { tag: e.tagName.toLowerCase(), cls, size: cs.fontSize, weight: cs.fontWeight, line: cs.lineHeight, family: cs.fontFamily, style: cs.fontStyle };
   });
   const zoomOf = e => Number(e.closest('.page').style.zoom || 1);
-  const BLOCKS = '.page > *, .sn-mid > *, .sn-m, .sn-m > *, .sn-m-group, .sn-prac, .sn-cta, .practice-row, .practice-row > *, .other-skills, .p2-hard, .p2-close, .sn-note-table, .sn-note-table th, .sn-note-table td';
+  const BLOCKS = '.page > *, .sn-mid > *, .sn-m, .sn-m > *, .sn-m-group, .sn-prac, .sn-cta, .practice-row, .practice-row > *, .other-skills, .p2-hard, .p2-ease, .p2-ease li, .p2-close, .sn-note-table, .sn-note-table th, .sn-note-table td';
   const blocks = [...host.querySelectorAll(BLOCKS)].map(e => {
     const r = e.getBoundingClientRect(), p = e.closest('.page').getBoundingClientRect();
     // Measured in the page's own pixels: print may zoom a page to fit A4.
