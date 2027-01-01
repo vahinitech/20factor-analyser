@@ -1,0 +1,1 @@
+- Added: the student view says to rest your hand after every few rows, and to stop and tell a grown-up if it hurts (vahini-web#618).
