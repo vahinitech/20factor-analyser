@@ -16,7 +16,8 @@
 //   the first screen;
 // - after "Analyse", the photo's own lines are swept one at a time, with
 //   "Reading line n of N" and one bar a line, going round again until the
-//   answer; no moving sweep for people who turn off motion; it stops when
+//   answer, then as "Going over line n of N again"; the top of the screen
+//   says how long it takes, and after 20 seconds that it takes longer; no moving sweep for people who turn off motion; it stops when
 //   the screen changes.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -206,8 +207,13 @@ try {
     await page.waitForFunction((n) => /^Reading line 2 of /.test(document.querySelector('.scan-cap').textContent), n, { timeout: 4000 });
     assert.equal(await page.locator('.scan-line.done').count(), 1, 'the first line is done');
     assert.equal(await page.locator('.scan-bars span.done').count(), 1);
-    // Round again until the answer comes.
-    await page.waitForFunction(() => /^Reading line 1 of /.test(document.querySelector('.scan-cap').textContent), null, { timeout: 1600 * (n + 1) });
+    const note = page.locator('#wait-note');
+    assert.equal(await note.innerText(), 'Your report usually takes 5 to 20 seconds. Please keep this page open.');
+    const at = await note.boundingBox();
+    assert.ok(at.y >= 0 && at.y + at.height <= page.viewportSize().height, 'how long it takes is on the first screen');
+    // Round again until the answer comes, and it says so.
+    await page.waitForFunction((n) => document.querySelector('.scan-cap').textContent === `Going over line 1 of ${n} again`, n, { timeout: 1600 * (n + 1) });
+    await page.waitForFunction(() => /^This page is taking a little longer\. /.test(document.querySelector('#wait-note').textContent), null, { timeout: 21000 });
     // The photo stays the size of the frame; the marks stay on it.
     const photo = await page.locator('.scan-sweep img.proc-preview').boundingBox();
     const stage = await page.locator('#proc-stage').boundingBox();

@@ -57,7 +57,7 @@
     const input=form.querySelector('input'),status=form.querySelector('[role="status"]');
     form.addEventListener('submit',async event=>{
       event.preventDefault();const secret=input.value;input.value='';status.textContent='Checking access…';
-      try{const access=await connect(secret);status.textContent=access.tier==='pro'?'Pro connected. Your next scan includes all 20 factors and detailed feedback.':'Free account connected. Your next scan includes five factors.';}
+      try{const access=await connect(secret);status.textContent=access.tier==='pro'?'Pro connected. Your next scan includes 14 skills and detailed feedback. The other six need the pen.':'Free account connected. Your next scan includes five factors.';}
       catch(error){status.textContent=error.message;}
     });
     form.querySelector('[data-disconnect]').addEventListener('click',()=>{disconnect();input.value='';status.textContent='Disconnected. New scans use your server session or Free access.';});

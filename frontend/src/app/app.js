@@ -867,6 +867,19 @@ function whoAsked(force){
   return true;
 }
 
+/* How long it takes, at the top of the waiting screen: on a phone the step
+   list is below the first screen, and people left before the answer
+   (vahini-web#521; owner, 2027-01-01). After 20 seconds it says so. */
+const WAIT_NOTE = 'Your report usually takes 5 to 20 seconds. Please keep this page open.';
+const WAIT_LONGER = 'This page is taking a little longer. We are still checking it, so please keep this page open.';
+let waitTimer = 0;
+function startWaitNote(){
+  const note = $('#wait-note');
+  clearTimeout(waitTimer);
+  if (!note) return;
+  note.textContent = WAIT_NOTE;
+  waitTimer = setTimeout(()=>{ note.textContent = WAIT_LONGER; }, 20000);
+}
 async function runPipeline(){
   window.VAHINI_CHECK_FACTS = null;   // facts belong to one report; a new run starts with none
   keepStatus('');
@@ -875,6 +888,7 @@ async function runPipeline(){
   if (processPanelHTML !== null){ const pp=$('#screen-process .panel'); if(pp) pp.innerHTML = processPanelHTML; }
   const ph=$('#screen-process .screen-head'); if(ph) ph.style.display='';
   renderLog();
+  startWaitNote();
   let img = state.imageEl;
   if (!window.VAHINI_SAMPLE_RUN) checkStep = 'waiting';
   collectIntake();
