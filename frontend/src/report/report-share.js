@@ -310,12 +310,55 @@ function whoForCheck(){
   if (!who || (who === 'student' && !adultSaysYes())) return null;
   return who;
 }
+/* The question above the Analyse button. A grown-up's answer starts the
+   check; a student's first asks for the adult's yes, as the tick does. */
+let askStep = null;
+function askAtButton(who, start){
+  const box = doc.getElementById('run-who');
+  if (!box) return false;
+  const q = doc.getElementById('run-who-q'), opts = box.querySelector('.run-who-opts'), yes = box.querySelector('[data-who-yes]'), back = box.querySelector('[data-who-back]');
+  // The photo can be taken away while the question is open.
+  const hasPhoto = ()=>{ const go = doc.getElementById('go-process'); return !(go && go.disabled); };
+  const done = ()=>{ box.hidden = true; whoError(''); if (hasPhoto()) start(); };
+  const step = askStep = (child, quiet)=>{
+    opts.hidden = child; yes.hidden = back.hidden = !child;
+    q.textContent = child ? 'Is a parent, guardian or teacher with you, and do they say yes?' : 'One question first: who is checking?';
+    if (!quiet) (child ? yes : opts.querySelector('button')).focus({ preventScroll: true });
+  };
+  box.hidden = false;
+  opts.querySelectorAll('button').forEach(b=>{ b.onclick = ()=>{
+    const r = doc.querySelector(`input[name="check-who"][value="${b.dataset.who}"]`);
+    if (!r) return;
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+    if (b.dataset.who === 'student') step(true); else done();
+  }; });
+  yes.onclick = ()=>{ const t = doc.getElementById('who-adult'); if (t) t.checked = true; done(); };
+  back.onclick = ()=>{
+    doc.querySelectorAll('input[name="check-who"]').forEach(r=>{ r.checked = false; });
+    showAdultTick(null);
+    step(false);
+  };
+  step(who === 'student');
+  return true;
+}
+/* Answered at the top of the page instead: Analyse comes back, or Student
+   asks for the adult's yes in both places. gone: the photo was taken away. */
+function closeAsk(gone){
+  const box = doc.getElementById('run-who');
+  if (!box || box.hidden) return;
+  if (gone || whoForCheck()) box.hidden = true;
+  else if (askStep) askStep(chosenWho() === 'student', true);
+}
 /* Before a check: true when the answer is missing, after saying what to do.
    force: the server refused the answer sent (422 who_required), so ask
-   again whatever the page holds. */
-function whoMissing(force){
+   again whatever the page holds. start: runs the check; with it the
+   question is asked above Analyse, where the finger is, and the answer
+   starts the check (vahini-web#521). */
+function whoMissing(force, start){
   if (!force && whoForCheck()) { whoError(''); return false; }
   const who = chosenWho();
+  if (start && askAtButton(who === 'student' ? who : null, start)) return true;
   whoError(who === 'student'
     ? 'Ask a parent, guardian or teacher to say yes, then tick the box.'
     : 'Choose who is checking this page first.');
@@ -354,13 +397,14 @@ function wireWho(){
       }catch(_e){ /* this visit only */ }
       showAdultTick(r.value);
       whoError('');
+      closeAsk();
       R.setAudience(viewFor(r.value));
       switchLabel();
     });
   });
   showAdultTick(who);
   const tick = doc.getElementById('who-adult');
-  if (tick) tick.addEventListener('change', ()=>{ if (tick.checked) whoError(''); });
+  if (tick) tick.addEventListener('change', ()=>{ if (tick.checked) { whoError(''); closeAsk(); } });
   if (radios.length) R.setAudience(viewFor(who || 'parent'));
   const btn = doc.getElementById('view-switch');
   if (btn) btn.addEventListener('click', ()=>{
@@ -392,6 +436,6 @@ function init(){
 if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
 else init();
 
-global.VahiniWho = { forCheck: whoForCheck, missing: whoMissing };
+global.VahiniWho = { forCheck: whoForCheck, missing: whoMissing, close: ()=>closeAsk(true) };
 global.VahiniReportShare = { applyLanguage, sharePDF, makePDF, loadLibs, waLink, fileName, setCheck, PDF_META, SUBJECT, EMBED, invalidate: ()=>{ ready = null; } };
 })(window);
