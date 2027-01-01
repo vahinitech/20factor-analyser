@@ -5,7 +5,9 @@
    While the server checks the photo, the page sweeps it line by line
    (owner, 2026-10-25): finished lines turn green, the current line gets a
    box on each group of letters as the sweep passes, and under the photo
-   "Reading line 3 of 4" with one bar a line.
+   "Reading line 3 of 4" with one bar a line. From the second time round it
+   says "Going over line 3 of 4 again", so it does not look as if the check
+   had started over (vahini-web#521; owner, 2027-01-01).
 
    The lines are the photo's own: rows with enough dark pixels on a 400 px
    copy, found here in the browser. The timing is the page's, not the
@@ -128,14 +130,14 @@ function start(host, img){
     layer.appendChild(el);
     return el;
   });
-  let now = -1, marks = [], sweep = null, started = 0;
+  let round = 0, now = -1, marks = [], sweep = null, started = 0;
   function enter(i){
     now = i; started = Date.now();
     marks.forEach((m) => m.remove()); marks = [];
     if (sweep) { sweep.remove(); sweep = null; }
     bands.forEach((el, j) => { el.classList.toggle('done', j < i); el.classList.toggle('now', j === i); });
     [...bars.children].forEach((el, j) => { el.className = j < i ? 'done' : j === i ? 'now' : ''; });
-    cap.textContent = `Reading line ${i + 1} of ${lines.length}`;
+    cap.textContent = round ? `Going over line ${i + 1} of ${lines.length} again` : `Reading line ${i + 1} of ${lines.length}`;
     if (!still){ sweep = box('scan-beam', 0, lines[i].top - 0.01, 0, lines[i].bottom - lines[i].top + 0.02); layer.appendChild(sweep); }
   }
   function tick(){
@@ -151,7 +153,10 @@ function start(host, img){
         layer.appendChild(m); marks.push(m);
       }
     }
-    if (done >= 1) enter((now + 1) % lines.length);
+    if (done >= 1){
+      if (now + 1 === lines.length) round++;
+      enter((now + 1) % lines.length);
+    }
   }
   enter(0);
   const timer = global.setInterval(tick, TICK_MS);
