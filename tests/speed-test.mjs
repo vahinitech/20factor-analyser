@@ -161,6 +161,9 @@ try {
   await page.click('#speed-more'); await page.click('#speed-more'); await page.click('#speed-less');
   assert.equal(await page.locator('#speed-count').innerText(), '15', 'the student can correct it');
   await page.click('#speed-less');
+  const everything = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href, document.cookie]));
+  const unanswered = await everything(), requests = [];
+  page.on('request', (q) => requests.push(q.url()));
   // Two questions nobody has to answer: nothing chosen first, a second tap takes an answer back.
   const pressed = () => page.locator('#speed-ask [aria-pressed="true"]').count();
   assert.equal(await pressed(), 0, 'no answer is chosen for the student');
@@ -169,6 +172,7 @@ try {
   await page.click('[data-ask="press"][data-say="no"]'); await page.click('[data-ask="press"][data-say="yes"]');
   await page.click('[data-ask="time"][data-say="yes"]');
   assert.equal(await pressed(), 2, 'one answer each');
+  assert.ok(await everything() === unanswered && !requests.length, 'an answer is not kept, sent or put in the address');
   await page.evaluate(() => scrollTo(0, 0));
   if (SHOT) await page.screenshot({ path: `${SHOT}/ask-390.png`, fullPage: true });
   await page.click('#speed-yes');

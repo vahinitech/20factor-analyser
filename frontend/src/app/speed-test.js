@@ -18,8 +18,8 @@
    something the photo shows. After the check, the words read from the page
    are lined up with the paragraph here in the browser; the student can
    correct the count, and the report shows the confirmed number. The
-   paragraph, the choice, the count and the two answers are never sent, saved or logged, and
-   the request is the same as for any photo.
+   paragraph, the choice, the count and the two answers are never sent,
+   saved or logged, and the request is the same as for any photo.
    ========================================================================= */
 (function (global) {
 'use strict';
