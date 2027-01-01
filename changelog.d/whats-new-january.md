@@ -1,0 +1,1 @@
+- The "What's new" line on the check page lists the changes since October, newest first, in place of a list that stopped on 24 October.
