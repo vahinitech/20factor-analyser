@@ -1164,7 +1164,7 @@ body.has-bar .page:first-of-type{ margin-top:74px; }
 .side-card[hidden]{ display:none; }
 .side-card h2{ font:600 18px/1.25 var(--serif); margin:0 0 10px; color:var(--v-text); }
 .report-side .report-lang{ display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--v-text-2); margin-bottom:10px; }
-.report-side .report-lang select{ font:inherit; font-size:15px; font-family:"Noto Sans Telugu", "Hanken Grotesk", sans-serif; padding:8px 10px; border-radius:10px; border:1.5px solid var(--v-border-strong); background:var(--v-surface); color:var(--v-text); }
+.report-side .report-lang select{ font:inherit; font-size:15px; font-family:"Noto Sans Telugu", "Hanken Grotesk", sans-serif; padding:8px 10px; border-radius:10px; border:1.5px solid var(--v-border-strong); background:var(--card); color:var(--v-text); }
 .report-side .btn{ width:100%; justify-content:center; margin:0 0 8px; padding:11px 14px; }
 .report-side .btn-share{ background:var(--v-success); color:var(--v-on-accent); }
 .report-side .btn-dark{ background:var(--v-dark); color:var(--v-on-dark); }
@@ -1276,6 +1276,39 @@ body.has-bar .page:first-of-type{ margin-top:74px; }
   .p2-ease[data-trim] li span, .p2-ease[data-trim] .p2-ease-h, .free-report.compact-report .p2-ease[data-trim="more"] .p2-ease-more{ display:none; }
 }
 @media screen and (max-width:640px){ .free-report.compact-report .p2-ease ol{ grid-template-columns:1fr; gap:6px; } }
+/* The hand pictures under the ease box: hidden until the host's map has
+   filled every one, so a report without the drawings keeps its layout. */
+.p2-hands:has([data-art-slot]){ display:none; }
+.free-report.compact-report .p2-hands{ margin:0 0 10px; padding:9px 11px; border:1px solid var(--v-border); border-radius:10px; background:var(--card); color:var(--v-text); }
+.free-report.compact-report .p2-hands h3{ margin:0; font:700 15px/1.3 var(--serif); }
+.free-report.compact-report .p2-hands .ph-note + h3{ margin-top:12px; }
+.free-report.compact-report .p2-hands p{ margin:0; font:500 12px/1.4 var(--sans); }
+.p2-hands .ph-hold, .p2-hands .ph-ex{ display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin:6px 0; }
+.p2-hands .ph-ex{ grid-template-columns:repeat(3,1fr); }
+.p2-hands .ph-hold .ph-art{ display:grid; grid-template-columns:1.25fr 1fr; gap:8px; align-items:end; }
+.free-report.compact-report .p2-hands .ph-img{ display:block; width:min(100%,160px); height:auto; aspect-ratio:4/3; margin:0 auto; }
+.p2-hands .ph-card b{ display:block; }
+.p2-hands .ph-print{ display:none; }
+.p2-hands .ph-care{ margin:6px 0 10px; padding:8px 11px; border:1.5px solid var(--gold); border-left-width:6px; border-radius:8px; background:var(--gold-soft); }
+.free-report.compact-report .p2-hands .ph-care p{ font-size:13px; }
+@media screen and (max-width:640px){ .p2-hands .ph-hold{ grid-template-columns:1fr; } .p2-hands .ph-ex{ grid-template-columns:1fr 1fr; } }
+/* On paper, and in the shared PDF, one row of small pictures with the caution
+   line: the full block would shrink every other word on the sheet.
+   fitPrintPages() sets data-trim: "tight" makes the pictures a little smaller
+   and drops page 2's subtitle, "all" leaves the row out. */
+:is(.stu-printing, .pdf-capture) .free-report.compact-report .p2-hands:not(:has([data-art-slot])){ display:grid; grid-template-columns:2fr 6fr; gap:6px; margin:0 0 5px; padding:4px 8px; }
+.stu-printing .free-report.compact-report .p2-hands[data-trim="all"]{ display:none !important; }
+:is(.stu-printing, .pdf-capture) .p2-hands :is(h3, .ph-note, .ph-care, .ph-card span, .ph-hold .ph-img:last-child){ display:none !important; }
+:is(.stu-printing, .pdf-capture) .p2-hands .ph-hold .ph-art{ display:block; }
+:is(.stu-printing, .pdf-capture) .p2-hands :is(.ph-hold, .ph-ex){ gap:6px; margin:0; }
+:is(.stu-printing, .pdf-capture) .p2-hands .ph-hold{ grid-template-columns:1fr 1fr; }
+:is(.stu-printing, .pdf-capture) .p2-hands .ph-ex{ grid-template-columns:repeat(6,1fr); }
+:is(.stu-printing, .pdf-capture) .free-report.compact-report .p2-hands .ph-img{ width:min(100%,77px); }
+.stu-printing .p2-sub:has(~ .p2-hands[data-trim="tight"]){ display:none; }
+.stu-printing .free-report.compact-report .p2-hands[data-trim="tight"]{ margin-bottom:3px; padding:2px 8px; row-gap:3px; }
+.stu-printing .free-report.compact-report .p2-hands[data-trim="tight"] .ph-img{ width:min(100%,68px); }
+:is(.stu-printing, .pdf-capture) .free-report.compact-report .p2-hands .ph-card p{ font-size:10.5px; line-height:1.2; text-align:center; }
+:is(.stu-printing, .pdf-capture) .free-report.compact-report .p2-hands .ph-print{ display:block; grid-column:1/-1; font-size:11px; line-height:1.25; text-align:center; }
 .free-report.compact-report .p2-hard{ margin:4px 0 0; padding:6px 10px; border-radius:10px; background:var(--v-accent-soft); color:var(--v-text); }
 .free-report.compact-report .p2-hard p{ margin:0; font:500 11.5px/1.4 var(--sans); }
 .free-report.compact-report .p2-hard b{ font:700 13px/1.3 var(--serif); }

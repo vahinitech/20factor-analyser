@@ -258,7 +258,8 @@ function rotate(list, lastIds, count){
   return Array.from({ length: Math.min(count, list.length) }, (_, k)=>list[(start + k) % list.length]);
 }
 /* Pictures of Vahini and friends come only from the host page, as
-   same-site paths in window.VAHINI_REPORT_ART ({teacher, tip, encourage}),
+   same-site paths in window.VAHINI_REPORT_ART ({teacher, tip, encourage} and
+   the hand pictures of HAND_HOLDS and HAND_EXERCISES),
    validated like VAHINI_NOTICE_ART. The drawings are not part of this
    repository; without the map the report has no pictures. */
 function reportArt(key){
@@ -273,6 +274,11 @@ function artImg(key, cls){
   return url ? `<img class="rp-art ${cls}" src="${esc(url)}" alt="" data-art="${key}">`
     : `<span class="rp-art-slot" data-art-slot="${key}" data-art-cls="${esc(cls)}" hidden></span>`;
 }
+/* Free page 2's hand pictures: map keys to draw and the string id of the
+   words under each. They prepare the hand and belong to no skill, so they are
+   not practice catalogue exercises and no score picks them. */
+const HAND_HOLDS = [['holdRight','pageRight','right'],['holdLeft','pageLeft','left']];
+const HAND_EXERCISES = [['fingersUp','up'],['fingersDown','down'],['thumbAcross','thumb'],['fingerLifts','lifts'],['softBall','ball'],['shakeLoose','shake']];
 function fillReportArt(root){
   (root || document).querySelectorAll('[data-art-slot]').forEach(slot=>{
     const key = slot.getAttribute('data-art-slot'), url = reportArt(key);
@@ -882,6 +888,19 @@ function render(host, data){
       <ol>${[1,2,3].map(k=>`<li><b>${k}. ${esc(t(`ease.${k}.h`))}</b> <span>${esc(t(`ease.${k}`,{exercise:firstEx.title}))}</span></li>`).join('')}</ol>
       <p>${esc(t('ease.rest'))}</p><p class="p2-ease-hurt"><b>${esc(t('ease.hurt'))}</b> ${esc(t('ease.hurt.text'))}</p>
       <p class="p2-ease-more"><b>${esc(t('hard.title'))}</b> ${esc(t('hard.text.free'))} ${esc(t('hard.more'))} <a href="${esc(hardURL)}" target="_blank" rel="noopener">${SITE}/signs-child-needs-handwriting-help</a></p></div>`:'';
+  /* How to hold the pencil and the hand exercises (owner approval 2027-01-01,
+     from before and after pictures). report.css hides the block until the
+     host's map has filled every picture. In print and the shared PDF it is
+     one row of pictures with a caution line, and fitPrintPages() leaves it out when page 2 is full. */
+  const handCard=(keys,id)=>`<div class="ph-card"><div class="ph-art">${keys.map(k=>artImg(k,'ph-img')).join('')}</div><p><b>${esc(t(`hands.${id}.h`))}</b> <span>${esc(t(`hands.${id}`))}</span></p></div>`;
+  const handsNote=easeNote?`<div class="p2-hands"><h3>${esc(t('hands.hold'))}</h3>
+      <div class="ph-hold">${HAND_HOLDS.map(([hold,sheet,id])=>handCard([hold,sheet],id)).join('')}</div>
+      <p class="ph-note">${esc(t('hands.own'))}</p>
+      <h3>${esc(t('hands.title'))}</h3>
+      <div class="ph-care"><p><b>${esc(t('hands.care'))}</b> ${esc(t('hands.care.ask'))}</p><p>${esc(t('hands.care.more'))}</p></div>
+      <div class="ph-ex">${HAND_EXERCISES.map(([key,id])=>handCard([key],id)).join('')}</div>
+      <p class="ph-note">${esc(t('hands.aim'))}</p>
+      <p class="ph-print"><b>${esc(t('hands.care'))}</b> ${esc(t('hands.care.print'))}</p></div>`:'';
   const hardNote=`<div class="p2-hard"><p><b>${esc(t('hard.title'))}</b> ${esc(t('hard.text'))} ${esc(t('hard.more'))} <a href="${esc(hardURL)}" target="_blank" rel="noopener">${SITE}/signs-child-needs-handwriting-help</a></p></div>`;
   // Cursive sheets (owner, 2026-11-03, 2026-11-04): the letter style the
   // family picked on the check page leads; on Not sure, a page written
@@ -922,7 +941,7 @@ function render(host, data){
     ?`<div class="p2-cursive" data-shop-sheets><p><b>${esc(t('sheets.more'))}</b> ${shopLink('english-handwriting-worksheets')}. ${esc(t('cursive.where'))} ${SHOP}</p></div>`:'';
   const closing=`<div class="p2-close">${artImg('encourage','rp-art-encourage')}<p><b>${esc(t('close.cheer'))}</b> ${esc(t('close.next'))}</p></div>`;
   const page2=`<section class="page free-report compact-report practice-page practice-${tier}" data-screen-label="Practise and improve">${head(t('head.page2'))}
-      <h2>${esc(t('p2.title'))}</h2><p class="p2-sub">${esc(t('p2.sub'))}</p>${rows?easeNote:''}
+      <h2>${esc(t('p2.title'))}</h2><p class="p2-sub">${esc(t('p2.sub'))}</p>${rows?easeNote+handsNote:''}
       ${rows?`<div class="practice-wrap"><div class="pr-cols" aria-hidden="true"><span>${esc(t('p2.cols.skill'))}</span><span>${esc(t('p2.cols.how'))}</span></div><div class="practice-table">${rows}</div></div>${otherBox}${cursiveNote}${easeNote?'':hardNote}${sheetsLine}${closing}`:empty}
       ${foot(2)}</section>`;
   /* ---- the student view (owner, 2026-10-23, option A) ------------------
@@ -1139,6 +1158,9 @@ function fitPrintPages(host){
        "does your hand hurt" lines always print. */
     const ease = pageEl.querySelector('.p2-ease');
     if (ease) delete ease.dataset.trim;
+    let hands = pageEl.querySelector('.p2-hands');   /* the hand pictures: smaller, then left out */
+    if (hands) delete hands.dataset.trim;
+    if (hands && hands.querySelector('[data-art-slot]')) hands = null;   /* hidden: no pictures */
     let z = 1;
     for (let i=0; i<6; i++){
       const minH = pageEl.style.minHeight;
@@ -1148,6 +1170,7 @@ function fitPrintPages(host){
       if (h <= sheetH + 1) break;
       if (z <= floor + 0.001){            /* too tall even at the floor */
         pageEl.style.zoom=''; pageEl.style.width=''; pageEl.style.minHeight='';
+        if (hands && hands.dataset.trim !== 'all'){ hands.dataset.trim = hands.dataset.trim ? 'all' : 'tight'; z = 1; i = -1; continue; }
         if (ease && ease.dataset.trim !== 'more'){
           ease.dataset.trim = ease.dataset.trim ? 'more' : 'steps';
           z = 1; i = -1; continue;

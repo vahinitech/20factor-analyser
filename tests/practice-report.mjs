@@ -98,7 +98,8 @@ const RENDER = `window.__render = (opts) => {
     hardText: host.querySelector('.p2-hard a, .p2-ease a') ? host.querySelector('.p2-hard a, .p2-ease a').textContent : '',
     ease: host.querySelector('.p2-ease') ? host.querySelector('.p2-ease').textContent : '',
     easeStep2: host.querySelector('.p2-ease li:nth-child(2)') ? host.querySelector('.p2-ease li:nth-child(2)').textContent : '',
-    easeFirst: !!host.querySelector('.p2-ease + .practice-wrap'),
+    easeFirst: !!host.querySelector('.p2-ease + .p2-hands + .practice-wrap'),
+    hands: !!host.querySelector('.p2-hands'),
     easePointer: !!host.querySelector('.snapshot-page .sn-ease.screen-only'),
     firstExercise: host.querySelector('.practice-row .pr-ex-title b') ? host.querySelector('.practice-row .pr-ex-title b').textContent : '',
     hardBeforeClose: !!host.querySelector('.p2-hard ~ .p2-close, .p2-ease ~ .p2-close'),
@@ -189,7 +190,7 @@ try {
     && /Does your hand hurt\? Stop and rest\. Tell a parent or teacher\./.test(free.ease) && !/painful/.test(free.text),
     'Free page 2 opens with the ease and speed steps, the daily limit and what to do when a hand hurts', { ease: free.ease, first: free.firstExercise });
   const proEase = await page.evaluate(() => window.__render({}));
-  add(!proEase.ease && !proEase.easePointer && /Every child learns/.test(proEase.hard), 'Pro keeps its page 2 without the ease steps', { ease: proEase.ease });
+  add(!proEase.hands && !proEase.ease && !proEase.easePointer && /Every child learns/.test(proEase.hard), 'Pro keeps its page 2 without the ease steps', { ease: proEase.ease });
   await page.evaluate(() => window.__render({ free: true }));
   add(catalogue.factors.every(f => typeof f.why === 'string' && (bundled.factors[String(f.n)] || {}).why === f.why && (bundled.factors[String(f.n)] || {}).page === f.page),
     'The bundle and the served catalogue carry each skill\'s why, win and page');
@@ -397,6 +398,27 @@ try {
   });
   add(late.before === 0 && late.slots > 0 && late.after.includes('teacher') && late.after.includes('encourage') && !late.after.includes('buddy'),
     'A picture map set after the report fills the empty slots, same-site only', late);
+
+  // The hand pictures (owner, 2027-01-01): only when the host gives every one,
+  // always with the caution, and never a promise of speed.
+  const hands = await page.evaluate(() => {
+    const keys = ['holdRight', 'pageRight', 'holdLeft', 'pageLeft', 'fingersUp', 'fingersDown', 'thumbAcross', 'fingerLifts', 'softBall', 'shakeLoose'];
+    const full = Object.fromEntries(keys.map(k => [k, '/frontend/assets/vahini-logo.png']));
+    const show = map => {
+      window.VAHINI_REPORT_ART = map;
+      window.__render({ free: true });
+      const box = document.querySelector('.p2-hands');
+      return { seen: box.getClientRects().length > 0, text: box.textContent, art: [...box.querySelectorAll('img')].map(i => i.dataset.art), care: !!box.querySelector('.ph-care') && box.querySelector('.ph-care').getClientRects().length > 0, cards: box.querySelectorAll('.ph-card').length };
+    };
+    const { shakeLoose, ...partial } = full;
+    const out = { keys, none: show({}), partial: show(partial), full: show(full) };
+    delete window.VAHINI_REPORT_ART;
+    return out;
+  });
+  add(!hands.none.seen && !hands.partial.seen && hands.full.seen && hands.full.cards === 8 && JSON.stringify(hands.full.art) === JSON.stringify(hands.keys),
+    'The hand pictures show only when the host gives all ten', hands);
+  add(hands.full.care && /Before you start, ask your handwriting teacher, a parent or a doctor\./.test(hands.full.text) && /stop if anything hurts/.test(hands.full.text)
+    && /Exercises alone do not make you faster\./.test(hands.full.text), 'The hand exercises carry the caution and promise no speed', hands.full.text);
 
   // Words for children: nothing rendered uses an avoided word.
   const avoid = /\b(weak|poor|bad|wrong|problem|inadequate|fail|lowest|mistake)/i;
