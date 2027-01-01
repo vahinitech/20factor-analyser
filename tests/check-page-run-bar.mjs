@@ -5,7 +5,6 @@
 //   390x844 phone: the terms line and the button stick to the bottom of the
 //   screen until they reach their place, and then stop sticking;
 // - before a photo they do not stick (the button is disabled);
-// - the site's Feedback button is lifted above the stuck bar;
 // - letter style and the copied sentence fold into one "Optional" row;
 // - each skill row has its tile, the tile never makes a row taller, the
 //   rows play one at a time, and with reduced motion none plays.
@@ -26,8 +25,6 @@ try {
     await page.route('**/health', (r) => r.fulfill({ json: { ok: true } }));
     await page.route('**/api/v2/me', (r) => r.fulfill({ json: { access: { tier: 'free' } } }));
     await page.goto(URL, { waitUntil: 'networkidle' });
-    // The site's Feedback button, as vahinitech.com's site.js adds it.
-    await page.evaluate(() => { const b = document.createElement('button'); b.className = 'vfb-launch'; b.textContent = 'Feedback'; b.style.cssText = 'position:fixed;right:12px;bottom:12px;height:40px'; document.body.append(b); });
     return page;
   };
   const inView = (page, sel) => page.locator(sel).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
@@ -46,17 +43,10 @@ try {
     await addPhoto(page);
     assert.equal(await inView(page, '#go-process'), true, `${w}: Analyse is on screen once a photo is in`);
     assert.equal(await inView(page, '#run-consent'), true, `${w}: and so are the terms beside it`);
-    const stuck = await page.locator('#run-bar').evaluate((e) => e.classList.contains('is-stuck'));
-    if (stuck) {
-      const bar = await page.locator('#run-bar').boundingBox();
-      const fb = await page.locator('.vfb-launch').boundingBox();
-      assert.ok(fb.y + fb.height <= bar.y + 1, `${w}: Feedback sits above the stuck bar (${fb.y + fb.height} vs ${bar.y})`);
-    }
     await page.locator('#run-bar-end').scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollBy(0, 200));
     await page.waitForTimeout(200);
     assert.equal(await page.locator('#run-bar').evaluate((e) => e.classList.contains('is-stuck')), false, `${w}: in its place it stops sticking`);
-    assert.equal(await page.locator('.vfb-launch').evaluate((e) => getComputedStyle(e).bottom), '12px', `${w}: and Feedback goes back down`);
 
     // Five tiles, none making its row taller or wider.
     const rows = await page.locator('#benefit-list > li').evaluateAll((lis) => lis.map((li) => {
@@ -80,7 +70,7 @@ try {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     // A first visit: vahinitech.com's cookie card sits in the bottom corner
     // (site.js sets body.cc-open and --cc-h). The stuck bar rides above it,
-    // so Analyse is never under the card, and Feedback goes above both.
+    // so Analyse is never under the card.
     const page = await open(viewport);
     const w = viewport.width;
     await page.evaluate(() => {
@@ -93,9 +83,6 @@ try {
     const card = await page.locator('.cc').boundingBox();
     const go = await page.locator('#go-process').boundingBox();
     assert.ok(go.y + go.height <= card.y + 1 && go.y >= 0, `${w}: Analyse sits above the cookie card (${go.y + go.height} vs ${card.y})`);
-    const fb = await page.locator('.vfb-launch').boundingBox();
-    const bar = await page.locator('#run-bar').boundingBox();
-    assert.ok(fb.y + fb.height <= bar.y + 1, `${w}: Feedback sits above the bar and the card`);
     // Tab through the form: no focused field hides under the bar.
     await page.evaluate(() => window.scrollTo(0, 0));
     for (let i = 0; i < 40; i++) {
@@ -139,7 +126,7 @@ try {
     assert.equal(await page.locator('#po-style').innerText(), 'French cursive');
     await ctx.close();
   }
-  console.log('check-page-run-bar: Analyse on screen with a photo at 1440 and 390, the bar sticks only then, Feedback lifted; above the cookie card; Tab never lands under the bar; Optional row folds the picker (Change/Done); five tiles, one at a time, none with reduced motion');
+  console.log('check-page-run-bar: Analyse on screen with a photo at 1440 and 390, the bar sticks only then; above the cookie card; Tab never lands under the bar; Optional row folds the picker (Change/Done); five tiles, one at a time, none with reduced motion');
 } finally {
   if (browser) await browser.close();
   server.kill();

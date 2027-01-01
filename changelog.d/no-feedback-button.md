@@ -1,0 +1,1 @@
+- The check page no longer mentions the Feedback button, which vahinitech.com has removed. When the server is busy or a photo cannot be read, "ask our team" links to the contact page.
