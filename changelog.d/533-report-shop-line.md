@@ -1,0 +1,1 @@
+- Added: page 2 of the report has one line to the free English practice sheets on the shop, when it has no joined-writing box. Shop links in the report now carry `from=report`, so visits from it can be counted (vahini-web#533).

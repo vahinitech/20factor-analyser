@@ -325,6 +325,8 @@ S.en = {
   'cursive.letters': 'letters a to z and A to Z',
   'cursive.joins': 'joining letters a to z',
   'cursive.where': 'Download them from our shop:',
+  'sheets.more': 'More free practice sheets:',
+  'sheets.english': 'English handwriting practice sheets',
   'cursive.school': 'Your school\'s style:',
   'cursive.page.cursive': 'This page is written joined.',
   'cursive.page.print': 'This page is written in print.',

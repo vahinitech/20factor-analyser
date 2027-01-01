@@ -318,6 +318,8 @@ S.te = {
   'cursive.letters': 'అక్షరాలు a నుండి z, A నుండి Z',
   'cursive.joins': 'కలిపి రాసే అక్షరాలు a నుండి z',
   'cursive.where': 'మా షాప్ నుండి డౌన్‌లోడ్ చేసుకోండి:',
+  'sheets.more': 'మరిన్ని ఉచిత సాధన పత్రాలు:',
+  'sheets.english': 'ఇంగ్లీష్ చేతిరాత సాధన పత్రాలు',
   'cursive.school': 'మీ పాఠశాల నేర్పే శైలి:',
   'cursive.page.cursive': 'ఈ పేజీ కలిపి రాసి ఉంది.',
   'cursive.page.print': 'ఈ పేజీ విడి అక్షరాలతో రాసి ఉంది.',

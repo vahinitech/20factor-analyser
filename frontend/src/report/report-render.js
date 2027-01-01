@@ -894,9 +894,9 @@ function render(host, data){
   const lsCursive=ls&&ls.style!=='print';
   const showStyle=latin&&lsCursive&&(picked||joinedPage);
   const SHOP='shop.vahinitech.com';
-  const SHEET_KEYS={'cursive-lesson-1-basic-strokes':'cursive.lesson1','cursive-handwriting-worksheets':'cursive.letters','cursive-connecting-letters-worksheets':'cursive.joins'};
+  const SHEET_KEYS={'cursive-lesson-1-basic-strokes':'cursive.lesson1','cursive-handwriting-worksheets':'cursive.letters','cursive-connecting-letters-worksheets':'cursive.joins','english-handwriting-worksheets':'sheets.english'};
   const sheetName=slug=>SHEET_KEYS[slug]?t(SHEET_KEYS[slug]):slug.replace(/-/g,' ');
-  const shopLink=slug=>`<a href="${esc(`https://${SHOP}/products/${slug}/`)}" target="_blank" rel="noopener">${esc(sheetName(slug))}</a>`;
+  const shopLink=slug=>`<a href="${esc(`https://${SHOP}/products/${slug}/?from=report`)}" target="_blank" rel="noopener">${esc(sheetName(slug))}</a>`;
   const styleName=l=>`<span class="p2-style-name"${l.font?` style="font-family:'${esc(l.font)}',cursive"`:''}>${esc(l.name||l.style)}</span>`;
   let cursiveNote='';
   if(showStyle){
@@ -909,10 +909,14 @@ function render(host, data){
       :`${esc(t('cursive.making'))} ${esc(t('cursive.ask'))} <a href="${esc(sheetBase()+'/reach.html?topic=handwriting')}" target="_blank" rel="noopener">${SITE}/reach</a>`;
     cursiveNote=`<div class="p2-cursive" data-cursive-sheets data-letter-style="${esc(ls.style)}">${ls.legacy?'':`<p>${lead}</p>`}<p>${body}</p></div>`;
   }
+  // Every other English page gets one line to the free practice sheets on the
+  // shop (owner, 2027-01-01, vahini-web#533); never beside the cursive box.
+  const sheetsLine=latin&&!cursiveNote
+    ?`<div class="p2-cursive" data-shop-sheets><p><b>${esc(t('sheets.more'))}</b> ${shopLink('english-handwriting-worksheets')}. ${esc(t('cursive.where'))} ${SHOP}</p></div>`:'';
   const closing=`<div class="p2-close">${artImg('encourage','rp-art-encourage')}<p><b>${esc(t('close.cheer'))}</b> ${esc(t('close.next'))}</p></div>`;
   const page2=`<section class="page free-report compact-report practice-page practice-${tier}" data-screen-label="Practise and improve">${head(t('head.page2'))}
       <h2>${esc(t('p2.title'))}</h2><p class="p2-sub">${esc(t('p2.sub'))}</p>
-      ${rows?`<div class="practice-wrap"><div class="pr-cols" aria-hidden="true"><span>${esc(t('p2.cols.skill'))}</span><span>${esc(t('p2.cols.how'))}</span></div><div class="practice-table">${rows}</div></div>${otherBox}${cursiveNote}${hardNote}${closing}`:empty}
+      ${rows?`<div class="practice-wrap"><div class="pr-cols" aria-hidden="true"><span>${esc(t('p2.cols.skill'))}</span><span>${esc(t('p2.cols.how'))}</span></div><div class="practice-table">${rows}</div></div>${otherBox}${cursiveNote}${hardNote}${sheetsLine}${closing}`:empty}
       ${foot(2)}</section>`;
   /* ---- the student view (owner, 2026-10-23, option A) ------------------
      One screen above the two pages, for a student reading alone: one
