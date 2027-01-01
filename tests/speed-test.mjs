@@ -171,6 +171,7 @@ try {
   if (SHOT) await page.screenshot({ path: `${SHOT}/result-390.png`, fullPage: true });
   await page.click('#speed-full');
   assert.equal(await page.locator('#screen-report.on').count(), 1, 'on to the full report');
+  assert.match(await page.locator('.p2-proof-time').innerText(), /14 words in your one-minute test/, 'the report shows the confirmed count');
 
   // The same request for both buttons, and nothing of the test in it or kept.
   assert.equal(fast.sent.length, 1);

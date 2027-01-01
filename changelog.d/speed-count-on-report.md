@@ -1,0 +1,1 @@
+- Changed: after the one-minute writing test, the free report's "Then a little faster" step shows the number of words the student confirmed. It stays in the open page and is not sent or saved.
