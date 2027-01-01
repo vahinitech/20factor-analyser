@@ -26,7 +26,7 @@ try {
     return r.fulfill({ status: 429, json: { detail: { error_code: 'daily_limit', limit: 3 } } });
   });
   const open = async () => {
-    await page.goto(`http://127.0.0.1:${PORT}/frontend/analyser.html`, { waitUntil: 'networkidle' });
+    await page.goto(`http://127.0.0.1:${PORT}/frontend/analyser.html?options=all`, { waitUntil: 'networkidle' });
     await page.evaluate(() => { window.outcomes = []; window.VahiniInsights = { check: (...args) => window.outcomes.push(args) }; });
   };
   const shown = () => page.waitForFunction(() => getComputedStyle(document.querySelector('#dz-preview')).display === 'block', null, { timeout: 60000 });

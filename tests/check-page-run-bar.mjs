@@ -13,7 +13,7 @@ import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const server = spawn('./node_modules/.bin/http-server', ['.', '-p', '4236', '-c-1', '--silent']);
-const URL = 'http://127.0.0.1:4236/frontend/analyser.html';
+const URL = 'http://127.0.0.1:4236/frontend/analyser.html?options=all'; // every option in sight ("More options")
 let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch('http://127.0.0.1:4236/')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
@@ -121,7 +121,7 @@ try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     await page.route('**/health', (r) => r.fulfill({ json: { ok: true } }));
-    await page.goto(`${URL}?style=french`, { waitUntil: 'networkidle' });
+    await page.goto(`${URL}&style=french`, { waitUntil: 'networkidle' });
     assert.equal(await page.locator('#page-opts').evaluate((d) => d.open), true, '?style= opens the Optional row');
     assert.equal(await page.locator('#po-style').innerText(), 'French cursive');
     await ctx.close();

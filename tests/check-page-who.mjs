@@ -25,7 +25,7 @@ import fs from 'node:fs';
 import { chromium } from 'playwright';
 
 const server = spawn('./node_modules/.bin/http-server', ['.', '-p', '4219', '-c-1', '--silent']);
-const URL = 'http://127.0.0.1:4219/frontend/analyser.html';
+const URL = 'http://127.0.0.1:4219/frontend/analyser.html?options=all'; // every option in sight ("More options")
 let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch('http://127.0.0.1:4219/')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
@@ -87,7 +87,7 @@ try {
   }
 
   {
-    const { page, ctx } = await open({ width: 1280, height: 900 }, { query: '?for=student' });
+    const { page, ctx } = await open({ width: 1280, height: 900 }, { query: '&for=student' });
     assert.equal(await who(page), 'student', '?for=student starts on Student');
     assert.equal(await view(page), 'student');
     assert.equal(await page.locator('#who-adult').isChecked(), false, '?for=student: the adult tick still to do');

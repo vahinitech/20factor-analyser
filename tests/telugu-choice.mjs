@@ -31,7 +31,7 @@ try {
     langs.push(m ? m[1] : null);
     r.fulfill({ json: { schema_version: '2.1', format: 'compact', catalog_version: version, ok: false, error: { code: 'handwriting_not_read' } } });
   });
-  await page.goto('http://127.0.0.1:4193/frontend/analyser.html', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:4193/frontend/analyser.html?options=all', { waitUntil: 'networkidle' });
 
   assert.equal(await page.locator('input[name="write-lang"][value="en"]').isChecked(), true, 'English to start with');
   assert.equal(await page.locator('#write-lang-note').isVisible(), false, 'no note for English');
@@ -52,7 +52,7 @@ try {
   const panel = await page.locator('#screen-process .panel').innerText();
   assert.match(panel, /Write four lines in English/);
 
-  await page.goto('http://127.0.0.1:4193/frontend/analyser.html', { waitUntil: 'networkidle' });
+  await page.goto('http://127.0.0.1:4193/frontend/analyser.html?options=all', { waitUntil: 'networkidle' });
   await page.locator('#write-lang label', { hasText: 'Telugu' }).click();
   await page.click('#try-sample');
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#dz-preview')).display === 'block');

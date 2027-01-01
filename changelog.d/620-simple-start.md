@@ -1,0 +1,2 @@
+- Changed: the check page opens on two buttons, "Write faster" and "Write neater". Every other option waits under "More options" (vahini-web#620).
+- Added: "Write faster" is a one-minute writing test: copy a paragraph, add a photo, and see the words written, the words left and what to practise. Scores do not change, and nothing of the test is sent or saved (vahini-web#621).

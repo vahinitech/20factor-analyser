@@ -50,7 +50,7 @@ try {
     await page.check('input[name="check-who"][value="parent"]'); await page.click('#go-process');
     await page.waitForSelector('text=We could not read the writing on this page', { timeout: 20000 });
   };
-  const open = async (query = '') => page.goto(`http://127.0.0.1:4194/frontend/analyser.html${query}`, { waitUntil: 'networkidle' });
+  const open = async (query = '?options=all') => page.goto(`http://127.0.0.1:4194/frontend/analyser.html${query}`, { waitUntil: 'networkidle' });
 
   await open();
   assert.equal(await page.locator('input[name="letter-style"][value="unsure"]').isChecked(), true, 'Not sure to start with');

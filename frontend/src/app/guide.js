@@ -269,6 +269,9 @@ function init(){
   // site's cursive links) came to pick one: the tour would scroll them away. It waits for
   // their next visit, and "Show me around" still starts it.
   if (global.location.hash === '#letter-style' || new URLSearchParams(global.location.search).get('check') === 'cursive') return;
+  // The two buttons need no tour; it starts by itself only on the page with
+  // every option ("More options").
+  if (!visible('#who-bar')) return;
   whenFree('check', 'screen-upload', 900);
 }
 if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
