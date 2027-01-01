@@ -1,0 +1,1 @@
+- The Free report's "Write with ease, then a little faster" box now shows its evidence: the marked strip from the writer's own page, the words written in their one-minute test (or lines to write them on), and the study behind writing practice.

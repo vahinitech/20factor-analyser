@@ -189,6 +189,33 @@ try {
     && /A photo cannot show your speed or a tired hand\./.test(free.ease) && /Stop after 15 minutes a day/.test(free.ease)
     && /Does your hand hurt\? Stop and rest\. Tell a parent or teacher\./.test(free.ease) && !/painful/.test(free.text),
     'Free page 2 opens with the ease and speed steps, the daily limit and what to do when a hand hurts', { ease: free.ease, first: free.firstExercise });
+  // Proof in the box: the strip of the skill its exercise practises, or
+  // none; the one-minute count once the check page gives it.
+  const proof = await page.evaluate(() => {
+    const d = window.VAHINI_SAMPLE_REPORT, host = document.getElementById('report-host'), out = {};
+    const draw = (low, more) => {
+      const results = d.analysis.results.filter(f => [1, 5, 7, 8, 18].includes(f.n)).map(f => ({ ...f, score: f.n === low ? 4 : 7.5 }));
+      return VahiniReport.render(host, { analysis: { ...d.analysis, results, access: { tier: 'free' } }, intake: {}, recognizedText: 'I like to read', crops: d.factor_regions || {}, detURL: d.photo, measurements: d.measurements, history: null, ...more });
+    };
+    const box = () => { const p = host.querySelector('.p2-proof-page'); return p ? { text: p.textContent, same: [...host.querySelectorAll('.sn-m')].filter(m => m.querySelector('.sn-m-strip').innerHTML === p.querySelector('.sn-m-strip').innerHTML).map(m => m.dataset.measure).join() } : null; };
+    for (const n of [1, 5, 7, 8]) { draw(n); out[n] = box(); }
+    draw(8, { detURL: '' }); out.noPhoto = box();
+    const saved = draw(8), time = () => host.querySelector('.p2-proof-time').textContent;
+    out.before = time(); out.fills = host.querySelectorAll('.p2-fill').length;
+    out.bad = [{ written: 0, left: 5 }, { written: '<b>', left: 1 }, null, { written: 4.5, left: 1 }].map(v => VahiniReport.setSpeedTest(v));
+    out.still = time() === out.before;
+    out.set = VahiniReport.setSpeedTest({ written: 14, left: 36 }); out.after = time();
+    out.again = VahiniReport.rerender(); out.kept = time() === out.after;
+    out.saved = JSON.stringify([saved, out.again]); draw(8); out.next = time() === out.before;
+    return out;
+  });
+  add(proof[8]?.same === 'gaps' && proof[7]?.same === 'slope' && proof[5]?.same === 'size' && proof[1]?.same === 'read' && /^From your page: /.test(proof[8].text),
+    'ease step 2 shows the marked strip of the skill its exercise practises', proof);
+  add(proof.noPhoto === null, 'no strip on the page, no proof claimed', proof.noPhoto);
+  add(/Time yourself\./.test(proof.before) && proof.fills === 2 && proof.bad.every(x => x === false) && proof.still, 'without a one-minute count, lines to write it on; a wrong value changes nothing', proof);
+  add(proof.set === true && /^14 words in your one-minute test\.36 words of the paragraph left\./.test(proof.after.trim()) && proof.kept, 'the confirmed one-minute count shows, and stays when the report is drawn again', proof.after);
+  add(!/speed|written/.test(proof.saved) && proof.next, 'the count is not in what the history saves, and the next check starts without it', proof.saved);
+  add(/Programmes without handwriting practice did not help \(Hoy and others, 2011\)/.test(free.ease), 'the ease box names the study behind writing practice', free.ease);
   const proEase = await page.evaluate(() => window.__render({}));
   add(!proEase.hands && !proEase.ease && !proEase.easePointer && /Every child learns/.test(proEase.hard), 'Pro keeps its page 2 without the ease steps', { ease: proEase.ease });
   await page.evaluate(() => window.__render({ free: true }));
