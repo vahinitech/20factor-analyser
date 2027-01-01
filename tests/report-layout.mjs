@@ -79,6 +79,8 @@ export async function checkReportLayout(page){
    and all four pictures), with and without the host's picture map, and
    when the sheets run as long as a real photo makes them. */
 export const REPORT_ART = { teacher:'/frontend/assets/vahini-logo.png', tip:'/frontend/assets/vahini-logo.png', encourage:'/frontend/assets/vahini-logo.png' };
+/* Every hand picture of Free page 2 as well (owner, 2027-01-01). */
+export const HAND_ART = Object.fromEntries(['holdRight','pageRight','holdLeft','pageLeft','fingersUp','fingersDown','thumbAcross','fingerLifts','softBall','shakeLoose'].map(k=>[k,'/frontend/assets/vahini-logo.png']));
 export async function renderLongest(page, pro){
   await page.evaluate(pro=>{
     const d=window.VAHINI_SAMPLE_REPORT;
@@ -110,7 +112,7 @@ export async function checkPracticePrint(browser, baseUrl){
       const label=`${pro?'Pro':'Free'}, pictures ${art?'on':'off'}`;
       const page=await browser.newPage({viewport:{width:1200,height:1000}});
       await useDesign(page);
-      if(art)await page.addInitScript(a=>{window.VAHINI_REPORT_ART=a;},REPORT_ART);
+      if(art)await page.addInitScript(a=>{window.VAHINI_REPORT_ART=a;},{...REPORT_ART,...HAND_ART});
       await page.goto(baseUrl+'/frontend/sample-report.html'+(pro?'':'?example=free'),{waitUntil:'load'});
       await page.waitForSelector('#report-host .practice-page');
       await renderLongest(page,pro);
@@ -119,7 +121,7 @@ export async function checkPracticePrint(browser, baseUrl){
         spelling:!!document.querySelector('.practice-row.spelling-row'),
         grammar:document.querySelectorAll('.spelling-row.with-grammar .pr-gr-one').length,
         others:!!document.querySelector('.other-skills'),
-        art:[...new Set([...document.querySelectorAll('#report-host img.rp-art')].map(i=>i.dataset.art))].sort().join(','),
+        art:[...new Set([...document.querySelectorAll('#report-host img.rp-art:not(.ph-img)')].map(i=>i.dataset.art))].sort().join(','),
         alt:[...document.querySelectorAll('#report-host img.rp-art')].every(i=>i.getAttribute('alt')===''),
         maxEx:Math.max(...[...document.querySelectorAll('.practice-row')].map(r=>r.querySelectorAll('[data-exercise]').length)),
         maxTips:Math.max(...[...document.querySelectorAll('.practice-row')].map(r=>r.querySelectorAll('.pr-tip').length)),
@@ -128,6 +130,15 @@ export async function checkPracticePrint(browser, baseUrl){
       add(art?shape.art==='encourage,teacher,tip'&&shape.alt:shape.art==='',label+': pictures come only from the host map',JSON.stringify(shape));
       await page.emulateMedia({media:'print'});
       add(await pdfPages(page)===2,label+': prints on exactly two A4 pages');
+      // The longest free page shortens the ease steps rather than spill, and
+      // always keeps the rest and "does your hand hurt" lines (#443).
+      const ease=await page.evaluate(()=>{
+        VahiniReport.fitPrintPages(document.getElementById('report-host'));
+        const box=document.querySelector('.p2-ease');
+        const seen=e=>e.getClientRects().length>0;
+        return box&&{trim:box.dataset.trim||'',rest:[...box.querySelectorAll(':scope > p:not([class])')].filter(seen).length,hurt:seen(box.querySelector('.p2-ease-hurt')),steps:[...box.querySelectorAll('li b')].every(seen)};
+      });
+      add(pro?ease===null:!!ease&&ease.rest===1&&ease.hurt&&ease.steps,label+': the ease steps keep the rest and sore-hand lines in print',JSON.stringify(ease));
       // Page 2's left column (why, win, More) never makes a row taller than
       // its practice: printed, every row's skill side fits beside it.
       const cols=await page.evaluate(()=>{
@@ -164,6 +175,30 @@ export async function checkPracticePrint(browser, baseUrl){
       add(await pdfPages(page)===2,label+': stretched sheets still print on two pages',JSON.stringify(natural));
       await page.close();
     }
+  }
+  // An ordinary free page prints the hand pictures as one row with the
+  // caution; the longest page above leaves them out rather than spill.
+  {
+    const page=await browser.newPage({viewport:{width:1200,height:1000}});
+    await useDesign(page);
+    await page.addInitScript(a=>{window.VAHINI_REPORT_ART=a;},{...REPORT_ART,...HAND_ART});
+    await page.goto(baseUrl+'/frontend/sample-report.html?example=free',{waitUntil:'load'});
+    await page.waitForSelector('#report-host .practice-page');
+    await page.evaluate(()=>document.fonts.ready);
+    await page.emulateMedia({media:'print'});
+    const strip=()=>page.evaluate(()=>{
+      VahiniReport.fitPrintPages(document.getElementById('report-host'));
+      const seen=e=>!!e&&e.getClientRects().length>0, box=document.querySelector('.p2-hands');
+      const tops=[...box.querySelectorAll('.ph-ex .ph-img')].map(i=>Math.round(i.getBoundingClientRect().top));
+      return {box:seen(box),caution:seen(box.querySelector('.ph-print')),steps:[...box.querySelectorAll('.ph-card span, .ph-care')].some(seen),pictures:[...box.querySelectorAll('.ph-img')].filter(seen).length,rows:new Set(tops).size,trim:document.querySelector('.p2-ease').dataset.trim||''};
+    });
+    const normal=await strip();
+    add(normal.box&&normal.caution&&!normal.steps&&normal.pictures===8&&normal.rows===1&&!normal.trim,'Free: the hand pictures print as one row with the caution',JSON.stringify(normal));
+    add(await pdfPages(page)===2,'Free: with the hand pictures it prints on two A4 pages');
+    await renderLongest(page,false);
+    const longest=await strip();
+    add(!longest.box,'Free: the longest page leaves the hand pictures out of print',JSON.stringify(longest));
+    await page.close();
   }
   return results;
 }

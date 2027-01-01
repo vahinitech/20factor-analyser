@@ -105,6 +105,12 @@ window.VAHINI_REPORT_ART = {
   teacher: '/site/assets/characters/vidhya.webp',    // page 1, Vidhya's note
   tip: '/site/assets/characters/pihu.webp',          // small, in every tip
   encourage: '/site/assets/characters/tara.webp',    // beside page 2's closing line
+  // Free page 2's hand pictures (4:3). The block shows only when all ten are set.
+  holdRight: '/site/assets/hands/hold-right.svg', pageRight: '/site/assets/hands/paper-right.svg',
+  holdLeft: '/site/assets/hands/hold-left.svg', pageLeft: '/site/assets/hands/paper-left.svg',
+  fingersUp: '/site/assets/hands/stretch-up.svg', fingersDown: '/site/assets/hands/stretch-down.svg',
+  thumbAcross: '/site/assets/hands/thumb-across.svg', fingerLifts: '/site/assets/hands/finger-lift.svg',
+  softBall: '/site/assets/hands/soft-ball.svg', shakeLoose: '/site/assets/hands/shake-loose.svg',
 };
 ```
 

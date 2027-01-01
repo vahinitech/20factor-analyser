@@ -1,0 +1,1 @@
+- Added: the free report's practice page opens with three steps, "Write with ease, then a little faster", with a 15-minute daily limit and what to do when a hand hurts. It no longer tells a child whose hand hurts to wait a few weeks (#443, #440).

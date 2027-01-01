@@ -326,7 +326,8 @@ Next to Print / Save as PDF (screen only, never printed):
   practice sheet link sits under the crop; Pro's exercise column is wider
   (2:3) so two exercises and two tips per skill still print on one sheet;
   with two exercises the plan says "10 tries a day in all".
-- The 20-minute daily cap (section 4) is not built: the catalogue has no
+- The Free report says to stop after 15 minutes a day (owner, 2027-01-01,
+  #443). The 20-minute daily cap (section 4) is not built into the tries: the catalogue has no
   minutes per try to add up.
 - "Your progress" (screen only): saved checks for this writer, a comparison
   with an earlier one (up arrows only; a fall says it needs a few more
@@ -478,7 +479,9 @@ printing and drops "More" first, then the "why" line, then the win box
 longer, so a Telugu row usually keeps the win box and the practice sheet
 only.
 
-Before the closing line, a note in the theme's soft blue, **"Every child
+On the Free report this note is the last line of the ease and speed box
+(12-report-rules.md, #443); what follows describes Pro. Before the closing
+line, a note in the theme's soft blue, **"Every child
 learns to write at their own pace."**: short, happy practice helps most
 children; if writing is still very tiring, slow or painful after a few
 weeks, a teacher or an occupational therapist can help, with
