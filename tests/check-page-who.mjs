@@ -112,26 +112,40 @@ try {
     };
     await photo();
     await page.click('#go-process');
-    assert.equal(await page.locator('#who-error').isVisible(), true, 'no answer: Analyse says so');
-    assert.match(await page.locator('#who-error').innerText(), /Choose who is checking/);
+    // The question comes to the button (owner, 2027-01-01): the page stays
+    // where it is and the keyboard is on the first answer.
+    const ask = page.locator('#run-who');
+    assert.match(await ask.innerText(), /One question first: who is checking\?/, 'no answer: the question is asked where Analyse was');
+    assert.equal(await page.locator('#go-process').isVisible(), false, 'in place of Analyse');
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.who), 'parent', 'the first answer has the keyboard');
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('#run-who .run-who-opts button')].every((b) => b.offsetHeight >= 44)), true, 'each answer is big enough to tap');
     assert.equal(await page.locator('#screen-upload').evaluate((s) => s.classList.contains('on')), true, 'and stays on the upload');
     assert.equal(bodies.length, 0, 'and sends nothing');
 
     await page.check('input[name="check-who"][value="student"]');
-    assert.equal(await page.locator('#who-error').isVisible(), false, 'choosing clears the note');
-    await page.click('#go-process');
-    assert.match(await page.locator('#who-error').innerText(), /parent, guardian or teacher to say yes/, 'Student without the tick: ask an adult');
-    assert.equal(bodies.length, 0, 'still nothing sent');
+    assert.match(await ask.innerText(), /do they say yes\?/, 'Student picked at the top: the question by the button asks for the adult too');
+    await page.click('[data-who-back]');
+    assert.equal(await page.locator('input[name="check-who"]:checked').count(), 0, 'Back: nobody is chosen');
+    await page.click('#run-who [data-who="student"]');
+    assert.equal(await page.locator('#who-adult').isChecked(), false, 'the yes is not given for them');
+    assert.equal(bodies.length, 0, 'Student without the yes: still nothing sent');
     await page.check('#who-adult');
+    assert.equal(await ask.isVisible(), false, 'the tick at the top: Analyse comes back');
+    await page.uncheck('#who-adult');
     await page.click('#go-process');
+    await page.click('#dz-clear');
+    assert.equal(await ask.isVisible(), false, 'no photo, no question');
+    await photo();
+    await page.click('#go-process');
+    await page.click('[data-who-yes]');
     for (let i = 0; i < 50 && !bodies.length; i++) await page.waitForTimeout(100);
     assert.equal(whoSent(bodies[0] || ''), 'student', 'Student with the tick: who=student');
 
     await restart();
     await photo();
-    await page.check('input[name="check-who"][value="parent"]');
     let n = bodies.length;
     await page.click('#go-process');
+    await page.click('#run-who [data-who="parent"]');   // one tap starts the check
     for (let i = 0; i < 50 && bodies.length <= n; i++) await page.waitForTimeout(100);
     assert.equal(whoSent(bodies[n] || ''), 'parent', 'Parent: who=parent');
     assert.ok(!/name="(check-who|check_lang|report_lang)"/.test(bodies[n]), 'the report language is not sent');
@@ -179,13 +193,13 @@ try {
     await page.check('input[name="check-who"][value="parent"]');
     assert.equal(await page.locator('#who-error').isVisible(), false);
     await page.click('#go-process');
-    await page.waitForSelector('#screen-upload.on #who-error:not([hidden])', { timeout: 20000 });
-    assert.match(await page.locator('#who-error').innerText(), /Choose who is checking/, 'who_required: the who row asks again');
+    await page.waitForSelector('#screen-upload.on #run-who:not([hidden])', { timeout: 20000 });
+    assert.match(await page.locator('#run-who').innerText(), /who is checking\?/, 'who_required: it asks again');
     assert.equal(await page.locator('#screen-process .reject-card').count(), 0, 'and no file screen');
     assert.equal(await page.locator('#dz-preview').isVisible(), true, 'the photo is still there');
 
     reply = 'file';
-    await page.click('#go-process');
+    await page.click('#run-who [data-who="parent"]');
     await page.waitForSelector('#screen-process .reject-card', { timeout: 20000 });
     assert.match(await page.locator('#screen-process .reject-card').innerText(), /could not be opened/, 'any other 422: the file screen');
     await ctx.close();

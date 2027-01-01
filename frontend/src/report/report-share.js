@@ -312,15 +312,18 @@ function whoForCheck(){
 }
 /* The question above the Analyse button. A grown-up's answer starts the
    check; a student's first asks for the adult's yes, as the tick does. */
+let askStep = null;
 function askAtButton(who, start){
   const box = doc.getElementById('run-who');
   if (!box) return false;
-  const q = doc.getElementById('run-who-q'), opts = box.querySelector('.run-who-opts'), yes = box.querySelector('[data-who-yes]');
-  const done = ()=>{ box.hidden = true; whoError(''); start(); };
-  const step = (child)=>{
-    opts.hidden = child; yes.hidden = !child;
+  const q = doc.getElementById('run-who-q'), opts = box.querySelector('.run-who-opts'), yes = box.querySelector('[data-who-yes]'), back = box.querySelector('[data-who-back]');
+  // The photo can be taken away while the question is open.
+  const hasPhoto = ()=>{ const go = doc.getElementById('go-process'); return !(go && go.disabled); };
+  const done = ()=>{ box.hidden = true; whoError(''); if (hasPhoto()) start(); };
+  const step = askStep = (child, quiet)=>{
+    opts.hidden = child; yes.hidden = back.hidden = !child;
     q.textContent = child ? 'Is a parent, guardian or teacher with you, and do they say yes?' : 'One question first: who is checking?';
-    (child ? yes : opts.querySelector('button')).focus({ preventScroll: true });
+    if (!quiet) (child ? yes : opts.querySelector('button')).focus({ preventScroll: true });
   };
   box.hidden = false;
   opts.querySelectorAll('button').forEach(b=>{ b.onclick = ()=>{
@@ -331,11 +334,22 @@ function askAtButton(who, start){
     if (b.dataset.who === 'student') step(true); else done();
   }; });
   yes.onclick = ()=>{ const t = doc.getElementById('who-adult'); if (t) t.checked = true; done(); };
+  back.onclick = ()=>{
+    doc.querySelectorAll('input[name="check-who"]').forEach(r=>{ r.checked = false; });
+    showAdultTick(null);
+    step(false);
+  };
   step(who === 'student');
   return true;
 }
-/* Answered at the top of the page instead: Analyse comes back. */
-function closeAsk(){ const box = doc.getElementById('run-who'); if (box && whoForCheck()) box.hidden = true; }
+/* Answered at the top of the page instead: Analyse comes back, or Student
+   asks for the adult's yes in both places. gone: the photo was taken away. */
+function closeAsk(gone){
+  const box = doc.getElementById('run-who');
+  if (!box || box.hidden) return;
+  if (gone || whoForCheck()) box.hidden = true;
+  else if (askStep) askStep(chosenWho() === 'student', true);
+}
 /* Before a check: true when the answer is missing, after saying what to do.
    force: the server refused the answer sent (422 who_required), so ask
    again whatever the page holds. start: runs the check; with it the
@@ -422,6 +436,6 @@ function init(){
 if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
 else init();
 
-global.VahiniWho = { forCheck: whoForCheck, missing: whoMissing };
+global.VahiniWho = { forCheck: whoForCheck, missing: whoMissing, close: ()=>closeAsk(true) };
 global.VahiniReportShare = { applyLanguage, sharePDF, makePDF, loadLibs, waLink, fileName, setCheck, PDF_META, SUBJECT, EMBED, invalidate: ()=>{ ready = null; } };
 })(window);

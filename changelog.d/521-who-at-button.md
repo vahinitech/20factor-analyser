@@ -1,0 +1,1 @@
+- Changed: pressing Analyse before choosing who is checking now asks the question where the button was, and one tap on the answer starts the check. A student is still asked for a grown-up's yes first. The only sign used to be a small red line near the top of the page (vahini-web#521).

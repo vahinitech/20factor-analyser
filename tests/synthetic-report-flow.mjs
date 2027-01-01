@@ -174,11 +174,11 @@ try {
       await upload(page);
       assert.equal(await page.locator('input[name="check-who"]:checked').count(), 0, 'first visit has no preselected consent role');
       await page.click('#go-process');
-      await page.waitForSelector('#who-error:not([hidden])');
+      await page.waitForSelector('#run-who:not([hidden])');
       assert.equal(calls.reports.length, 0, 'no scan before choosing who checks');
       await page.check('input[name="check-who"][value="student"]');
       assert.equal(await page.locator('#who-adult').isChecked(), false, 'adult approval is not pre-ticked');
-      await page.click('#go-process');
+      assert.equal(await page.locator('#go-process').isVisible(), false, 'no Analyse before the adult says yes');
       assert.equal(calls.reports.length, 0, 'no scan before the adult tick');
       assert.equal(await page.evaluate(() => localStorage.getItem('vahini_check_who')), null, 'Student is not remembered');
       await page.check('#who-adult');

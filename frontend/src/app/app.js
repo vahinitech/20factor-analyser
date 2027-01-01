@@ -443,6 +443,7 @@ function handleSample(file){
 }
 function clearSample(){
   checkStep = '';
+  if (window.VahiniWho) VahiniWho.close();
   state.imageEl=null; $('#dz-preview').style.display='none'; $('#dz-clear').style.display='none';
   $('#dz-prompt').style.display='block'; $('#file-input').value='';
   window.VAHINI_SAMPLE_RUN = false; keepForSample(false); setDzStatus(''); clearDzNotice();
