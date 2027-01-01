@@ -15,7 +15,7 @@ from backend.tests import function_tests
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from report import coach_tips  # noqa: E402
+from report import coach_tips, practice_catalog  # noqa: E402
 from report.coach_tips import (  # noqa: E402
     MAX_TIPS,
     PILLARS,
@@ -234,6 +234,45 @@ def test_no_card_reads_the_writer():
     assert "letter n" in strings  # the walk reached the cards
     for word in _WRITER_WORDS:
         assert word not in strings, word
+
+
+def _tip_strings(tip_id):
+    return " ".join(
+        str(part)
+        for score in (2.0, 9.5)
+        for tip in TIP_LIBRARY
+        if tip["id"] == tip_id
+        for part in (
+            tip["title"],
+            tip["text"](_ctx(scores={13: score})),
+            tip["why"](_ctx(scores={13: score})),
+        )
+    )
+
+
+def test_speed_tip_rests_and_stops_when_the_hand_hurts():
+    # vahini-web#613: it used to say "write as fast as you can".
+    text = _tip_strings("speed-three-ways").lower()
+    for words in ("rest your hand", "if your hand hurts", "less clear"):
+        assert words in text, words
+
+
+def test_no_card_promises_speed_or_writes_through_pain():
+    tree = ast.parse(Path(coach_tips.__file__).read_text(encoding="utf-8"))
+    docs = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+    strings = [
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant)
+        and isinstance(node.value, str)
+        and id(node) not in docs
+    ]
+    claims = practice_catalog.claim_pattern()
+    assert claims.search("write as fast as you can")
+    assert not claims.search("Exercises alone do not make you faster")
+    for text in strings:
+        found = claims.search(text)
+        assert found is None, (found.group(0), text)
 
 
 def test_fun_card_never_displaces_coaching():

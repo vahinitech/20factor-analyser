@@ -108,7 +108,8 @@ against this page's measurements and keeps the top few, each with a
 `why` naming what earned it the slot. This page drew:
 
 - **Improve your writing speed** — three habits: write from memory
-  rather than word-by-word copying, short timed sprints, read more.
+  rather than word-by-word copying, one sentence three times with rests,
+  read more.
 - **The 10 letters that improve your handwriting** — shown *"because
   this page has 38 words ending in the ten finishing letters"* (A D H I
   L M N R T U end on a downstroke; finish them with a small upward

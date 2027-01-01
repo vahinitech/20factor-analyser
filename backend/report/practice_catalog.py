@@ -2256,9 +2256,17 @@ CLAIM_WORDS = ("cure", "overcome", "disorder", "diagnos")
 
 def claim_pattern():
     """Matches a claim word with its endings (cured, overcoming,
-    diagnosis), but not a longer word that holds one (secure)."""
+    diagnosis), but not a longer word that holds one (secure). Also a
+    promise of speed or of pain going, and writing on through pain or as
+    fast as possible (vahini-web#613, #614). "Exercises alone do not make
+    you faster" is not a promise."""
     return re.compile(
-        r"\b(cur(e|es|ed|ing)|overcom\w*|disorder\w*|diagnos\w*)\b", re.I
+        r"\b(cur(e|es|ed|ing)|overcom\w*|disorder\w*|diagnos\w*"
+        r"|as fast as (you can|possible)|build(s)? (real )?speed"
+        r"|(?<!not )makes? you (write )?faster|will (be|write) faster"
+        r"|through (the |your )?pain|pain[- ]free|no (more )?pain"
+        r"|pain (will|goes|stops))\b",
+        re.I,
     )
 
 

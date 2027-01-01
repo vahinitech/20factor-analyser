@@ -211,6 +211,23 @@ stops practising, so every sentence encourages:
 A test scans every report string and catalogue text (all languages) for the
 banned words, and the `natural-writing` skill carries the list.
 
+**Ease and speed: where each step comes from** (vahini-web#614). These
+steps are in the string tables (`ease.*`, `hands.*`), not the catalogue,
+because no score picks them. The studies were read as abstracts.
+
+| Step | Source | What it does not show |
+|---|---|---|
+| Clear letters first, then a little faster | Help should focus on speed and letter formation more than on grasp ([Schwellnus 2013](https://doi.org/10.5014/ajot.2013.005538)) | How much faster, or for whom |
+| Writing practice, not exercises alone | Programmes without handwriting practice did not work ([Hoy 2011](https://doi.org/10.2182/cjot.2011.78.1.3)) | That one week is enough: fewer than 20 sessions did not work either |
+| Keep your own hold when it is comfortable | Mature holds did not differ in speed or legibility ([Schwellnus 2012](https://doi.org/10.5014/ajot.2012.004515)) | That every hold is comfortable |
+| Rest often | Grip force and pressure rose over 10 minutes of writing ([Kushki 2011](https://doi.org/10.1016/j.ridd.2011.01.026)); NHS therapists suggest breaks | That pain goes |
+| 15 minutes a day | NHS children's therapists' advice ([Cheshire and Merseyside](https://northcheshireandmersey.nhs.uk/media/cnwby54s/general-advice-to-improve-handwriting-primary-sch.pdf)) | A tested limit |
+| Hand exercises | NHS leaflets; not yet checked by an occupational therapist for this report | That they make writing faster or take pain away |
+
+No text may promise speed or that pain will go, or say to write through
+pain or as fast as possible: `claim_pattern()` refuses it in the catalogue,
+the report strings and the coach tips.
+
 ## 8. Vahini and friends on the report
 
 The story characters make the report friendly for children, each with one
