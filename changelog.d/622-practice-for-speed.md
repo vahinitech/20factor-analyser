@@ -1,0 +1,2 @@
+- Changed: after the one-minute test, what to practise follows the word count as well as how clear the page is (vahini-web#622).
+- Added: two questions beside the word count, "Can you feel the writing?" and "Do you run out of time?". Nobody has to answer, they change only the practice lines, and they are never sent or saved (vahini-web#616).

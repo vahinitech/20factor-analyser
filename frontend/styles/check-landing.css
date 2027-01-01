@@ -351,3 +351,9 @@ html:has(#go-process:not(:disabled)) { scroll-padding-bottom:calc(var(--run-bar-
   .cc-pic { width:112px; height:112px; }
   .cc-pic img { width:106px; }
 }
+/* Two questions nobody has to answer (vahini-web#616). */
+.speed-q { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid var(--v-border); }
+.speed-q p { margin:0; }
+.speed-q div { display:flex; gap:8px; flex:none; }
+.speed-q button { min-width:58px; min-height:44px; font:inherit; font-weight:600; color:var(--v-accent-text); background:var(--v-surface); border:2px solid var(--v-accent); border-radius:12px; cursor:pointer; }
+.speed-q button[aria-pressed="true"] { background:var(--v-accent-text); border-color:var(--v-accent-text); color:var(--v-on-accent); }

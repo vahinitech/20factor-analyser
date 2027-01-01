@@ -18,7 +18,7 @@
    something the photo shows. After the check, the words read from the page
    are lined up with the paragraph here in the browser; the student can
    correct the count, and the report shows the confirmed number. The
-   paragraph, the choice and the count are never sent, saved or logged, and
+   paragraph, the choice, the count and the two answers are never sent, saved or logged, and
    the request is the same as for any photo.
    ========================================================================= */
 (function (global) {
@@ -168,7 +168,8 @@ function paint(){
 function afterCheck(text, analysis, language, go, done){
   if (mode() !== 'fast' || global.VAHINI_SAMPLE_RUN) return false;
   const found = countWords(text);
-  last = { count: found || 0, analysis, language, done };
+  last = { count: found || 0, analysis, language, done, answers: {} };
+  doc.querySelectorAll('#speed-ask [data-ask]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
   $('speed-found').textContent = found ? 'We found ' + found + (found === 1 ? ' word' : ' words') + '. Is that right?' : 'How many words did you write?';
   $('speed-found-sub').textContent = found ? 'Count on your paper and change it if you need to.' : 'We could not count them from this photo. Count on your paper and set the number.';
   $('speed-ask').hidden = false; $('speed-result').hidden = true;
@@ -199,7 +200,24 @@ const DRILL = {
   8: ['Leave a finger space.', 'One slow sentence a day.'],
 };
 const FASTER = ['One sentence, three times.', 'Each time a little quicker, if it stays clear.'];
+const SLOWER = ['Slow down a little.', 'Write one sentence so that every word is easy to read.'];
+const LONGER = ['Write a longer piece.', 'Four or five sentences at this pace. Then rest your hand.'];
+const AHEAD = ['Look less, write more.', 'Read a few words, look away, then write them.'];
 const HOLD = ['Hold the pencil gently.', 'Rest often. Stop if it hurts.'];
+const LIGHT = ['Press a little lighter.', 'Turn the page over again: can you feel it less? Stop if it hurts.'];
+/* The study's average for its oldest class with a number here (class 9).
+   Above it, a longer piece or a slower one helps more than hurrying. It is
+   never shown as a mark, and nobody is told that they are slow. */
+const MANY = 24;
+/* What to practise, from the count, how clear the page is, and the two
+   answers (vahini-web#622, #616). Clear first, then faster. */
+function drills(count, work, answers){
+  const many = count >= MANY, clear = !work.length, a = answers || {};
+  const list = clear ? [many ? LONGER : FASTER] : [DRILL[work[0]], many ? SLOWER : FASTER];
+  if (a.time === 'yes') list.push(AHEAD);
+  list.push(a.press === 'yes' ? LIGHT : HOLD);
+  return list;
+}
 function result(){
   const n = last.count, left = WORDS.length - n;
   // The confirmed count, for step 3 of the report's ease box. It stays in the open page.
@@ -214,10 +232,8 @@ function result(){
   line('speed-well', s.well.map(skill).filter(Boolean));
   line('speed-work', s.work.map(skill).concat(s.spelling ? ['Spelling'] : []).filter(Boolean));
   $('speed-page').hidden = $('speed-well').hidden && $('speed-work').hidden;
-  // Clear first, then faster: a page with a skill to practise starts there.
-  const first = s.work.length ? [DRILL[s.work[0]], FASTER] : [FASTER];
   const list = $('speed-drills'); list.textContent = '';
-  first.concat([HOLD]).forEach(([lead, rest]) => {
+  drills(n, s.work, last.answers).forEach(([lead, rest]) => {
     const li = doc.createElement('li'), b = doc.createElement('b');
     b.textContent = lead; li.append(b, ' ' + rest); list.appendChild(li);
   });
@@ -268,6 +284,13 @@ function init(){
   $('speed-skip').addEventListener('click', () => { show('fast', 'photo'); toTop('start-check'); });
   $('speed-less').addEventListener('click', () => { last.count--; paint(); });
   $('speed-more').addEventListener('click', () => { last.count++; paint(); });
+  // Two questions nobody has to answer; a second tap takes the answer back.
+  // They stay in this open page and choose practice lines, nothing else.
+  doc.querySelectorAll('#speed-ask [data-ask]').forEach((b) => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    doc.querySelectorAll(`#speed-ask [data-ask="${b.dataset.ask}"]`).forEach((x) => x.setAttribute('aria-pressed', String(on && x === b)));
+    last.answers[b.dataset.ask] = on ? b.dataset.say : '';
+  }));
   $('speed-yes').addEventListener('click', result);
   $('speed-full').addEventListener('click', () => { if (last) last.done(); });
 }
@@ -275,5 +298,5 @@ function init(){
 if (doc && doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
 else if (doc) init();
 
-global.VahiniStart = { choose, mode, reset, photoIn, afterCheck, countWords, pageSkills, stop: stopTimer, PASSAGE };
+global.VahiniStart = { choose, mode, reset, photoIn, afterCheck, countWords, pageSkills, drills, stop: stopTimer, PASSAGE };
 })(window);
