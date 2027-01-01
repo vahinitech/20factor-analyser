@@ -1,0 +1,1 @@
+- Fixed: after a Pro code is entered, the check page says the next scan includes 14 skills, not all 20 factors. The other six need the pen (vahini-web#566).
