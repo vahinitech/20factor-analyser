@@ -133,6 +133,34 @@ try {
       }
     }
   }
+  // The print a visitor makes: the page goes from its screen layout straight
+  // to paper, on a phone and on a computer. The cases above switch to the
+  // print layout first, which hid a first page spilling onto a third sheet.
+  for (const tier of ['free', 'pro']) for (const lang of langs) for (const width of [390, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    await useDesign(page);
+    await page.goto(BASE + '/frontend/sample-report.html' + (tier === 'free' ? '?example=free' : ''), { waitUntil: 'load' });
+    await page.waitForSelector('#report-host .page');
+    await page.selectOption('#report-lang', lang);
+    await page.waitForFunction(l => document.getElementById('report-host').getAttribute('lang') === l, lang);
+    await page.evaluate(() => document.fonts.ready);
+    const media = () => page.evaluate(() => JSON.stringify([...document.styleSheets].map(s => { try { return [...s.cssRules].filter(r => r.media).map(r => r.media.mediaText); } catch { return null; } })));
+    const before = await media();
+    const count = async () => ((await page.pdf({ format: 'A4', printBackground: true })).toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+    const sheets = await count();
+    add(sheets === 2, `${tier} ${lang} printed from a ${width}px screen: two A4 sheets`, { sheets });
+    add(await media() === before, `${tier} ${lang} ${width}px: the style sheets are as they were after printing`);
+    if (lang === 'en') {
+      // Three strong skills: one more row in the teacher's note.
+      await page.evaluate(() => { const row = document.querySelector('.sn-note-table tbody tr:last-child'); row.after(row.cloneNode(true)); });
+      const longer = await count();
+      add(longer === 2, `${tier} ${lang} ${width}px with a longer teacher's note: two A4 sheets`, { longer });
+      await page.evaluate(() => { const d = document.createElement('div'); d.id = 'vt-cc'; d.textContent = 'x'; document.body.append(d); });
+      await page.emulateMedia({ media: 'print' });
+      add(!await page.locator('#vt-cc').isVisible(), `${tier} ${width}px: the cookie notice is not printed`);
+    }
+    await page.close();
+  }
   // Script letters at the size of the English letters beside them.
   const rows = await measure(browser), css = declared();
   for (const r of rows) {

@@ -1,0 +1,1 @@
+- Fixed: a report printed or saved as PDF from the browser takes two A4 sheets again. The page was measured in its screen layout, so page 1 ran onto a third sheet. The cookie notice is no longer printed over the report.

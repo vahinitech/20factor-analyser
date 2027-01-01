@@ -386,6 +386,11 @@ sharing. What is built:
   lets a page spill: with the host's fonts, Pro's longest practice page
   needed 0.76 by its first measure and printed on three sheets in English
   too; at the floor its wider reflow fits.
+- The browser says it will print while the page still has its screen layout.
+  `fitPrintPages()` therefore measures with the print rules switched on, and
+  puts them back (`inPaperLayout`, 2027-01-01). Page 1 may shrink to 0.76, and
+  then grows back as far as the sheet allows. `tests/report-parity.mjs` prints
+  from a phone and a computer screen and counts two sheets.
 - **Share on WhatsApp** (`#share-whatsapp`, screen only): the overall
   score, the strongest skill, each skill to grow with its score, this
   week's tries and first exercise, and
