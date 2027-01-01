@@ -54,6 +54,7 @@ SOURCES = [
     "src/report/report-share.js",
     "src/app/scan-sweep.js",
     "src/app/guide.js",
+    "src/app/speed-test.js",
     "src/app/app.js",
     "src/app/share.js",
 ]

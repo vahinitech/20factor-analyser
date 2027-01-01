@@ -126,7 +126,7 @@ const PASSAGES = [
 ];
 
 /* ---------- screens / steps ---------- */
-const STEP_OF = { upload:0, imu:0, process:1, report:2 };
+const STEP_OF = { upload:0, imu:0, process:1, speed:2, report:2 };
 function go(name){
   if (window.VahiniGuide) VahiniGuide.close();   // Pihu's guide ends with its screen
   $$('.screen').forEach(s=>s.classList.remove('on'));
@@ -398,6 +398,7 @@ async function pdfFirstPageToImage(file){
 
 function showSample(img, url){
   state.imageEl = img;
+  if (window.VahiniStart) VahiniStart.photoIn();
   $('#dz-preview').src = url; $('#dz-preview').style.display='block';
   $('#dz-clear').style.display='block';
   $('#dz-prompt').style.display='none';
@@ -1139,8 +1140,10 @@ async function runPipeline(){
   // A report the reader could not read any text for is the silent failure
   // found on 2026-10-07 (cv-fallback after ~19 s under memory pressure).
   reportOutcome(((analysis.recognition || {}).backend === 'cv-fallback') ? 'no_text' : 'report');
-  go('report');
-  askAboutReport();
+  const toReport = ()=>{ go('report'); askAboutReport(); };
+  // "Write faster" shows the one-minute result first (speed-test.js).
+  if (window.VahiniStart && VahiniStart.afterCheck(recognizedText, analysis, pyReport.language, go, toReport)) return;
+  toReport();
 }
 
 /* What a printed report is stored as on vahinitech.com (analyser.html
@@ -1232,6 +1235,7 @@ function setupLetterStyle(){
 function openLetterStyle(){
   const box = $('#page-opts'), styles = $('#letter-style');
   if (!box || !styles || styles.hidden) return;
+  if (window.VahiniStart && VahiniStart.mode() !== 'all') VahiniStart.choose('all');
   box.open = true;
   // The browser's own jump to the fragment ran while the row was shut.
   requestAnimationFrame(() => box.scrollIntoView({ block:'center' }));
@@ -1670,9 +1674,9 @@ function init(){
   const bm3 = $('#back-mode3'); if(bm3) bm3.addEventListener('click', cancelIMU);
   const fin = $('#finish-imu'); if(fin) fin.addEventListener('click', finishIMU);
   // chrome
-  const reset = $('#st-reset'); if(reset) reset.addEventListener('click', ()=>{ if(imuSession){imuSession.stop();imuSession=null;} clearSample(); go('upload'); });
+  const reset = $('#st-reset'); if(reset) reset.addEventListener('click', ()=>{ if(imuSession){imuSession.stop();imuSession=null;} clearSample(); if (window.VahiniStart) VahiniStart.reset(); go('upload'); });
   const printBtn = $('#print-report'); if(printBtn) printBtn.addEventListener('click', ()=>window.print());
-  const newRep = $('#new-report'); if(newRep) newRep.addEventListener('click', ()=>{ if(imuSession){imuSession.stop();imuSession=null;} clearSample(); go('upload'); });
+  const newRep = $('#new-report'); if(newRep) newRep.addEventListener('click', ()=>{ if(imuSession){imuSession.stop();imuSession=null;} clearSample(); if (window.VahiniStart) VahiniStart.reset(); go('upload'); });
   // Page 1's screen-only "Check another page" does the same as Run another.
   const host = $('#report-host');
   if (host) host.addEventListener('click', e=>{

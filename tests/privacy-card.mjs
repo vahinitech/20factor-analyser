@@ -23,7 +23,7 @@ assert.match(card, /<summary>[\s\S]*Privacy and security<\/summary>/, 'the card 
 assert.match(card, /DPDP Act, 2023 · <a href="\/privacy\.html">Details<\/a>/, 'the card ends with the full statement');
 
 const server = spawn('./node_modules/.bin/http-server', ['.', '-p', '4198', '-c-1', '--silent']);
-const URL = 'http://127.0.0.1:4198/frontend/analyser.html';
+const URL = 'http://127.0.0.1:4198/frontend/analyser.html?options=all'; // every option in sight ("More options")
 let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch('http://127.0.0.1:4198/')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }

@@ -559,6 +559,8 @@ jobs:
       - name: I am, Report in and the line-by-line sweep on the check page
         id: check_page_who
         run: npm run test:check-page-who
+      - name: Two buttons first, and the one-minute writing test
+        run: npm run test:speed
       - name: Analyse on the first screen with a photo, and the five skill tiles
         run: npm run test:check-page-run-bar
       - name: Pihu's guide to the check page's buttons

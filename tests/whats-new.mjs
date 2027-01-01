@@ -18,14 +18,14 @@ import { chromium } from 'playwright';
 const { items } = JSON.parse(fs.readFileSync('frontend/whats-new.json', 'utf8'));
 const block = execFileSync('python3', ['frontend/build_bundle.py', '--whats-new'], { encoding: 'utf8' });
 const server = spawn('./node_modules/.bin/http-server', ['.', '-p', '4197', '-c-1', '--silent']);
-const URL = 'http://127.0.0.1:4197/frontend/analyser.html';
+const URL = 'http://127.0.0.1:4197/frontend/analyser.html?options=all'; // every option in sight ("More options")
 let browser;
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch('http://127.0.0.1:4197/')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
   browser = await chromium.launch();
   const open = async (viewport, { motion = 'no-preference' } = {}) => {
     const context = await browser.newContext({ viewport, reducedMotion: motion });
-    await context.route('**/frontend/analyser.html', async (route) => {
+    await context.route('**/frontend/analyser.html?*', async (route) => {
       const res = await route.fetch();
       const body = (await res.text()).replace(/(<!-- whats-new:begin[^>]*-->)[\s\S]*?(<!-- whats-new:end -->)/, (_, a, b) => a + block + b);
       await route.fulfill({ response: res, body });

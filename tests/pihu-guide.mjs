@@ -27,7 +27,7 @@ import { chromium } from 'playwright';
 import { useDesign } from './design-route.mjs';
 
 const server = spawn('./node_modules/.bin/http-server', ['.', '-p', '4231', '-c-1', '--silent']);
-const URL = 'http://127.0.0.1:4231/frontend/analyser.html';
+const URL = 'http://127.0.0.1:4231/frontend/analyser.html?options=all'; // every option in sight ("More options")
 const ART = { body: '/frontend/assets/samples/handwriting-sample.jpg', wingBack: '/frontend/assets/samples/handwriting-sample.jpg', wingFront: '/frontend/assets/samples/handwriting-sample.jpg' };
 let browser;
 try {

@@ -286,7 +286,7 @@
 
 <!-- ============ SCREEN 1, INTAKE ============ -->
 <!-- ============ STEP 1, UPLOAD ============ -->
-<section class="screen on" id="screen-upload">
+<section class="screen on" id="screen-upload" data-check="choose">
   <header class="check-heading">
     <p class="check-breadcrumb"><a href="/">Home</a> / Handwriting check</p>
     <h1>Check your handwriting for&nbsp;free</h1>
@@ -318,12 +318,48 @@
     <div><b>Recognition server unavailable</b><p id="service-banner-detail">Checking connection…</p></div>
     <button class="btn btn-ghost" id="service-retry" type="button">Retry now</button>
   </div>
+
+  <!-- Two buttons first (owner, 2027-01-01, vahini-web#620): what each one
+       does is under its name, and everything else waits behind "More
+       options". src/app/speed-test.js; data-check says what shows. -->
+  <section class="check-choose" id="check-choose" aria-labelledby="cc-title">
+    <h2 id="cc-title" tabindex="-1">What do you want help with?</h2>
+    <p class="cc-sub">Tap one. You can do the other one later.</p>
+    <div class="cc-two">
+      <button type="button" class="cc-big" data-choose="fast">
+        <span class="cc-pic" id="choose-fast-art" aria-hidden="true"><svg class="cc-pencil" viewBox="0 0 96 96"><path d="M22 74l5-19 35-35 14 14-35 35z"/><path d="M27 55l14 14M55 27l14 14M14 84h56"/></svg><svg class="cc-watch" viewBox="0 0 68 68"><circle cx="34" cy="38" r="26"/><path d="M28 5h12M34 5v7"/><path class="cc-hand" d="M34 38V21M34 38l9 6"/></svg></span>
+        <span class="cc-words"><b>Write faster</b><span>See how many words you write in one minute.</span></span>
+      </button>
+      <button type="button" class="cc-big" data-choose="neat">
+        <span class="cc-pic" aria-hidden="true"><span class="cc-abc">a b c</span></span>
+        <span class="cc-words"><b>Write neater</b><span>See which letters and spaces to practise.</span></span>
+      </button>
+    </div>
+    <ol class="cc-steps"><li>Write</li><li>Take a photo</li><li>See your report</li></ol>
+    <p class="cc-free">Free. No account needed.</p>
+    <p class="cc-more"><button type="button" data-choose="all">More options</button></p>
+  </section>
+
+  <!-- One minute of copying (vahini-web#621). The minute is the visitor's
+       own: nothing here is sent or saved. -->
+  <section class="speed-card speed-write" id="speed-write" aria-labelledby="sw-title">
+    <p class="cc-top"><button type="button" class="cc-back" data-choose="choose">‹ Back</button><b>Step 1 of 3</b></p>
+    <h2 id="sw-title" tabindex="-1">Copy this on paper</h2>
+    <p>Write quickly, but keep it clear. Most people do not finish, and that is fine.</p>
+    <p class="speed-paper" id="speed-text"></p>
+    <div class="speed-time"><svg class="cc-watch" viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="38" r="26"/><path d="M28 5h12M34 5v7"/><path class="cc-hand" d="M34 38V21M34 38l9 6"/></svg><span id="speed-clock" role="timer">1:00</span></div>
+    <p class="speed-say" id="speed-say" role="status">Get your paper and pencil. Then press Start.</p>
+    <button type="button" class="btn btn-primary speed-go" id="speed-start">Start one minute</button>
+    <p class="cc-more"><button type="button" id="speed-skip">I have already written for one minute</button></p>
+  </section>
+
   <!-- Scan first on every screen size; research and guidance follow the tool. -->
   <div class="check-layout">
   <div class="panel cl-upload" id="start-check" tabindex="-1">
     <div class="intake-split">
      <div class="intake-col">
-      <div class="intake-cap"><h2>Add your handwriting</h2><p>Four to six lines in English, on ordinary paper. A clear photo helps us measure it.</p></div>
+      <p class="cc-top cc-top--photo"><button type="button" class="cc-back" data-choose="choose">‹ Back</button><b class="cc-step2">Step 2 of 3</b></p>
+      <div class="intake-cap"><h2 id="intake-title" tabindex="-1">Add your handwriting</h2><p id="intake-sub">Four to six lines in English, on ordinary paper. A clear photo helps us measure it.</p></div>
       <div class="dropzone dropzone--solo" id="dropzone">
       <button class="dz-clear" id="dz-clear" style="display:none;" aria-label="Remove this photo">✕</button>
       <img class="preview" id="dz-preview" style="display:none;" alt="Your handwriting photo">
@@ -344,7 +380,7 @@
     <!-- Outside the dropzone so its click does not bubble into the dropzone's own file picker. -->
     <input id="camera-input" type="file" accept="image/*" capture="environment" style="display:none;">
 
-    <ul class="trust-ticks"><li>Free check</li><li>No account needed</li><li>You choose what to save</li></ul>
+    <ul class="trust-ticks"><li>Free check</li><li>No account needed</li><li class="cc-all">You choose what to save</li></ul>
 
     <!-- reference passage: hidden, so no passage is sent. The written text
          is read as it is; a passage is sent only when one is picked. -->
@@ -412,7 +448,7 @@
     <!-- Photos are never stored (vahinitech.com privacy statement, 4.2), and
          the page says so where the photo is chosen. -->
     <div class="photo-note" id="photo-note" role="group" aria-labelledby="photo-note-lead">
-      <p id="photo-note-lead"><b>Your photo:</b> we check it without saving it unless you choose “Keep my pages” below.</p>
+      <p id="photo-note-lead"><b>Your photo:</b> we check it without saving it<span class="cc-all"> unless you choose “Keep my pages” below</span>.</p>
       <!-- Privacy in four lines, each from the vahinitech.com privacy
            statement as it stands: change that page and these lines together.
            A <details> opens on tap, click and keyboard with no script; the
@@ -506,6 +542,7 @@
     </details>
     </div>
     <p class="pro-plans">For a caseload, a class or your students: <a href="/plans.html">plans</a> · <a href="/for-therapists.html">how therapists use Vahini</a></p>
+    <p class="cc-more cc-more--photo"><button type="button" data-choose="all">More options</button></p>
     <!-- The terms line and Analyse travel together: once a photo is in they
          stick to the bottom of the screen until they reach this place. -->
     <div class="run-bar" id="run-bar">
@@ -641,7 +678,7 @@
         <blockquote>On a quiet Friday evening, Zoya walked home along the river with a box of ripe mangoes. She stopped just once, to give the largest one to her neighbour, and kept the rest for the weekend. By Sunday only two were left.</blockquote></figure>
     </div>
     <p><b>Only want one handwriting test sentence?</b> Write “The quick brown fox jumps over the lazy dog.” on four lines, one below the other.</p>
-    <p><b>Testing your writing speed?</b> Set a timer for one minute, start copying and count the words you wrote. The report does not score speed: a photo cannot show it.</p>
+    <p><b>Testing your writing speed?</b> <a href="#speed-write" data-choose="fast">Take the one-minute test</a>: copy a paragraph, add a photo and see how many words you wrote. Your scores do not change: a photo cannot show speed.</p>
   </section>
   <!-- check-modules:begin (frontend/gen_check_modules.py) -->
   <section class="v-card check-guide check-module" id="check-cursive" aria-labelledby="cm-cursive">
@@ -791,6 +828,44 @@
       </div>
     </div>
     <div class="arch-note">Analysis and text recognition run on the Vahini recognition server. A live connection is required to generate a report.</div>
+  </div>
+</section>
+
+<!-- ============ THE ONE-MINUTE TEST'S RESULT ============ -->
+<section class="screen" id="screen-speed">
+  <div class="speed-card" id="speed-ask">
+    <p class="cc-top"><span></span><b>Step 2 of 3</b></p>
+    <h2 id="speed-found" tabindex="-1">How many words did you write?</h2>
+    <div class="speed-box">
+      <div class="speed-count"><button type="button" id="speed-less" aria-label="One word less">−</button><output id="speed-count" aria-live="polite">0</output><button type="button" id="speed-more" aria-label="One word more">+</button></div>
+      <p id="speed-found-sub"></p>
+    </div>
+    <p class="speed-paper" id="speed-passage"></p>
+    <p><mark>Blue</mark> is what you wrote in the minute. The rest is still left.</p>
+    <button type="button" class="btn btn-primary speed-go" id="speed-yes">Yes, show my report</button>
+  </div>
+  <div class="speed-card" id="speed-result" hidden>
+    <p class="cc-top"><span></span><b>Step 3 of 3</b></p>
+    <h2 tabindex="-1">Your one-minute test</h2>
+    <div class="speed-box">
+      <div class="speed-two"><p><b id="speed-written">0</b><span id="speed-written-label">words written</span></p><p><b id="speed-left">0</b><span id="speed-left-label">words left</span></p></div>
+      <div class="speed-bar" aria-hidden="true"><i id="speed-fill"></i></div>
+      <table class="speed-guide"><caption>About how many words students copied in one minute, in a US study</caption>
+        <thead><tr><th scope="row">Class</th><th scope="col">5</th><th scope="col">6</th><th scope="col">7</th><th scope="col">8</th><th scope="col">9</th></tr></thead>
+        <tbody><tr><th scope="row">Words</th><td>15</td><td>17</td><td>20</td><td>23</td><td>24</td></tr></tbody></table>
+      <p class="speed-small">This is a guide, not a target. We worked the words out from the letters the study counted. Write your number on your page, and try again after some weeks of practice. <a href="https://www.aft.org/sites/default/files/graham.pdf" target="_blank" rel="noopener">About the study</a></p>
+    </div>
+    <div class="speed-box" id="speed-page">
+      <h3>On your page</h3>
+      <p id="speed-well"><b class="is-well">Going well:</b> <span></span></p>
+      <p id="speed-work"><b class="is-work">Practise:</b> <span></span></p>
+    </div>
+    <div class="speed-box">
+      <h3>Practise this week</h3>
+      <ol class="speed-drills" id="speed-drills"></ol>
+    </div>
+    <button type="button" class="btn btn-primary speed-go" id="speed-full">See the full report</button>
+    <p class="speed-small">You timed the minute and the count is yours. A photo cannot show speed, so your scores do not change with it.</p>
   </div>
 </section>
 

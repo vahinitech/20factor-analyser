@@ -266,3 +266,88 @@ html:has(#go-process:not(:disabled)) { scroll-padding-bottom:calc(var(--run-bar-
 @keyframes sk-blur { 0%, 30% { filter:blur(1.2px); } 70%, 100% { filter:none; } }
 @keyframes sk-gap { 0%, 65% { opacity:0; } 80%, 100% { opacity:1; } }
 @media (prefers-reduced-motion: reduce) { .benefit-list li.is-on .sk text, .benefit-list li.is-on .sk-gap { animation:none; } .sk .sk-gap { opacity:1; } }
+
+/* The simple start and the one-minute test (owner, 2027-01-01,
+   vahini-web#620 and #621). #screen-upload[data-check] is choose, neat,
+   fast or all; src/app/speed-test.js sets it. "all" is the page with every
+   option and hides nothing. */
+#screen-upload:not([data-check="choose"]) .check-choose,
+#screen-upload:not([data-check="fast"]) .speed-write,
+#screen-upload[data-phase="photo"] .speed-write,
+#screen-upload[data-check="choose"] .check-layout,
+#screen-upload[data-check="fast"]:not([data-phase="photo"]) .check-layout,
+#screen-upload[data-check="all"] :is(.cc-top, .cc-more--photo),
+#screen-upload:not([data-check="fast"]) .cc-step2,
+#screen-upload[data-check="fast"] :is(.dz-hint, .check-benefits),
+#screen-upload:not([data-check="all"]) :is(.who-bar, .write-lang, .page-opts, .keep-opt, .keep-sample-note, .keep-email, .keep-more, .opt-row, .pro-plans, .cc-all) { display:none; }
+#screen-upload[data-check="fast"] .intake-split { grid-template-columns:minmax(0,720px); justify-content:center; }
+#screen-upload[data-check="fast"] .check-heading, #screen-upload[data-check="fast"] :is(.check-proof, .check-path, .cl-info, .check-copy, .check-module) { display:none; }
+/* The page's own heading stays for search and screen readers, smaller than
+   the question under it. */
+#screen-upload[data-check="choose"] .check-heading { margin-bottom:6px; text-align:center; }
+#screen-upload[data-check="choose"] .check-heading h1 { font-size:18px; letter-spacing:0; margin:6px 0 0; color:var(--v-text-2); }
+#screen-upload[data-check="choose"] .check-heading > p:not(.check-breadcrumb) { display:none; }
+.check-choose { max-width:980px; margin:0 auto 40px; text-align:center; scroll-margin-top:100px; }
+.check-choose h2, .speed-card h2 { font:600 clamp(29px,3.6vw,42px)/1.15 var(--v-font-serif); color:var(--v-text); margin:10px 0; outline:0; }
+.cc-sub { font-size:17px; color:var(--v-text-2); margin:0 0 20px; }
+.cc-two { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.cc-big { display:grid; grid-template-columns:128px 1fr; gap:16px; align-items:center; text-align:left; padding:16px; font:inherit; color:var(--v-text-2); background:var(--v-surface); border:2px solid var(--v-border-strong); border-radius:22px; cursor:pointer; }
+.cc-big:hover { border-color:var(--v-accent); }
+.cc-pic { position:relative; display:flex; align-items:center; justify-content:center; width:128px; height:128px; border-radius:16px; background:var(--v-accent-soft); overflow:hidden; }
+.cc-pic img { width:120px; }
+.cc-pic .cc-watch { position:absolute; top:5px; right:5px; width:44px; }
+.cc-pencil { width:84px; margin:22px 18px 0 0; fill:var(--v-surface); stroke:var(--v-accent-text); stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+.cc-watch { fill:var(--v-surface); stroke:var(--v-accent-text); stroke-width:5; stroke-linecap:round; }
+.cc-watch .cc-hand { stroke:var(--v-highlight); stroke-width:4.5; }
+.cc-abc { font:700 46px/1 Caveat,cursive; color:var(--v-pen-ink); padding:0 8px; background:linear-gradient(transparent 72%, var(--v-accent-light) 72%, var(--v-accent-light) 76%, transparent 76%); }
+.cc-words b { display:block; font-size:24px; line-height:1.2; color:var(--v-accent-text); margin-bottom:4px; }
+.cc-words > span { font-size:17px; line-height:1.4; }
+.cc-steps { list-style:none; counter-reset:cc; display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:20px 0 0; padding:14px; background:var(--v-surface); border:1px solid var(--v-border); border-radius:18px; font-size:15px; color:var(--v-text-2); }
+.cc-steps li::before { counter-increment:cc; content:counter(cc); display:block; width:30px; height:30px; margin:0 auto 4px; border-radius:50%; background:var(--v-accent-text); color:var(--v-on-accent); font-weight:700; line-height:30px; }
+.cc-free { font-size:14px; color:var(--v-text-2); margin:14px 0 0; }
+.cc-more { text-align:center; margin:6px 0 0; }
+.cc-more button, .cc-back { font:inherit; font-size:15px; color:var(--v-accent-text); background:none; border:0; padding:12px 8px; min-height:44px; cursor:pointer; text-decoration:underline; }
+.cc-back { text-decoration:none; padding-left:0; }
+.cc-top { display:flex; justify-content:space-between; align-items:center; margin:0; min-height:44px; font-size:14px; }
+.cc-top b { color:var(--v-accent-text); }
+.speed-card { max-width:620px; margin:0 auto 40px; scroll-margin-top:100px; font-size:17px; line-height:1.45; color:var(--v-text-2); }
+#screen-upload[data-check="fast"]:not([data-phase="photo"]) .speed-write { display:block; }
+#screen-speed { padding:24px 18px 40px; }
+.speed-card > p { margin:10px 0; }
+.speed-card h3 { font-size:20px; margin:0 0 6px; color:var(--v-text); }
+.speed-paper { padding:16px; font-size:20px; line-height:1.55; color:var(--v-text); background:var(--v-paper); border:1px solid var(--v-paper-border); border-radius:16px; }
+.speed-time { display:flex; align-items:center; justify-content:center; gap:16px; margin:12px 0 4px; }
+.speed-time .cc-watch { width:64px; }
+#speed-clock { font-size:46px; line-height:1; font-weight:700; font-variant-numeric:tabular-nums; color:var(--v-text); }
+.speed-say { text-align:center; }
+.speed-go { display:flex; width:100%; justify-content:center; min-height:54px; font-size:19px; margin-top:14px; }
+.speed-box { padding:16px; margin:12px 0; background:var(--v-surface); border:1px solid var(--v-border); border-radius:18px; }
+.speed-box p { margin:6px 0; }
+.speed-count { display:flex; align-items:center; justify-content:center; gap:22px; }
+.speed-count output { min-width:2.2ch; text-align:center; font-size:58px; line-height:1; font-weight:700; color:var(--v-accent-text); }
+.speed-count button { width:54px; height:54px; border-radius:50%; border:2px solid var(--v-accent); background:var(--v-surface); color:var(--v-accent-text); font:600 30px/1 inherit; font-size:30px; cursor:pointer; }
+.speed-count button:disabled { opacity:.4; cursor:default; }
+#speed-found-sub { text-align:center; }
+.speed-card mark { background:color-mix(in srgb, var(--v-accent) 22%, var(--v-surface)); color:inherit; border-radius:3px; padding:1px 2px; }
+.speed-two { display:grid; grid-template-columns:1fr 1fr; gap:10px; text-align:center; }
+.speed-two b { display:block; font-size:46px; line-height:1.05; color:var(--v-accent-text); }
+.speed-bar { height:12px; margin:12px 0; border-radius:9px; background:var(--v-surface-alt); overflow:hidden; }
+.speed-bar i { display:block; height:100%; background:var(--v-accent); }
+.speed-guide { width:100%; border-collapse:collapse; font-size:15px; text-align:center; }
+.speed-guide caption { font-size:14px; text-align:left; padding:6px 0; color:var(--v-text-2); }
+.speed-guide :is(th, td) { padding:5px 2px; border-top:1px solid var(--v-border); }
+.speed-guide th[scope="row"] { text-align:left; }
+.speed-small { font-size:14px; }
+.speed-small a { color:var(--v-accent-text); }
+.is-well { color:var(--v-success); }
+.is-work { color:var(--v-accent-text); }
+.speed-drills { margin:0; padding-left:24px; }
+.speed-drills li { padding:6px 0; }
+.speed-drills b { color:var(--v-text); }
+@media (max-width:760px){
+  .cc-two { grid-template-columns:1fr; gap:14px; }
+  .check-choose { margin-bottom:28px; }
+  .cc-big { grid-template-columns:112px 1fr; }
+  .cc-pic { width:112px; height:112px; }
+  .cc-pic img { width:106px; }
+}
