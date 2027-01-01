@@ -1113,8 +1113,11 @@ const FIT_MIN = 0.84;            /* scale floor: below this, spill instead */
 /* The free report is two sheets by design, and a real photo's text runs
    longer than the test fixture's: on 2026-10-07 its second sheet needed
    0.838, just under FIT_MIN, so it spilled and printed as 3-4 pages with
-   blank ones between. Its pages may shrink a little further instead. */
+   blank ones between. Its pages may shrink a little further instead.
+   Three strong skills in the teacher's note make sheet 1 need 0.77
+   (2027-01-01), so that sheet has the floor Pro's practice page has. */
 const FIT_MIN_FREE = 0.78;
+const FIT_MIN_FREE_FIRST = 0.76;
 /* Pro's practice page with the longest spelling and grammar rows and the
    letter-style box needs a little more than that: at 0.78 it spilled onto a
    third sheet (2026-12-29, #138). */
@@ -1174,6 +1177,7 @@ function fitPrintPages(host){
   host.querySelectorAll('section.page').forEach(pageEl=>{
     pageEl.style.zoom = ''; pageEl.style.width = ''; pageEl.style.minHeight = '';
     const floor = pageEl.classList.contains('practice-pro') ? FIT_MIN_PRO_PRACTICE
+      : pageEl.classList.contains('snapshot-page') ? FIT_MIN_FREE_FIRST
       : pageEl.classList.contains('free-report') ? FIT_MIN_FREE : FIT_MIN;
     /* Width compensation reflows the text, which changes the height, so
        measure the rendered (zoomed) content again after each step and keep
@@ -1218,7 +1222,47 @@ function fitPrintPages(host){
       pageEl.style.width = 'calc('+A4_MM.w+'mm / '+z+')';
       pageEl.style.minHeight = 'calc('+A4_MM.h+'mm / '+z+')';
     }
+    /* Sheet 1 went straight to its floor and fits: keep the text as large as
+       the sheet allows. */
+    if (floor === FIT_MIN_FREE_FIRST && pageEl.style.zoom && z <= floor + 0.001){
+      const at = s=>{ pageEl.style.zoom = String(s); pageEl.style.width = 'calc('+A4_MM.w+'mm / '+s+')'; pageEl.style.minHeight = 'calc('+A4_MM.h+'mm / '+s+')'; };
+      const fits = s=>{ at(s); pageEl.style.minHeight = '0px'; return pageEl.getBoundingClientRect().height <= sheetH + 1; };
+      let best = z;
+      while (best < 0.99 && fits(Math.round((best + 0.01) * 100) / 100)) best = Math.round((best + 0.01) * 100) / 100;
+      at(best);
+    }
   });
+}
+/* beforeprint comes while the page still has its screen layout, where sheet 1
+   is taller than on paper (and a phone stacks it in one column), so the fit
+   gave up and the sheet spilled. Measure with the style sheets' print rules on
+   and the widths of an A4 sheet, then put every rule back. Waiting for the
+   print layout itself is too late: Chrome then adds blank sheets. */
+function paperMedia(text){
+  const w = A4_MM.w * 96/25.4, on = '(min-width:0px)', off = '(max-width:0px)';
+  return text.replace(/\b(only\s+)?print\b/g, 'all').replace(/\b(only\s+)?screen\b/g, 'not all')
+    .replace(/\(\s*(min|max)-width\s*:\s*([\d.]+)px\s*\)/g, (_m, side, px)=>(side==='max' ? w<=+px : w>=+px) ? on : off)
+    .replace(/not all and [^,]*/g, 'not all');
+}
+function inPaperLayout(measure){
+  const changed = [];
+  const visit = rules=>{
+    for (const rule of rules){
+      if (rule.media && !rule.styleSheet){
+        const was = rule.media.mediaText, now = paperMedia(was);
+        if (now !== was){ changed.push([rule.media, was]); rule.media.mediaText = now; }
+      }
+      if (rule.cssRules) visit(rule.cssRules);
+    }
+  };
+  try{
+    for (const sheet of document.styleSheets){
+      let rules = null;
+      try{ rules = sheet.cssRules; }catch(_e){ /* another site's sheet cannot be read */ }
+      if (rules) visit(rules);
+    }
+    return measure();
+  }finally{ changed.forEach(([media, was])=>{ media.mediaText = was; }); }
 }
 function unfitPrintPages(host){
   host.classList.remove('stu-printing');
@@ -1230,7 +1274,7 @@ function unfitPrintPages(host){
 let printFitWired = false;
 function wirePrintFit(host){
   if (printFitWired) return; printFitWired = true;
-  window.addEventListener('beforeprint', ()=>fitPrintPages(host));
+  window.addEventListener('beforeprint', ()=>inPaperLayout(()=>fitPrintPages(host)));
   window.addEventListener('afterprint', ()=>unfitPrintPages(host));
   let resized = 0;
   window.addEventListener('resize', ()=>{ clearTimeout(resized); resized = setTimeout(()=>trimSkillColumns(host), 150); });
