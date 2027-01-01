@@ -420,6 +420,28 @@ function wireStudent(host){
   });
 }
 
+/* The one-minute test's count (written, left), or null. The student counts or
+   corrects it on the check page; the photo does not measure it. */
+function speedCount(v){
+  const ok=n=>Number.isInteger(n)&&n>=0&&n<1000;
+  return v&&ok(v.written)&&v.written>0&&ok(v.left)?{written:v.written,left:v.left}:null;
+}
+function timeProof(t, speedTest){
+  const s=speedCount(speedTest), blank='<i class="p2-fill" aria-hidden="true"></i>';
+  if(s) return `<p><b class="p2-count">${s.written}</b> ${esc(t.n('ease.time.words',s.written))}</p><small class="p2-long">${esc(t.n('ease.time.left',s.left))} ${esc(t('ease.time.note'))}</small>`;
+  return `<small class="p2-long">${esc(t('ease.time.how'))}</small><small class="p2-fills"><span class="p2-short">${esc(t('ease.time.short'))}</span><span>${esc(t('ease.time.today'))} ${blank}</span><span>${esc(t('ease.time.week'))} ${blank}</span></small>`;
+}
+/* The check page gives the count after the report is drawn, so only this
+   part is drawn again. It stays in the open page: not sent, not saved. */
+function setSpeedTest(value){
+  const s=speedCount(value);
+  if(!s||!lastRender||!lastRender.host.isConnected) return false;
+  lastRender.data.speedTest=s;
+  const box=lastRender.host.querySelector('.p2-proof-time');
+  if(box) box.innerHTML=timeProof(translatorFor(lastRender.data),s);
+  return !!box;
+}
+
 function rerender(){
   if (!lastRender || !lastRender.host.isConnected) return null;
   return render(lastRender.host, lastRender.data);
@@ -690,7 +712,8 @@ function render(host, data){
     const inside=gaps.filter(p=>p.bbox[1]<region[3]&&p.bbox[1]+p.bbox[3]>region[1]);
     const draw=vw=>inside.map(p=>{const [x,y,w,h]=p.bbox, my=y+h/2, sw=vw*0.009;
       return line([x,my],[x+w,my],'sn-m-gap',sw)+line([x,y+h*0.3],[x,y+h*0.7],'sn-m-gap',sw)+line([x+w,y+h*0.3],[x+w,y+h*0.7],'sn-m-gap',sw);}).join('');
-    mRows.push({key:'gaps',strip:strip(region,draw),text:t(gaps[0].direction==='narrower'?'m.gaps.narrower':'m.gaps.wider'),scores:[8]});
+    const way=gaps[0].direction==='narrower'?'narrower':'wider';
+    mRows.push({key:'gaps',strip:strip(region,draw),text:t('m.gaps.'+way),proof:'ease.proof.gaps.'+way,scores:[8]});
   }
   // A page can have too few clear gaps to measure, as when words run
   // together. The row then says so (owner, 2026-12-25). Letter formation
@@ -706,13 +729,13 @@ function render(host, data){
     // Written as a teacher would say it: nearly straight below 3 degrees
     // on average; the red line climbs when its right end is higher.
     const lean=t(ms.slope.mean_deg<3?'m.slope.flat':'m.slope.tilt')+' '+t(q[1]<p[1]?'m.slope.up':'m.slope.down');
-    mRows.push({key:'slope',strip:strip(pad(L.bbox,0.04,0.35),draw),text:lean,scores:[7]});
+    mRows.push({key:'slope',strip:strip(pad(L.bbox,0.04,0.35),draw),text:lean,proof:'ease.proof.slope.'+(q[1]<p[1]?'up':'down'),scores:[7]});
   }
   // 3. How tall the small letters are: the line's small-letter band.
   if(ms.size&&ms.size.line){
     const L=ms.size.line;
     const draw=vw=>line(L.midline[0],L.midline[1],'sn-m-band',vw*0.007)+line(L.baseline[0],L.baseline[1],'sn-m-band',vw*0.007);
-    mRows.push({key:'size',strip:strip(pad(L.bbox,0.02,0.3),draw),text:t('m.size.text'),scores:[5,6]});
+    mRows.push({key:'size',strip:strip(pad(L.bbox,0.02,0.3),draw),text:t('m.size.text'),proof:'ease.proof.size',scores:[5,6]});
   }
   // 4. Where each line starts: the usual starting edge, and an arrow to a
   //    line that starts away from it.
@@ -734,7 +757,7 @@ function render(host, data){
     const ring=(b,vw)=>`<ellipse class="sn-m-read sn-m-ring" cx="${b[0]+b[2]/2}" cy="${b[1]+b[3]/2}" rx="${(Math.max(b[2],b[3]*0.32)*0.85).toFixed(1)}" ry="${(b[3]*0.55).toFixed(1)}" stroke-width="${(vw*0.007).toFixed(2)}"/>`;
     const draw=vw=>line(u0,u1,'sn-m-read',vw*0.008,'7 5')+hard.map(l=>ring(l.bbox,vw)).join('');
     const said=t(ms.reading.confidence_pct>=70?'m.read.easy':'m.read.hard')+' '+t(hard.length>1?'m.read.circled':hard.length?'m.read.circled.one':'m.read.line');
-    mRows.push({key:'read',strip:strip(pad(L.bbox,0.03,0.3),draw),text:said,how:t(hard.length?'m.read.how':'m.read.how.line'),scores:[1,19]});
+    mRows.push({key:'read',strip:strip(pad(L.bbox,0.03,0.3),draw),text:said,how:t(hard.length?'m.read.how':'m.read.how.line'),proof:'ease.proof.read',scores:[1,19]});
   }
   const mRow=r=>`<div class="sn-m" data-measure="${r.key}">${r.strip||'<div class="sn-m-strip sn-m-none"></div>'}<div class="sn-m-what"><h4>${esc(t('m.'+r.key+'.h'))}</h4><p>${esc(r.text)} <small>${esc(r.how||t('m.'+r.key+'.how'))}</small></p></div><div class="sn-m-scores">${byScore(r.scores).map(scoreChip).join('')}</div></div>`;
   const group=(label,ns)=>`<div class="sn-m-group"><b>${esc(label)}</b><div class="sn-m-scores sn-m-row">${byScore(ns).map(scoreChip).join('')}</div></div>`;
@@ -884,9 +907,19 @@ function render(host, data){
   // Ease and speed: the Free report's answer to a tired hand and running out
   // of time. It measures nothing and says so; step 2 names this page's first
   // exercise.
+  // The proof in the box (owner approval 2027-01-01, from before and after
+  // pictures). Step 2: page 1's marked strip for the skill its exercise
+  // practises, or nothing when that skill has no strip. Step 3: the words
+  // counted in the one-minute test, or lines to write them on.
+  const PROOF={8:'gaps',7:'slope',5:'size',1:'read',18:'read'};
+  const proofRow=firstEx&&mRows.find(r=>r.key===PROOF[firstRow.f.n]&&r.strip&&r.proof);
+  const easeProof={
+    2:proofRow?`<div class="p2-proof p2-proof-page">${proofRow.strip}<small>${esc(t('ease.proof'))} ${esc(t(proofRow.proof))}</small></div>`:'',
+    3:`<div class="p2-proof p2-proof-time">${timeProof(t,data.speedTest)}</div>`,
+  };
   const easeNote=free&&firstEx?`<div class="p2-ease"><p class="p2-ease-h"><b>${esc(t('ease.title'))}</b> ${esc(t('ease.intro'))}</p>
-      <ol>${[1,2,3].map(k=>`<li><b>${k}. ${esc(t(`ease.${k}.h`))}</b> <span>${esc(t(`ease.${k}`,{exercise:firstEx.title}))}</span></li>`).join('')}</ol>
-      <p>${esc(t('ease.rest'))}</p><p class="p2-ease-hurt"><b>${esc(t('ease.hurt'))}</b> ${esc(t('ease.hurt.text'))}</p>
+      <ol>${[1,2,3].map(k=>`<li><b>${k}. ${esc(t(`ease.${k}.h`))}</b> <span>${esc(t(`ease.${k}`,{exercise:firstEx.title}))}</span>${easeProof[k]||''}</li>`).join('')}</ol>
+      <p>${esc(t('ease.rest'))}</p><p class="p2-ease-why"><b>${esc(t('ease.why'))}</b> ${esc(t('ease.why.text'))}</p><p class="p2-ease-hurt"><b>${esc(t('ease.hurt'))}</b> ${esc(t('ease.hurt.text'))}</p>
       <p class="p2-ease-more"><b>${esc(t('hard.title'))}</b> ${esc(t('hard.text.free'))} ${esc(t('hard.more'))} <a href="${esc(hardURL)}" target="_blank" rel="noopener">${SITE}/signs-child-needs-handwriting-help</a></p></div>`:'';
   /* How to hold the pencil and the hand exercises (owner approval 2027-01-01,
      from before and after pictures). report.css hides the block until the
@@ -1157,7 +1190,7 @@ function fitPrintPages(host){
        without the "few weeks" line, before a page may spill. The rest and
        "does your hand hurt" lines always print. */
     const ease = pageEl.querySelector('.p2-ease');
-    if (ease) delete ease.dataset.trim;
+    if (ease){ delete ease.dataset.trim; delete ease.dataset.proof; }
     let hands = pageEl.querySelector('.p2-hands');   /* the hand pictures: smaller, then left out */
     if (hands) delete hands.dataset.trim;
     if (hands && hands.querySelector('[data-art-slot]')) hands = null;   /* hidden: no pictures */
@@ -1170,6 +1203,8 @@ function fitPrintPages(host){
       if (h <= sheetH + 1) break;
       if (z <= floor + 0.001){            /* too tall even at the floor */
         pageEl.style.zoom=''; pageEl.style.width=''; pageEl.style.minHeight='';
+        /* Then the strip, the study line and step 3's long text: page 1 prints the strip too. */
+        if (ease && !ease.dataset.proof && (!hands || hands.dataset.trim)){ ease.dataset.proof = 'short'; z = 1; i = -1; continue; }
         if (hands && hands.dataset.trim !== 'all'){ hands.dataset.trim = hands.dataset.trim ? 'all' : 'tight'; z = 1; i = -1; continue; }
         if (ease && ease.dataset.trim !== 'more'){
           ease.dataset.trim = ease.dataset.trim ? 'more' : 'steps';
@@ -1202,5 +1237,5 @@ function wirePrintFit(host){
 }
 
 if (document.readyState !== 'complete') window.addEventListener('load', ()=>fillReportArt(document), { once:true });
-global.VahiniReport = { render, rerender, audience, setAudience, fitPrintPages, unfitPrintPages, trimSkillColumns, classificationPanels, applyPenDynamics, fillReportArt, modelHTML, stepList, MODEL_KINDS: Object.keys(MODEL_WORDS).concat(['margin','waves','ovals','push-pulls','page']) };
+global.VahiniReport = { render, rerender, setSpeedTest, audience, setAudience, fitPrintPages, unfitPrintPages, trimSkillColumns, classificationPanels, applyPenDynamics, fillReportArt, modelHTML, stepList, MODEL_KINDS: Object.keys(MODEL_WORDS).concat(['margin','waves','ovals','push-pulls','page']) };
 })(window);
