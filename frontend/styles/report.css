@@ -1275,6 +1275,29 @@ body.has-bar .page:first-of-type{ margin-top:74px; }
   .p2-sub:has(+ .p2-ease[data-trim="more"]){ display:none; }
   .p2-ease[data-trim] li span, .p2-ease[data-trim] .p2-ease-h, .free-report.compact-report .p2-ease[data-trim="more"] .p2-ease-more{ display:none; }
 }
+/* Proof in the ease box: a strip of the child's page, and the one-minute count. */
+.p2-proof{ margin-top:5px; padding:6px 8px; border:1px solid var(--v-border); border-radius:8px; background:var(--card); }
+.p2-proof .sn-m-strip{ height:auto; aspect-ratio:4; }
+.p2-proof small{ display:block; margin-top:4px; font:500 11.5px/1.35 var(--sans); color:var(--v-text); }
+.p2-proof-time small:first-child{ margin-top:0; }
+.p2-proof .p2-short{ display:none; }
+.p2-proof .p2-fills{ display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; }
+.p2-proof .p2-fills span{ white-space:nowrap; }
+.p2-proof .p2-fill{ display:inline-block; width:44px; border-bottom:1.5px solid var(--v-accent); }
+.free-report.compact-report .p2-ease li .p2-count{ display:inline; font:700 22px/1.1 var(--serif); }
+.free-report.compact-report .p2-ease .p2-ease-why{ margin-top:3px; }
+/* On paper the strip is small (page 1 prints it large). fitPrintPages() sets
+   data-proof="short" on a full page: no strip and no study line there, and
+   one line in step 3, so the hand pictures keep their place. */
+:is(.stu-printing, .pdf-capture) .p2-proof{ margin-top:3px; padding:3px 6px; }
+:is(.stu-printing, .pdf-capture) .p2-proof .sn-m-strip{ aspect-ratio:6; }
+:is(.stu-printing, .pdf-capture) .p2-proof small{ margin-top:2px; font-size:10.5px; line-height:1.25; }
+.stu-printing .p2-ease[data-proof] :is(.p2-proof-page, .p2-ease-why, .p2-long), .stu-printing .p2-ease[data-trim] .p2-proof{ display:none; }
+.stu-printing .p2-ease[data-proof] .p2-proof-time{ margin:0; padding:0; border:0; background:none; }
+.stu-printing .p2-ease[data-proof] .p2-fills{ margin:2px 0 0; gap:2px 8px; }
+.stu-printing .free-report.compact-report .p2-ease[data-proof] .p2-proof-time p{ font-size:11px; line-height:1.25; }
+.stu-printing .p2-ease[data-proof] .p2-short{ display:inline; }
+.stu-printing .free-report.compact-report .p2-ease[data-proof] li .p2-count{ font:inherit; font-weight:700; }
 @media screen and (max-width:640px){ .free-report.compact-report .p2-ease ol{ grid-template-columns:1fr; gap:6px; } }
 /* The hand pictures under the ease box: hidden until the host's map has
    filled every one, so a report without the drawings keeps its layout. */

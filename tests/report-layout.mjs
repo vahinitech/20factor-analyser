@@ -195,6 +195,13 @@ export async function checkPracticePrint(browser, baseUrl){
     const normal=await strip();
     add(normal.box&&normal.caution&&!normal.steps&&normal.pictures===8&&normal.rows===1&&!normal.trim,'Free: the hand pictures print as one row with the caution',JSON.stringify(normal));
     add(await pdfPages(page)===2,'Free: with the hand pictures it prints on two A4 pages');
+    const proof=()=>page.evaluate(()=>{const seen=e=>!!e&&e.getClientRects().length>0,b=document.querySelector('.p2-ease');
+      return {short:b.dataset.proof||'',fills:[...b.querySelectorAll('.p2-fill')].filter(seen).length,count:seen(b.querySelector('.p2-count')),strip:seen(b.querySelector('.p2-proof-page')),page1:seen(document.querySelector('.snapshot-page .sn-m-strip'))};});
+    const lines=await proof();
+    add(lines.fills===2&&(lines.strip||lines.page1),'Free: the ease box prints lines for the one-minute count, and the strip prints there or on page 1',JSON.stringify(lines));
+    await page.evaluate(()=>VahiniReport.setSpeedTest({written:14,left:36}));
+    const counted=await strip(), number=await proof();
+    add(number.count&&counted.box&&counted.pictures===8&&await pdfPages(page)===2,'Free: with a one-minute count the hand pictures still print, on two A4 pages',JSON.stringify({counted,number}));
     await renderLongest(page,false);
     const longest=await strip();
     add(!longest.box,'Free: the longest page leaves the hand pictures out of print',JSON.stringify(longest));
