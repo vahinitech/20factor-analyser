@@ -92,6 +92,8 @@ try {
     assert.equal(await page.locator('.stu-greet .stu-proof').count(), 0, 'no strength is claimed');
     assert.ok((await page.locator('.stu-greet').innerText()).includes(en['stu.nostrength']), 'it says there is one thing to practise');
     assert.ok(await page.locator('.stu-work .sn-m-gap, .stu-work .sn-m-slope, .stu-work .sn-m-read, .stu-work .sn-m-band').count(), 'its marks are drawn');
+    // Rest, and what to do when the hand hurts, beside the amount (vahini-web#618).
+    assert.equal(await page.locator('.stu-work .stu-rest').innerText(), `${en['stu.rest']}\n${en['stu.hurt']} ${en['stu.hurt.text']}`);
     // No score and no skill name: the only numbers are the practice amount
     // and how many things the card lists.
     const words = (await card.evaluate((el) => {

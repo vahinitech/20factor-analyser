@@ -206,13 +206,15 @@ TIP_LIBRARY = [
         "relevant": lambda ctx: True,
         "priority": lambda ctx: 3.0 + (10.0 - _score(ctx, 13)) * 0.9,
         "text": lambda ctx: (
-            "Three habits that build real speed. One: when copying or "
+            "Three habits for writing with more flow. One: when copying or "
             "making notes, do not write word-by-word with your eyes on "
             "the source - read the whole sentence, then write it from "
             "memory without looking back, so your hand keeps moving "
-            "instead of stopping after every word. Two: set a timer for "
-            "5, 10 or 15 minutes and write as fast as you can for just "
-            "that window - short daily sprints make speed a habit. "
+            "instead of stopping after every word. Two: write one "
+            "sentence three times, each time a little quicker, and slow "
+            "down again when the letters are less clear. Rest your hand "
+            "between turns, stop after 15 minutes a day, and stop at "
+            "once if your hand hurts. "
             "Three: read as many books as you can; a word you have "
             "seen many times is a word you can spell without stopping "
             "to think, so your hand keeps going."
@@ -592,13 +594,12 @@ TIP_LIBRARY = [
             "needless jargon - and break any of these rules before "
             "writing something ugly. Every sentence you shorten is "
             "strokes your hand never has to make, so plain wording "
-            "shows up on paper as faster, fresher handwriting - "
-            "especially against an exam clock."
+            "leaves more time for clear letters, in an exam too."
         ),
         "why": lambda ctx: (
             "shown because Speed Consistency scored "
-            f"{_score(ctx, 13):.1f}/10 - shorter words are the "
-            "cheapest speed you will ever buy"
+            f"{_score(ctx, 13):.1f}/10 - shorter words "
+            "give your hand less to write"
             if _score(ctx, 13) < 7.0
             else "shown as word-craft that quietly helps the hand"
         ),

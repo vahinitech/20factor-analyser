@@ -11,7 +11,11 @@ const banned = new RegExp('\\b(' + AVOID.join('|') + ')(s|ed|ing|ly|ness|er|est)
 // No claim to diagnose, treat or "overcome" anything (owner's growth plan,
 // 2026-10-11): the report encourages practice and points to a teacher or an
 // occupational therapist when writing stays hard.
-const claims = /\b(cur(e|es|ed|ing)|overcom\w*|disorder\w*|diagnos\w*)\b/i;
+// Nor a promise of speed or of pain going (vahini-web#614). The pattern is
+// the catalogue's own, practice_catalog.claim_pattern().
+const claims = new RegExp([...fs.readFileSync('backend/report/practice_catalog.py', 'utf8').match(/def claim_pattern\(\):[\s\S]*?re\.I/)[0].matchAll(/ r"([^"]*)"/g)].map(m => m[1]).join(''), 'i');
+for (const yes of ['it cures', 'Write as fast as you can', 'It makes you faster', 'the pain goes', 'write through the pain']) assert.ok(claims.test(yes), yes);
+for (const no of ['Exercises alone do not make you faster.', 'Write it again, a little faster.', 'secure']) assert.ok(!claims.test(no), no);
 const python = fs.readFileSync('backend/report/practice_catalog.py', 'utf8');
 for (const word of ['cure', 'overcome', 'disorder', 'diagnos']) assert.ok(python.includes(`"${word}"`), `practice_catalog.CLAIM_WORDS lists ${word}`);
 for (const word of AVOID) assert.ok(python.includes(`"${word}"`), `practice_catalog.AVOID_WORDS lists ${word}`);
