@@ -1,0 +1,2 @@
+- Fixed: the "Improve your writing speed" coach tip in the API no longer says to write as fast as you can. It asks for short turns at a speed where the letters stay clear, a rest between turns, and to stop if the hand hurts (vahini-web#613).
+- Added: no catalogue entry, report sentence or coach tip may promise speed or that pain will go (vahini-web#614).
