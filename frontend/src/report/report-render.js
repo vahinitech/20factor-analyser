@@ -1044,6 +1044,7 @@ function render(host, data){
         ${proofBox(pr)}<p>${esc(t(pr?pr.say:'stu.noproof'))}${todo&&t.has(todo)?` ${esc(t(todo))}`:''}</p>
         ${t.has('stu.why.'+now.n)?`<p class="stu-why">${esc(t('stu.why.'+now.n))}</p>`:''}
         ${plan?`<div class="stu-plan">${artImg('practise','stu-plan-art')}<span>${esc(plan)}</span></div>`:''}
+        <p class="stu-rest">${esc(t('stu.rest'))}<br><b>${esc(t('stu.hurt'))}</b> <span>${esc(t('stu.hurt.text'))}</span></p>
         ${sheet?`<a class="stu-btn" href="${esc(sheetURL(sheet))}" target="_blank" rel="noopener">${esc(t('stu.sheet'))}</a>`:''}
         <p class="stu-again">${esc(t('stu.again'))}</p></div>`;
     }

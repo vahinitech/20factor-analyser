@@ -1389,6 +1389,8 @@ body.has-bar .page:first-of-type{ margin-top:74px; }
 .stu-proof .sn-m-strip{ height:auto; aspect-ratio:3.2; border:1px solid var(--v-border); background:var(--v-paper); }
 .stu-why{ color:var(--v-success); font-weight:600; font-size:14px !important; }
 .stu-plan{ display:flex; gap:10px; align-items:center; border-radius:12px; padding:10px 12px; background:var(--v-accent-soft); color:var(--v-accent-text); font-weight:600; }
+.stu-rest b{ color:var(--v-text); }
+.stu-rest span{ display:inline-block; }
 .stu-plan-art{ width:44px; height:44px; object-fit:contain; flex:none; }
 .stu-btn{ display:block; text-align:center; border-radius:12px; padding:12px 16px; background:var(--v-accent); color:var(--v-on-accent); font:700 16px var(--sans); text-decoration:none; }
 .stu-btn:focus-visible, .stu-more:focus-visible{ outline:3px solid var(--v-accent-text); outline-offset:2px; }
