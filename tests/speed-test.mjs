@@ -161,11 +161,25 @@ try {
   await page.click('#speed-more'); await page.click('#speed-more'); await page.click('#speed-less');
   assert.equal(await page.locator('#speed-count').innerText(), '15', 'the student can correct it');
   await page.click('#speed-less');
+  const everything = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href, document.cookie]));
+  const unanswered = await everything(), requests = [];
+  page.on('request', (q) => requests.push(q.url()));
+  // Two questions nobody has to answer: nothing chosen first, a second tap takes an answer back.
+  const pressed = () => page.locator('#speed-ask [aria-pressed="true"]').count();
+  assert.equal(await pressed(), 0, 'no answer is chosen for the student');
+  await page.click('[data-ask="time"][data-say="no"]'); await page.click('[data-ask="time"][data-say="no"]');
+  assert.equal(await pressed(), 0);
+  await page.click('[data-ask="press"][data-say="no"]'); await page.click('[data-ask="press"][data-say="yes"]');
+  await page.click('[data-ask="time"][data-say="yes"]');
+  assert.equal(await pressed(), 2, 'one answer each');
+  assert.ok(await everything() === unanswered && !requests.length, 'an answer is not kept, sent or put in the address');
+  await page.evaluate(() => scrollTo(0, 0));
+  if (SHOT) await page.screenshot({ path: `${SHOT}/ask-390.png`, fullPage: true });
   await page.click('#speed-yes');
   assert.deepEqual([await page.locator('#speed-written').innerText(), await page.locator('#speed-left').innerText()], ['14', '38'], 'written and left add up to the paragraph');
   assert.equal(await page.locator('#speed-well').innerText(), 'Going well: Letter shapes, Even letter sizes, Spaces between words');
   assert.equal(await page.locator('#speed-work').innerText(), 'Practise: Staying on the line', 'nothing is said about spelling when no word was found');
-  assert.deepEqual(await page.locator('#speed-drills b').allInnerTexts(), ['Sit letters on the line.', 'One sentence, three times.', 'Hold the pencil gently.']);
+  assert.deepEqual(await page.locator('#speed-drills b').allInnerTexts(), ['Sit letters on the line.', 'One sentence, three times.', 'Look less, write more.', 'Press a little lighter.']);
   assert.ok(await wide(page) <= 0, 'no sideways scroll');
   await page.evaluate(() => scrollTo(0, 0));
   if (SHOT) await page.screenshot({ path: `${SHOT}/result-390.png`, fullPage: true });
@@ -179,7 +193,7 @@ try {
   assert.ok(fast.sent[0].body === neat.sent[0].body, 'the request is the same whichever button was pressed');
   assert.doesNotMatch(fast.sent[0].body, /Every morning|expected_text"\r\n\r\n\S/);
   const added = (await store()).replace(/"vahini_[^"]*"/g, (k) => (before.includes(k) ? '' : k));
-  assert.doesNotMatch(added, /speed|minute|words|choose/i, 'nothing of the test is kept in the browser');
+  assert.doesNotMatch(added, /speed|minute|words|choose|press|ask/i, 'nothing of the test is kept in the browser');
   // The saved history of neat and fast holds the same things.
   const kept = (p) => p.evaluate(() => JSON.stringify(Object.keys(localStorage).sort()));
   assert.equal(await kept(page), await kept(neat.page));

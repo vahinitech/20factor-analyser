@@ -842,6 +842,14 @@
     </div>
     <p class="speed-paper" id="speed-passage"></p>
     <p><mark>Blue</mark> is what you wrote in the minute. The rest is still left.</p>
+    <!-- Two questions a photo cannot answer (vahini-web#616). Skipping them is
+         fine, and the answers never leave this open page. -->
+    <div class="speed-box speed-more">
+      <h3>Two quick questions</h3>
+      <p class="speed-small">You can skip these. Your answers are not sent or saved.</p>
+      <div class="speed-q" role="group" aria-label="Turn your page over. Can you feel the writing?"><p>Turn your page over. Can you feel the writing?</p><div><button type="button" data-ask="press" data-say="yes" aria-pressed="false">Yes</button><button type="button" data-ask="press" data-say="no" aria-pressed="false">No</button></div></div>
+      <div class="speed-q" role="group" aria-label="Do you run out of time in class or in exams?"><p>Do you run out of time in class or in exams?</p><div><button type="button" data-ask="time" data-say="yes" aria-pressed="false">Yes</button><button type="button" data-ask="time" data-say="no" aria-pressed="false">No</button></div></div>
+    </div>
     <button type="button" class="btn btn-primary speed-go" id="speed-yes">Yes, show my report</button>
   </div>
   <div class="speed-card" id="speed-result" hidden>
