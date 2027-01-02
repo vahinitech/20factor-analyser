@@ -1,0 +1,2 @@
+- A photo taken 1.5 to 8 degrees askew is now turned level before it is read, so the same page gets nearly the same scores held straight or tilted. The report says how far (`levelled`), and its pictures are turned the same way (#459).
+- A word or a gap that was read wrongly, several times larger than every other on the page, no longer sets the Letter Size or Word Spacing score, and the words printed on our own practice sheets are never scored as handwriting (#459).

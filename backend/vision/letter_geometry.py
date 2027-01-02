@@ -893,6 +893,16 @@ SIZE_LINE_MIN = 0.5
 SIZE_BAND = (0.15, 0.8)
 SIZE_MIN_WORDS = 3
 SIZE_TREND_LINES = 4
+# A "word" this many times the page's median size, or as many times
+# smaller, was not measured right: two rows read as one, a printed heading,
+# a page edge. Real writing does not reach it (a planted oversized letter
+# is 1.7 times as tall). One such word of 224 pixels among 21-pixel words
+# took Letter Size from 6.7 to 0 on a photo tilted 3 degrees (#459).
+SIZE_WILD = 3.0
+# The same for a gap between two words: this many times the page's median
+# gap means the reader missed the words in between, so it says nothing
+# about spacing. A planted wide gap is 3 times as wide.
+GAP_WILD = 6.0
 
 
 def gap_units(lines, geo):
@@ -913,7 +923,19 @@ def gap_units(lines, geo):
     if not known:
         return [box_h for _, box_h in found]
     usual = float(np.median(known))
-    return [float(xh or usual) for xh, _ in found]
+    return [
+        float(
+            xh
+            if xh and usual / SIZE_WILD <= xh <= usual * SIZE_WILD
+            else usual
+        )
+        for xh, _ in found
+    ]
+
+
+def gap_limit(gaps):
+    """The widest word gap that can be one: GAP_WILD times the median."""
+    return GAP_WILD * float(np.median(gaps)) if gaps else 0.0
 
 
 def size_words(lines, geo, page_h):
@@ -935,6 +957,15 @@ def size_words(lines, geo, page_h):
                 ys.append(y)
     if len(words) < SIZE_MIN_WORDS:
         return []
+    median = float(np.median([wd["xheight"] for _, wd in words]))
+    kept = [
+        i
+        for i, (_, wd) in enumerate(words)
+        if median / SIZE_WILD <= wd["xheight"] <= median * SIZE_WILD
+    ]
+    if len(kept) < SIZE_MIN_WORDS:
+        return []
+    words, ys = [words[i] for i in kept], [ys[i] for i in kept]
     sizes = [wd["xheight"] for _, wd in words]
     median = float(np.median(sizes))
     if len({id(line) for line, _ in words}) >= SIZE_TREND_LINES:

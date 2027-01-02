@@ -241,6 +241,9 @@ def build_compact(payload, access, include=()):
         # The photo was read turned this far clockwise (page_turn.py):
         # boxes and marks are on the turned photo (#297).
         report["turned"] = payload["turned"]
+    if payload.get("levelled"):
+        # And then this many degrees clockwise to lie level (page_level.py).
+        report["levelled"] = payload["levelled"]
     if payload.get("facing_pages"):
         # Two facing pages: only the one named was scored, and boxes stay
         # on the whole photo (facing_pages.py).

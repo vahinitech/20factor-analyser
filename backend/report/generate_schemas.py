@@ -609,6 +609,20 @@ def common():
                     "when the photo was read as it is."
                 ),
             },
+            "pageLevel": {
+                "type": "number",
+                "minimum": -8,
+                "maximum": 8,
+                "description": (
+                    "Degrees clockwise the analyser turned the photo, after "
+                    "`turned`, because it was taken a few degrees askew "
+                    "(#459); negative is anticlockwise. Every box and mark "
+                    "in the report is on that photo, on a canvas grown to "
+                    "hold all of it, so a viewer turns its own copy the "
+                    "same way before drawing them. Absent when the photo "
+                    "was read as it is."
+                ),
+            },
             "facingPages": {
                 "type": "object",
                 "additionalProperties": False,
@@ -1283,6 +1297,7 @@ def expanded():
             "ruleset": ref("ruleset"),
             "age_band": ref("ageBand"),
             "turned": ref("pageTurn"),
+            "levelled": ref("pageLevel"),
             "facing_pages": ref("facingPages"),
             "language": ref("languageCheck"),
             "evidence": {
@@ -1476,6 +1491,7 @@ def compact():
             "ruleset": ref("ruleset"),
             "age_band": ref("ageBand"),
             "turned": ref("pageTurn"),
+            "levelled": ref("pageLevel"),
             "facing_pages": ref("facingPages"),
             "language": ref("languageCheck"),
             "style": ref("writingStyle"),

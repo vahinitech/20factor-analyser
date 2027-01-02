@@ -238,6 +238,8 @@ def _extract_features(arr: np.ndarray, lines, layout, paper=None):
     for l, unit in zip(lines, letter_geometry.gap_units(lines, geo)):
         line_gaps = computer_vision.line_word_gaps(arr, l, unit)
         word_gaps.extend(g / unit for g in line_gaps or [])
+    widest = letter_geometry.gap_limit(word_gaps)
+    word_gaps = [g for g in word_gaps if g <= widest]
     word_spread, word_odd = _word_spacing(word_gaps)
 
     full = " ".join(texts)

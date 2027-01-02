@@ -546,6 +546,22 @@ def _clean_share(text):
     return kept / len(text)
 
 
+# Words printed on our own sheets (vahinitech/EdTechBooks): the footer of the
+# ruled paper and the words beside its QR code. On a tilted photo the footer
+# was scored as the writer's smallest line (#459). Nobody is asked to write
+# these, so the words alone are enough.
+_OWN_SHEET = re.compile(
+    r"vahinitech\.?com|free(to)?printf?or?home|homeandclassr|"
+    r"checkyourenglish|"
+    r"handwritingforfree|scanwithaphone"
+)
+
+
+def _own_sheet(text):
+    words = "".join(c for c in text.lower() if c.isalpha() or c == ".")
+    return bool(_OWN_SHEET.search(words))
+
+
 def classify_lines(arr, lines, threshold=None):
     """Annotate each line with `printed_prob` and `printed_hint`.
 
@@ -690,6 +706,10 @@ def classify_lines(arr, lines, threshold=None):
             )
             ln["printed_hint"] = sign is not None
             ln["print_check"] = sign or "kept_no_second_sign"
+        if _own_sheet(text):
+            ln["printed_hint"] = True
+            ln["printed_prob"] = max(ln["printed_prob"], 0.95)
+            ln["print_check"] = "own_sheet"
         ln.pop("_feat", None)
         ln.pop("_sign", None)
         ln.pop("_model", None)

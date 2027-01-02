@@ -284,6 +284,8 @@ def _gap_places(arr, lines, geo):
         for px, x0, x1 in breaks or []:
             _x, y, _w, h = l["box"]
             gaps.append((px / unit, l, [x0, y, x1 - x0, h]))
+    widest = letter_geometry.gap_limit([g for g, _, _ in gaps])
+    gaps = [found for found in gaps if found[0] <= widest]
     if len(gaps) < MIN_GAPS:
         return []
     median = float(np.median([g for g, _, _ in gaps]))
