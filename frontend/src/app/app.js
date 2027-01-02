@@ -774,23 +774,38 @@ function imageToBlob(img){
   }).then(b=>b || VahiniOCR.canvasToBlob(c));
 }
 
-/* The photo turned the way the server read it (pyReport.turned, degrees
-   clockwise, #297): a page photographed on its side with no EXIF turn is
-   read upright, and every box and strip in the report is on the upright
-   page, so the report draws from a copy turned the same way. Capped like
-   the upload; resolves to the photo itself when there is nothing to do. */
-function turnedImage(img, turn){
-  if (![90, 180, 270].includes(turn)) return Promise.resolve(img);
+/* The photo turned the way the server read it: pyReport.turned, a quarter or
+   half turn clockwise for a page photographed on its side (#297), then
+   pyReport.levelled, a few degrees more for a photo taken askew (#459).
+   Every box and strip in the report is on that photo, so the report draws
+   from a copy turned the same way, on a canvas grown to hold all of it (the
+   sizes page_level.py uses). The corners take the photo's average colour.
+   Capped like the upload; resolves to the photo itself when there is nothing
+   to do. */
+function turnedImage(img, turn, level = 0){
+  const quarterTurn = [90, 180, 270].includes(turn) ? turn : 0;
+  if (!quarterTurn && !level) return Promise.resolve(img);
   const w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
   const s = Math.min(1, UPLOAD_MAX_SIDE / Math.max(w0, h0));
   const w = Math.max(1, Math.round(w0 * s)), h = Math.max(1, Math.round(h0 * s));
-  const quarter = turn !== 180;
+  const onSide = quarterTurn === 90 || quarterTurn === 270;
+  const uw = onSide ? h : w, uh = onSide ? w : h;
+  const r = Math.abs(level) * Math.PI / 180;
   const c = document.createElement('canvas');
-  c.width = quarter ? h : w; c.height = quarter ? w : h;
+  c.width = Math.round(uw * Math.cos(r) + uh * Math.sin(r));
+  c.height = Math.round(uh * Math.cos(r) + uw * Math.sin(r));
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  if (level){
+    const dot = document.createElement('canvas');
+    dot.width = dot.height = 1;
+    const one = dot.getContext('2d');
+    one.imageSmoothingQuality = 'high';
+    one.drawImage(img, 0, 0, 1, 1);
+    ctx.drawImage(dot, 0, 0, c.width, c.height);
+  }
   ctx.translate(c.width / 2, c.height / 2);
-  ctx.rotate(turn * Math.PI / 180);
+  ctx.rotate((quarterTurn + level) * Math.PI / 180);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   return new Promise(res=>{
     const done = url=>{
@@ -1102,10 +1117,10 @@ async function runPipeline(){
     measurements: pyReport.measurements || {},
     ambiguous_word_gaps: Array.isArray(pyReport.ambiguous_word_gaps) ? pyReport.ambiguous_word_gaps : [],
   };
-  // A photo the server read turned (#297): draw from a copy turned the
-  // same way, so "From your page" and every strip show it upright.
-  if (pyReport.turned){
-    img = await turnedImage(img, pyReport.turned);
+  // A photo the server read turned (#297) or levelled (#459): draw from a
+  // copy turned the same way, so "From your page" and every strip match.
+  if (pyReport.turned || pyReport.levelled){
+    img = await turnedImage(img, pyReport.turned, pyReport.levelled);
     if (img !== state.imageEl) detURL = await compressImageURL(img.src, 1100, 0.72);
   }
   // Redraw the sample with the detected word boxes (orange) + baselines

@@ -101,6 +101,23 @@ try {
     await page.close();
   }
 
+  // A photo taken a few degrees askew (#459): the server says how far it
+  // turned it level, and the report's copy is turned the same way on a
+  // canvas grown to hold all of it, alone or after a quarter turn.
+  for (const [extra, w, h] of [
+    [{ levelled: 4 }, 654, 840],
+    [{ levelled: -4 }, 654, 840],
+    [{ turned: 90, levelled: 4 }, 840, 654],
+    [{ levelled: 45 }, 600, 800],
+  ]){
+    const page = await run({ ...REPORT, ...extra });
+    await page.waitForSelector('#screen-report.on', { timeout: 20000 });
+    const shown = await shownPhoto(page);
+    assert.ok(Math.abs(shown.w / shown.h - w / h) < 0.005, `${JSON.stringify(extra)}: ${JSON.stringify(shown)}`);
+    if (process.env.SHOT_LEVEL && extra.levelled === 4 && !extra.turned) await page.locator('#report-host').screenshot({ path: process.env.SHOT_LEVEL });
+    await page.close();
+  }
+
   const page = await run({ ok: false, error: { code: 'turned_page' } });
   await page.waitForSelector('text=This photo is on its side', { timeout: 20000 });
   const panel = await page.locator('#screen-process .panel').innerText();

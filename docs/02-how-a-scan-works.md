@@ -20,6 +20,7 @@ Consistency (5), Baseline Alignment (7), Word Spacing (8) and Legibility (18)
 | Decode | JPEG, PNG, WebP; PDF uses page 1 only, drawn at 150 DPI | `computer_vision.to_numpy`, `computer_vision.py:39-99` |
 | Turn upright | The phone's EXIF orientation is applied, then RGB | `computer_vision.decode_image` |
 | Which way up | A photo taken sideways or upside down with no EXIF turn is found from its writing and turned upright before anything is read; when the lines run up and down and the way up is unclear, the page is refused (below) | `vision/page_turn.py`, `_upright` in `server/app.py` |
+| Level | A photo taken 1.5 to 8 degrees askew is turned level, all but the last degree, before anything is read (below) | `vision/page_level.py`, `_level` in `server/app.py` |
 | Shrink | Longest side at most `VAHINI_OCR_MAX_SIDE` (2200 by default, never under 960), LANCZOS. The website's stage compose file sets 2600; production uses the default | `config.py:96-98` |
 | Darken faint writing | Pencil and faint pen less than 15 grey levels darker than the paper are made as dark as ordinary writing, and printed lines on such a page are taken out. Real benchmark pages measure 69 or more and are not touched; a blank page is left as it is | `faint_ink.deepened`, called by `to_numpy` |
 | Repeat answers | The same bytes within 180 s get the stored answer | `cache.py`, key built at `server/app.py:835-840` |
@@ -58,6 +59,21 @@ full-size crops and the scores of the same photo taken upright
 pages). The report says `turned: 90` (or 180, 270) and the check page turns
 its own copy of the photo the same way before drawing it. An upright page
 costs about 30 ms and never asks the reader.
+
+**A photo taken askew (#459).** The same page 3 degrees askew scored up to 10
+points away from its straight photo on one factor: the line finder joined two
+rows, or cut one, and every size and gap taken from those boxes was off.
+`page_level.correction` finds the angle at which the page's rows of ink are
+sharpest and turns the photo level, all but one degree, before it is read.
+That degree stays because `features.TILT_FREE` counts a tilt so small as the
+writer's own. A page within 1.5 degrees, past 8, or whose rows are not at least
+twice as sharp when turned is left exactly as it was. The report says
+`levelled` (degrees clockwise, after `turned`), and the check page turns its
+own copy the same way. Two measuring rules go with it: a word more than 3
+times taller or smaller than the page's median, and a gap more than 6 times
+the median gap, are reading slips and are left out of Letter Size and Word
+Spacing; and the words printed on our own practice sheets are never scored as
+handwriting.
 
 The shrunk, upright picture is the **processed image**. Every box in a report
 (`bbox`, `source_size`, `coordinate_space: "processed-image"`) is in its

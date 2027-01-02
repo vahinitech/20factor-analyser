@@ -21,6 +21,9 @@ console.log('PASS compact client: five Free factors, preserved scores, null hand
 // A page the server set upright (#297) says how far it turned it; anything
 // but a quarter, half or three-quarter turn is drawn as sent.
 for(const turned of [90,180,270])assert.equal(context.VahiniCompact.decode({...response,turned},catalog).turned,turned);
+// So is a photo turned level (#459), within the 8 degrees the server uses.
+for(const levelled of [2.1,-7])assert.equal(context.VahiniCompact.decode({...response,levelled},catalog).levelled,levelled);
+for(const levelled of [undefined,0,45,'2'])assert.equal(context.VahiniCompact.decode({...response,levelled},catalog).levelled,0);
 for(const turned of [undefined,0,45,'90',-90,360])assert.equal(context.VahiniCompact.decode({...response,turned},catalog).turned,0);
 console.log('PASS compact client: turned is 90, 180 or 270, otherwise 0');
 // The style check (#351) reaches the report as styleProfile, so a joined

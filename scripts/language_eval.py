@@ -171,6 +171,7 @@ def gnhk(raw_dir, pages_dir, truth_dir):
     import numpy as np  # pylint: disable=import-outside-toplevel
     from vision import (  # pylint: disable=import-outside-toplevel
         computer_vision,
+        page_level,
     )
 
     for path in sorted(glob.glob(os.path.join(raw_dir, "*.json"))):
@@ -184,6 +185,8 @@ def gnhk(raw_dir, pages_dir, truth_dir):
         image = computer_vision.decode_image(raw, result.get("turned", 0))
         full_w = image.size[0]
         arr = np.asarray(image)
+        if result.get("levelled"):
+            arr = page_level.levelled(arr, result["levelled"])
         size = (result["proc_w"], result["proc_h"])
         if (arr.shape[1], arr.shape[0]) != size:
             arr = cv2.resize(arr, size, interpolation=cv2.INTER_AREA)

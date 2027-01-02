@@ -1009,6 +1009,12 @@
       ],
       "description": "Degrees the analyser turned the photo clockwise to read it upright, when it was taken sideways or upside down with no EXIF turn (#297). Every box and mark in the report is on the turned photo, so a viewer turns its own copy the same way before drawing them. Absent when the photo was read as it is."
     },
+    "pageLevel": {
+      "type": "number",
+      "minimum": -8,
+      "maximum": 8,
+      "description": "Degrees clockwise the analyser turned the photo, after `turned`, because it was taken a few degrees askew (#459); negative is anticlockwise. Every box and mark in the report is on that photo, on a canvas grown to hold all of it, so a viewer turns its own copy the same way before drawing them. Absent when the photo was read as it is."
+    },
     "facingPages": {
       "type": "object",
       "additionalProperties": false,

@@ -63,6 +63,7 @@ from vision import (
 from vision import (
     ink_geometry,
 )  # lines and geometry from the ink, for unread scripts
+from vision import page_level  # a photo a few degrees askew (#459)
 from vision import page_turn  # which way up the photo is (#297)
 from vision import facing_pages  # two pages in one photo: score one
 import scoring  # the 20-factor model (FactorScore/SectionScore/AnalysisResult)
@@ -647,26 +648,45 @@ def _upright(arr, raw, lang):
     return arr, verdict
 
 
-def _one_page(arr, raw, verdict):
+def _level(arr, raw, turn):
+    """(arr, raw, turn, degrees): a photo a few degrees askew turned level
+    (page_level.py), before the downscale and with its upright turn done,
+    so it stands in for the upload from here on and is read with turn 0.
+    degrees is how far clockwise it was turned, 0 for a photo left exactly
+    as it was."""
+    with perf.stage("level") as step:
+        degrees = page_level.correction(arr)
+        step.size(degrees=degrees)
+        if not degrees:
+            return arr, raw, turn, 0
+        log.info("photo turned level by %.1f degrees", degrees)
+        full = np.array(computer_vision.decode_image(raw, turn))
+        raw = page_level.level_photo(full, degrees)
+        arr = computer_vision.to_numpy(raw, max_side=MAX_OCR_SIDE)
+    return arr, raw, 0, degrees
+
+
+def _one_page(arr, raw, turn):
     """(arr, raw, turn, facing): with two facing pages in the photo
     (facing_pages.py), the working copy and the upload with only the
     first page with writing kept, left to right, and the rest painted
     its paper colour, so every later step reads one page. The kept
     photo is upright already, so it is read with turn 0; the answer
-    still says how far the upload was turned. facing is the answer's
+    still says how far the upload was turned. turn: how far the photo
+    still is from upright. facing is the answer's
     facing_pages field, or None for a photo of one page, which is left
     exactly as it was."""
     with perf.stage("pages") as step:
         facing = facing_pages.find(arr)
         step.size(found=0 if facing is None else 2)
     if facing is None:
-        return arr, raw, verdict.turn, None
+        return arr, raw, turn, None
     log.info(
         "two facing pages (binding at %.2f), scoring the %s one",
         facing.gutter,
         facing.used,
     )
-    full = np.array(computer_vision.decode_image(raw, verdict.turn))
+    full = np.array(computer_vision.decode_image(raw, turn))
     raw = facing_pages.page_photo(full, facing)
     arr = computer_vision.to_numpy(raw, max_side=MAX_OCR_SIDE)
     return arr, raw, 0, facing.as_dict(full.shape[1], full.shape[0])
@@ -684,7 +704,8 @@ def _ocr_process(arr, raw, lang):
         arr, verdict = _upright(arr, raw, lang)
         if verdict.unsure:
             return _turned_page_payload("pp-ocrv5", lang, verdict)
-        arr, raw, turn, facing = _one_page(arr, raw, verdict)
+        arr, raw, turn, levelled = _level(arr, raw, verdict.turn)
+        arr, raw, turn, facing = _one_page(arr, raw, turn)
         raw_lines, last_err, selected_backend, compare_meta = (
             recognizer.collect_lines(arr, lang)
         )
@@ -755,6 +776,7 @@ def _ocr_process(arr, raw, lang):
         "proc_w": int(arr.shape[1]),
         "proc_h": int(arr.shape[0]),
         **({"turned": verdict.turn} if verdict.turn else {}),
+        **({"levelled": levelled} if levelled else {}),
         # Two facing pages: the page scored and its box (facing_pages.py).
         **({"facing_pages": facing} if facing else {}),
         "engine": f"pp-ocrv5+{selected_backend}",
@@ -831,7 +853,8 @@ def _analyze_vl_process(arr, raw, lang):
         arr, verdict = _upright(arr, raw, lang)
         if verdict.unsure:
             return _turned_page_payload("pp-ocrv5+vl", lang, verdict)
-        arr, raw, turn, facing = _one_page(arr, raw, verdict)
+        arr, raw, turn, levelled = _level(arr, raw, verdict.turn)
+        arr, raw, turn, facing = _one_page(arr, raw, turn)
         raw_lines, last_err, selected_backend, compare_meta = (
             recognizer.collect_lines(arr, lang)
         )
@@ -964,6 +987,7 @@ def _analyze_vl_process(arr, raw, lang):
         "proc_w": int(arr.shape[1]),
         "proc_h": int(arr.shape[0]),
         **({"turned": verdict.turn} if verdict.turn else {}),
+        **({"levelled": levelled} if levelled else {}),
         # Two facing pages: the page scored and its box (facing_pages.py).
         **({"facing_pages": facing} if facing else {}),
         "document_context": vl.get("document_context", {}),
@@ -1083,7 +1107,8 @@ def _report_python_process(
                 verdict,
                 extra={"analysis": None},
             )
-        arr, raw, turn, facing = _one_page(arr, raw, verdict)
+        arr, raw, turn, levelled = _level(arr, raw, verdict.turn)
+        arr, raw, turn, facing = _one_page(arr, raw, turn)
         if _ink_mode(lang):
             # A language the reader cannot find the lines of: measured
             # from the ink (ink_geometry.py), nothing read.
@@ -1368,6 +1393,7 @@ def _report_python_process(
         # How far the photo was turned to read it upright (#297): the
         # browser turns its own copy the same way before drawing.
         **({"turned": verdict.turn} if verdict.turn else {}),
+        **({"levelled": levelled} if levelled else {}),
         # Two facing pages: the page scored and its box (facing_pages.py).
         **({"facing_pages": facing} if facing else {}),
         "document_context": vl.get("document_context", {}),
